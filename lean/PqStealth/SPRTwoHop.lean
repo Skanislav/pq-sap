@@ -233,7 +233,7 @@ theorem KEM.evalDist_anonSetup_bind_anonBranch (b : Bool) :
     𝒟[kem.anonSetup >>= kem.anonBranch adv b] = 𝒟[kem.anonBranchReordered adv b] := by
   cases b
   · simp only [KEM.anonSetup, KEM.anonBranch, KEM.anonBranchReordered, bind_assoc, pure_bind,
-      map_eq_bind_pure_comp, Function.comp_def, Bool.false_eq_true, if_false]
+      map_eq_bind_pure_comp, Function.comp_def, Bool.false_eq_true, ite_false]
     by_equiv
     rvcstep
     intro a b hab
@@ -241,7 +241,7 @@ theorem KEM.evalDist_anonSetup_bind_anonBranch (b : Bool) :
     rvcstep swap left
     rvcgen
   · simp only [KEM.anonSetup, KEM.anonBranch, KEM.anonBranchReordered, bind_assoc, pure_bind,
-      map_eq_bind_pure_comp, Function.comp_def, if_true]
+      map_eq_bind_pure_comp, Function.comp_def, ite_true]
     by_equiv
     rvcstep swap left
     rvcstep

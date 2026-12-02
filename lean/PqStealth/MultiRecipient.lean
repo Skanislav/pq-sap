@@ -251,8 +251,8 @@ theorem evalDist_unlinkBranch_pairGuessAdv
         let i ← pick pks
         if i.1 = j then guess i.2 pks i.1 c else pure false)
     cases b with
-    | false => simp only [Bool.false_eq_true, if_false, embedPair_fst hj]
-    | true => simp only [if_true, embedPair_snd]
+    | false => simp only [Bool.false_eq_true, ite_false, embedPair_fst hj]
+    | true => simp only [ite_true, embedPair_snd]
   rw [hL, hswap, hstep]
   refine evalDist_bind_congr' (S.pubKeysN n) fun pks => ?_
   rw [evalDist_bind_bind_swap (S.announce (pks (if b then j.2 else j.1))) (pick pks)
@@ -262,7 +262,7 @@ theorem evalDist_unlinkBranch_pairGuessAdv
   by_cases hij : i.1 = j
   · subst hij
     rfl
-  · simp only [if_neg hij, OracleComp.evalDist_bind_const]
+  · simp only [ite_eq_right hij, OracleComp.evalDist_bind_const]
 
 /-! ## Summing the gated games -/
 
@@ -278,7 +278,7 @@ theorem sum_probOutput_unlinkBranchNAt
         Pr{let x ← S.unlinkBranchN pick guess b pks}[x = true] := by
     intro pks
     simp only [unlinkBranchNAt, unlinkBranchN, OracleComp.prEvent_bind_eq_tsum]
-    rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+    rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
     refine tsum_congr fun i => ?_
     rw [← Finset.mul_sum]
     by_cases hi : i.1.1 = i.1.2
@@ -291,11 +291,11 @@ theorem sum_probOutput_unlinkBranchNAt
       congr 1
       refine Finset.sum_eq_single_of_mem i.1 hmem ?_ |>.trans ?_
       · intro j _ hji
-        simp only [if_neg (Ne.symm hji), prEvent_pure, Bool.false_eq_true, ↓reduceIte,
+        simp only [ite_eq_right (Ne.symm hji), prEvent_pure, Bool.false_eq_true, ↓reduceIte,
           mul_zero, tsum_zero]
-      · exact tsum_congr fun x => by rw [if_pos rfl]
+      · exact tsum_congr fun x => by rw [ite_eq_left rfl]
   simp only [OracleComp.prEvent_bind_eq_tsum]
-  rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+  rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
   exact tsum_congr fun pks => by rw [← Finset.mul_sum, hinner pks]
 
 /-! ## The bound -/

@@ -176,13 +176,13 @@ theorem evalDist_rorGame_eq_normalForm (b : Bool) :
   cases hb with
   | true =>
     simp only [StealthScheme.unlinkSetup, StealthScheme.unlinkBranch,
-      StealthScheme.ofKEMFull, bind_assoc, pure_bind, if_true]
+      StealthScheme.ofKEMFull, bind_assoc, pure_bind, ite_true]
     refine evalDist_bind_congr' _ fun pk0 => evalDist_bind_congr' _ fun pk1 =>
       evalDist_bind_congr' _ fun ck => ?_
     exact (evalDist_uniformSample_bind_const _).symm
   | false =>
     simp only [StealthScheme.unlinkSetup, randAuxBranch,
-      StealthScheme.ofKEMFull, bind_assoc, pure_bind, Bool.false_eq_true, if_false]
+      StealthScheme.ofKEMFull, bind_assoc, pure_bind, Bool.false_eq_true, ite_false]
 
 /-- **The glue, proved.** Each shared-secret-hiding term is exactly the VCVio
 KEM IND-CPA advantage of the reduction adversary `indCpaAdv … b`. -/

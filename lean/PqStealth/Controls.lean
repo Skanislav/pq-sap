@@ -58,11 +58,11 @@ theorem unlinkAdvantage_leakyAdv_eq_one_sub_keyCollisionProb
   have hT : S.unlinkSetup >>= S.unlinkBranch leakyAdv true
       = (do let (_, _) ← S.keygen; let (_, _) ← S.keygen; pure true) := by
     simp only [leakyAdv, StealthScheme.unlinkSetup, bind_pure_comp, map_pure, bind_assoc,
-      bind_map_left, StealthScheme.unlinkBranch, hann, if_true, decide_true]
+      bind_map_left, StealthScheme.unlinkBranch, hann, ite_true, decide_true]
   have hF : S.unlinkSetup >>= S.unlinkBranch leakyAdv false
       = (do let (pk0, _) ← S.keygen; let (pk1, _) ← S.keygen; pure (decide (pk0 = pk1))) := by
     simp only [leakyAdv, StealthScheme.unlinkSetup, bind_pure_comp, map_pure, bind_assoc,
-      bind_map_left, StealthScheme.unlinkBranch, hann, Bool.false_eq_true, if_false]
+      bind_map_left, StealthScheme.unlinkBranch, hann, Bool.false_eq_true, ite_false]
   have hTrue : Pr{let x ← S.unlinkSetup >>= S.unlinkBranch leakyAdv true}[x = true] = 1 := by
     rw [hT, OracleComp.prEvent_eq_one_iff]
     intro y hy

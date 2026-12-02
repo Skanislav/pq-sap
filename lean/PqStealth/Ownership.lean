@@ -162,7 +162,7 @@ theorem augmentedMatrix_mulVec_augmentedWitness (key : OwnershipKey R k l)
   rw [Fin.sum_univ_add, Fin.sum_univ_add]
   simp only [Fin.append_left, Fin.append_right, Matrix.cons_val_fin_one,
     Fin.sum_univ_one, Matrix.one_apply, ite_mul, one_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, if_true, mul_one]
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one]
   ring
 
 /-- Validity transfers exactly: the augmented vector `(s, e, 1)` passes VCVio's

@@ -60,7 +60,7 @@ theorem probOutput_blindBadQuery_le
       Pr{let w ← (blindPrefix (R := R) (k := k) (Addr := Addr) >>= fun x =>
           (fun z => (x, z)) <$> (simulateQ (roImpl (WireBytes →ₒ Addr)) (adv (tg, x.2))).run ∅)}[QueryCache.isCached w.2.2 (blindPoint P rho t b w.1) = true] := by
     rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
-    refine ENNReal.tsum_le_tsum fun x => mul_le_mul' le_rfl ?_
+    refine tsum_le_tsum fun x => mul_le_mul' le_rfl ?_
     rw [probEvent_flag_programmed_eq_tracking, prEvent_map]
     exact probEvent_flag_trackingROImpl_pointPolicy_le (adv (tg, x.2)) _ _ ∅
       (QueryCache.empty_apply _)
@@ -260,7 +260,7 @@ theorem blindPointMassBound_mldsa [SampleableType Rq]
               (Finset.univ.filter fun r : Coeff =>
                 ((power2RoundCoeff r).1 : Coeff) = (h.get j).get i).card
             ≤ ∏ _j : Fin k, ∏ _i : Fin ringDegree, 2 ^ droppedBits :=
-              Finset.prod_le_prod' fun j _ => Finset.prod_le_prod' fun i _ =>
+              Finset.prod_le_prod fun j _ => Finset.prod_le_prod fun i _ =>
                 card_power2Round_fiber_le _
           _ = (2 ^ droppedBits) ^ (k * ringDegree) := by
               simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]

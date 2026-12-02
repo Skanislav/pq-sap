@@ -87,9 +87,9 @@ theorem _root_.MeasureTheory.Measure.boolDistAdvantage_triangle {μ ν ρ : Meas
 probability measures (lossless denotation), hence finite. -/
 theorem _root_.PFunctor.FreeM.boolDistAdvantage_triangle (p q r : ProbComp Bool) :
     p.boolDistAdvantage r ≤ p.boolDistAdvantage q + q.boolDistAdvantage r := by
-  haveI : IsFiniteMeasure 𝒟[p] := inferInstance
-  haveI : IsFiniteMeasure 𝒟[q] := inferInstance
-  haveI : IsFiniteMeasure 𝒟[r] := inferInstance
+  have : IsFiniteMeasure 𝒟[p] := inferInstance
+  have : IsFiniteMeasure 𝒟[q] := inferInstance
+  have : IsFiniteMeasure 𝒟[r] := inferInstance
   exact MeasureTheory.Measure.boolDistAdvantage_triangle (μ := 𝒟[p]) (ν := 𝒟[q]) (ρ := 𝒟[r])
 
 end Bridges

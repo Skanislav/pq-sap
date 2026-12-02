@@ -41,7 +41,7 @@ theorem auxKeyIndependence_eq_zero_of_pk_independent
       (kem.anonSetup >>= kem.anonBranch (adv.cipherOf auxGen) true) := by
     simp only [StealthScheme.unlinkSetup, StealthScheme.ofKEMFull, KEM.anonSetup,
       StealthScheme.UnlinkAdv.cipherOf, randAuxBranch, KEM.anonBranch,
-      bind_assoc, pure_bind, if_true]
+      bind_assoc, pure_bind, ite_true]
     refine bind_congr fun x => bind_congr fun y =>
       bind_congr fun c => bind_congr fun kk => ?_
     rw [h kk _ _]

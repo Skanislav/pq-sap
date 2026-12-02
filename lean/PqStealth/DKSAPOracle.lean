@@ -265,7 +265,7 @@ theorem dksapROIdeal_boolDistAdvantage_eq_zero (g : G) (adv : UnlinkAdvRO F G)
       OracleComp.prEvent_bind_eq_tsum]
     refine tsum_congr fun a => ?_
     congr 1
-    simp only [if_true, Bool.false_eq_true, if_false]
+    simp only [ite_true, Bool.false_eq_true, ite_false]
     exact dksapIdeal_branch_indep g hbij a.1.1 a.2.1 (fun c => advRunAt adv a c ∅) true
   simp only [prEvent_eq_evalDist_of_discrete, Set.ofPred_eq_eq_singleton] at key
   rw [key, ENNReal.absDiff_self, ENNReal.toReal_zero]

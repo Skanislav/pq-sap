@@ -126,7 +126,7 @@ theorem loop_step (g : Nat → UInt8 → Id Nat) (as : ByteArray) (stop : Nat) (
       = (do let acc' ← g acc as[j]
             ByteArray.foldlM.loop g as stop h i (j+1) acc') := by
   unfold ByteArray.foldlM.loop
-  rw [dif_pos hj]
+  rw [dite_eq_left hj]
   cases i with
   | zero => rfl
   | succ k => rfl
@@ -190,7 +190,7 @@ theorem foldl_push (f : Nat → UInt8 → Nat) (init : Nat) (bs : ByteArray) (b 
   show ((ByteArray.foldlM (fun x1 x2 => pure (f x1 x2)) init (bs.push b) 0 (bs.push b).size : Id Nat).run
     = f ((ByteArray.foldlM (fun x1 x2 => pure (f x1 x2)) init bs 0 bs.size : Id Nat).run) b)
   rw [ByteArray.foldlM.eq_def, ByteArray.foldlM.eq_def,
-    dif_pos (Nat.le_refl _), dif_pos (Nat.le_refl _)]
+    dite_eq_left (Nat.le_refl _), dite_eq_left (Nat.le_refl _)]
   show (ByteArray.foldlM.loop (fun x1 x2 => pure (f x1 x2)) (bs.push b) (bs.push b).size
       (Nat.le_refl (bs.push b).size) ((bs.push b).size - 0) 0 init : Id Nat).run
     = f (ByteArray.foldlM.loop (fun x1 x2 => pure (f x1 x2)) bs bs.size

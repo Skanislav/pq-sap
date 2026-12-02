@@ -325,7 +325,7 @@ theorem auxCollisionFree_taggedAux (viewTag : K → T) (rest : K → PK → Rest
     (hUnif : ∀ t : T, Pr{let x ← viewTag <$> ($ᵗ K)}[x = t] = (Fintype.card T : ENNReal)⁻¹) :
     AuxCollisionFree (taggedAux viewTag rest) (1 / (Fintype.card T : ℝ)) := by
   intro a pk
-  haveI : Nonempty T := ⟨a.1⟩
+  have : Nonempty T := ⟨a.1⟩
   have hmono : Pr{let x ← (do let k ← ($ᵗ K); pure (decide (a = taggedAux viewTag rest k pk)))}[x = true]
       ≤ Pr{let x ← (do let k ← ($ᵗ K); pure (decide (viewTag k = a.1)))}[x = true] := by
     simp only [prEvent_norm]

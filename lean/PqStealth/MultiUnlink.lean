@@ -167,12 +167,12 @@ def hybridAdv (i j : ℕ) : UnlinkAdv MetaPub Announcement := fun pk0 pk1 c => d
 theorem unlinkHybrid_zero_left (q : ℕ) (a : MetaPub × MetaPub) :
     S.unlinkHybrid advM 0 q a = S.unlinkBranchMulti advM q false a := by
   simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.nil_append,
-    Bool.false_eq_true, if_false]
+    Bool.false_eq_true, ite_false]
 
 /-- Right end of the chain: every announcement goes to recipient 1. -/
 theorem unlinkHybrid_zero_right (q : ℕ) (a : MetaPub × MetaPub) :
     S.unlinkHybrid advM q 0 a = S.unlinkBranchMulti advM q true a := by
-  simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.append_nil, if_true]
+  simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.append_nil, ite_true]
 
 /-- **One hybrid step.** The derived adversary's single-challenge branch `b` has
 exactly the distribution of the hybrid it is meant to be: the announcement it
@@ -185,14 +185,14 @@ theorem evalDist_unlinkBranch_hybridAdv (i j : ℕ) (b : Bool) (a : MetaPub × M
       have hlist : List.replicate i a.2 ++ List.replicate (j + 1) a.1 =
           List.replicate i a.2 ++ a.1 :: List.replicate j a.1 := by
         simp only [List.replicate_succ]
-      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, Bool.false_eq_true, if_false]
+      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, Bool.false_eq_true, ite_false]
       exact (S.evalDist_announceList_append_cons a.1 (List.replicate j a.1)
         (List.replicate i a.2) (advM a.1 a.2)).symm
   | true =>
       have hlist : List.replicate (i + 1) a.2 ++ List.replicate j a.1 =
           List.replicate i a.2 ++ a.2 :: List.replicate j a.1 := by
         simp only [List.replicate_succ', List.append_assoc, List.singleton_append]
-      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, if_true]
+      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, ite_true]
       exact (S.evalDist_announceList_append_cons a.2 (List.replicate j a.1)
         (List.replicate i a.2) (advM a.1 a.2)).symm
 
