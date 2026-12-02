@@ -36,6 +36,11 @@ node_modules/
 dist/
 .ruff_cache/
 js-client/contracts/cache/
+python/build/
+python/*.egg-info/
 
 # agent tooling state (LSP server config, per-worktree)
 .omp/
+
+# macOS metadata
+.DS_Store
