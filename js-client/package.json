@@ -19,6 +19,7 @@
     "e2e-key-exchange": "node --test test/e2e-key-exchange.test.ts",
     "test:frames": "node --test test/frame-tx.vectors.test.ts",
     "test:native-key": "node --test test/native-key.test.ts",
+    "test:hd": "node --test test/hd-vectors.test.ts",
     "test:commit": "node --test test/commit-vectors.test.ts",
     "test:mldsa44": "node --test test/mldsa44-commit-vectors.test.ts",
     "test:forge": "forge test --root contracts -vv",

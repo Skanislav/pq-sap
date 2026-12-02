@@ -63,6 +63,8 @@ jobs:
           cmp vectors/v0/commit_vectors.json "$RUNNER_TEMP/cmvec/commit_vectors.json"
           python vectors/generate_mldsa44_commit_vectors.py --outdir "$RUNNER_TEMP/mdvec"
           cmp vectors/v0/mldsa44_commit_vectors.json "$RUNNER_TEMP/mdvec/mldsa44_commit_vectors.json"
+          python vectors/generate_hd_vectors.py --outdir "$RUNNER_TEMP/hdvec"
+          cmp vectors/v0/hd_vectors.json "$RUNNER_TEMP/hdvec/hd_vectors.json"
 
   # liboqs cross-check (audited ML-DSA verifier) — the Dockerfile builds
   # liboqs, so it runs the one test the plain job importorskips

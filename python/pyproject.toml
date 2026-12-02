@@ -21,6 +21,12 @@ dev = ["pytest>=8", "ruff>=0.6"]
 [tool.setuptools.packages.find]
 include = ["pq_stealth*"]
 
+# `hd.py` loads the BIP-39 word list from `data/bip39_english.txt` next to the
+# module; without this the file is absent from a wheel and `import
+# pq_stealth.hd` fails at first use.
+[tool.setuptools.package-data]
+pq_stealth = ["data/*.txt"]
+
 [tool.ruff]
 line-length = 88
 target-version = "py310"
