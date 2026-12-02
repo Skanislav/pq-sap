@@ -1,4 +1,3 @@
-import Mathlib.Data.Matrix.Mul
 import LatticeCrypto.Ring.Rounding
 import LatticeCrypto.MLDSA.Concrete.Rounding
 

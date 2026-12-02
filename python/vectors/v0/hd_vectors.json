@@ -1,0 +1,204 @@
+{
+  "schema": "v0",
+  "tree": {
+    "bip39": "PBKDF2-HMAC-SHA512(NFKD(mnemonic), 'mnemonic'||NFKD(pass), 2048, 64)",
+    "root": "HKDF-SHA256(ikm=bip39_seed, salt='pq-stealth/hd/v0', info='root', 32)",
+    "segment": "HKDF-SHA256(ikm=parent, salt='pq-stealth/hd/v0/segment', info=ascii(canonical_path_prefix), 32)",
+    "role": "HKDF-SHA256(ikm=node, salt='pq-stealth/hd/v0/role', info=role_label, 32)",
+    "coin_type": 5564,
+    "default_path": "m/5564h/0h/0h"
+  },
+  "roles": {
+    "spend_ml_dsa_65": "spend/ml-dsa-65",
+    "spend_ml_dsa_44": "spend/ml-dsa-44",
+    "view_kem_d": "view/kem-d",
+    "view_kem_z": "view/kem-z",
+    "spend_secp256k1": "spend/secp256k1"
+  },
+  "bip39": [
+    {
+      "entropy": "0x00000000000000000000000000000000",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "words": 12,
+      "seed": "0x5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4",
+      "roundtrip_entropy": "0x00000000000000000000000000000000",
+      "encodes_back": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    },
+    {
+      "entropy": "0x7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+      "mnemonic": "legal winner thank year wave sausage worth useful legal winner thank yellow",
+      "words": 12,
+      "roundtrip_entropy": "0x7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+      "encodes_back": "legal winner thank year wave sausage worth useful legal winner thank yellow"
+    },
+    {
+      "entropy": "0x8080808080808080808080808080808080808080808080808080808080808080",
+      "mnemonic": "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless",
+      "words": 24,
+      "roundtrip_entropy": "0x8080808080808080808080808080808080808080808080808080808080808080",
+      "encodes_back": "letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic avoid letter advice cage absurd amount doctor acoustic bless"
+    },
+    {
+      "entropy": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "mnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote",
+      "words": 24,
+      "roundtrip_entropy": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "encodes_back": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo vote"
+    },
+    {
+      "entropy": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "mnemonic": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware",
+      "words": 24,
+      "roundtrip_entropy": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "encodes_back": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware"
+    }
+  ],
+  "trees": [
+    {
+      "name": "128-bit zero entropy, default path",
+      "entropy": "0x00000000000000000000000000000000",
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+      "passphrase": "",
+      "path": "m/5564h/0h/0h",
+      "bip39_seed": "0x5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4",
+      "root": "0x254d8ddec855d00c7b5dd86d9f59f1ed204de1d59f135a18c59a3a8a1e40fab3",
+      "node": "0x13ae28a41bcf933ec63efd557b7a590645823d3ee5eaaa418bdd2aa869845bc0",
+      "seeds": {
+        "zeta": "0x7bb278d604f94c0b03527af68152e2bad8ca629a9d1f64f834f09b91464ba5f9",
+        "kem_d": "0xbeef918b88861443a1c21856e0531f90bff7517eb3d8cdb45836f8a0a6d9eb3d",
+        "kem_z": "0xcc13f912cabe1ae63a93c0d1ffdb65cd6f275d7e3464bccccff8100e0e8e9312"
+      },
+      "seeds_ml_dsa_44": {
+        "zeta": "0x5fc49f31423e3e84faf1d41af52c54a49a1e48a6eb2646f934c8c166db679ef9",
+        "kem_d": "0xbeef918b88861443a1c21856e0531f90bff7517eb3d8cdb45836f8a0a6d9eb3d",
+        "kem_z": "0xcc13f912cabe1ae63a93c0d1ffdb65cd6f275d7e3464bccccff8100e0e8e9312"
+      },
+      "roles": {
+        "spend_ml_dsa_65": "0x7bb278d604f94c0b03527af68152e2bad8ca629a9d1f64f834f09b91464ba5f9",
+        "view_kem_d": "0xbeef918b88861443a1c21856e0531f90bff7517eb3d8cdb45836f8a0a6d9eb3d",
+        "view_kem_z": "0xcc13f912cabe1ae63a93c0d1ffdb65cd6f275d7e3464bccccff8100e0e8e9312"
+      },
+      "classical": {
+        "spend_seed": "0x6835d9409f097a7c342dfddbbbc2ce6c67c73fc22618dd6ba571f09da686812c"
+      }
+    },
+    {
+      "name": "256-bit counter entropy, passphrase, account 1 index 7",
+      "entropy": "0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "mnemonic": "abandon amount liar amount expire adjust cage candy arch gather drum bullet absurd math era live bid rhythm alien crouch range attend journey unaware",
+      "passphrase": "TREZOR",
+      "path": "m/5564h/1h/7h",
+      "bip39_seed": "0xe00fc08b7fa18c78eb9a943c2ce3903eb52d2590be5aadfe83b39465ac66c3a6490a134828a61d311d62974b4ce0708d9a714c529f3e45b296640a9297c6f383",
+      "root": "0x2decdbc41fcb5775dfbd1072900eed70b49e4fe8f35a6a187209309027887666",
+      "node": "0xfeea40e500d5560121bf9425e8fa045262daa38c2b21e4047963c2731eb53e68",
+      "seeds": {
+        "zeta": "0xee314ee05374cdfe0cf381b4363ed95ccc04638104057695a063ec7da00ce1fd",
+        "kem_d": "0x58f154279985933cb5cef39f6e0afc344789250077cba72993cc2804d85c3984",
+        "kem_z": "0x07974ff182bfa7669bfda096b36bb46d9b6a69dd33d37bc2566d6a758098c68f"
+      },
+      "seeds_ml_dsa_44": {
+        "zeta": "0x0d2fc2fc31892a41f29f12943e18b411a2e64f0d6544d47320ba9dbb8eab4d36",
+        "kem_d": "0x58f154279985933cb5cef39f6e0afc344789250077cba72993cc2804d85c3984",
+        "kem_z": "0x07974ff182bfa7669bfda096b36bb46d9b6a69dd33d37bc2566d6a758098c68f"
+      },
+      "roles": {
+        "spend_ml_dsa_65": "0xee314ee05374cdfe0cf381b4363ed95ccc04638104057695a063ec7da00ce1fd",
+        "view_kem_d": "0x58f154279985933cb5cef39f6e0afc344789250077cba72993cc2804d85c3984",
+        "view_kem_z": "0x07974ff182bfa7669bfda096b36bb46d9b6a69dd33d37bc2566d6a758098c68f"
+      },
+      "classical": {
+        "spend_seed": "0xfe9b26cc5847a0b440b0d087c8b399c947c1107c1e334ea3dab8858d4669383a"
+      }
+    },
+    {
+      "name": "256-bit 0xa5 entropy, deep path",
+      "entropy": "0xa5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "mnemonic": "pizza coffee harvest ensure fog spot notable regret pizza coffee harvest ensure fog spot notable regret pizza coffee harvest ensure fog spot notable sauce",
+      "passphrase": "",
+      "path": "m/5564h/0h/0h/3h",
+      "bip39_seed": "0x61da25ec82ac2f1c3f04cc9dda9371bbdcd7a9f5d0e59a272893fc2d7fa747383ec3cb6b63544689d59d6104b990dd22b8bb9ee5cc179a51c5c80b8b4a65c476",
+      "root": "0xee79e9d57e70dd69a634efa73a88812bfd4a1ce1a5a96d8f9529b8a4c53cb8c1",
+      "node": "0x9dd455b7299c1aa7de43c9bd40ff1ef5628810c444ce8d30d5dcd134afb16484",
+      "seeds": {
+        "zeta": "0x00112d93b21b9a4b6863333f3e59fe8e0c91ab90f595af70cf0932218bb06b29",
+        "kem_d": "0x25a349c4ebc54db61acf71d4c53a4ce4e7e70a12d50eb77f4062e57b8a42cc63",
+        "kem_z": "0xbd3beac929b0032b88ec9c468aa473f2e39df0a011ed44694cfd6dfd8dbe4961"
+      },
+      "seeds_ml_dsa_44": {
+        "zeta": "0x2e1f5c3c9d40f39fd16e2390ba7331d93735cd9ba97980900d026c70907829fd",
+        "kem_d": "0x25a349c4ebc54db61acf71d4c53a4ce4e7e70a12d50eb77f4062e57b8a42cc63",
+        "kem_z": "0xbd3beac929b0032b88ec9c468aa473f2e39df0a011ed44694cfd6dfd8dbe4961"
+      },
+      "roles": {
+        "spend_ml_dsa_65": "0x00112d93b21b9a4b6863333f3e59fe8e0c91ab90f595af70cf0932218bb06b29",
+        "view_kem_d": "0x25a349c4ebc54db61acf71d4c53a4ce4e7e70a12d50eb77f4062e57b8a42cc63",
+        "view_kem_z": "0xbd3beac929b0032b88ec9c468aa473f2e39df0a011ed44694cfd6dfd8dbe4961"
+      },
+      "classical": {
+        "spend_seed": "0xb63b8eb77d5dd65c08d8249cac70dc48de89cd41bbbf42da1250ad9a134af2ad"
+      }
+    }
+  ],
+  "subtrees": [
+    {
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "root": "0x555736278b02bc436dc52af6725724448df83627672aa1e03c9915457c99a9b9",
+      "node_path": "m/5564h/0h",
+      "node": "0x9f855311ae565cf8e50e14cc1cca3e001185a34ff28981879eb1daf080250553",
+      "under": {
+        "m/5564h/0h/0h": {
+          "zeta": "0x849475e7c87b01c316887e9edfdca5af8ec6ce5f8782caae353f9125ff07f258",
+          "kem_d": "0x0ad30265ef68c7ad71f26bd8283548fa32551f51a8e6ddad6753a4373a232c79",
+          "kem_z": "0x915c7296404f34da28c3cdcbd6ae932b96242d15c0db237302dde7537cc32000"
+        },
+        "m/5564h/0h/9h": {
+          "zeta": "0xd21c7eadc187fbdd3f327455aad324c70d5fa4633f4e9d08e428d1818d02c95a",
+          "kem_d": "0xba02e80fec27d85b4ca91c3638d02369afa9470368ae6fa16fb7f5eff213f767",
+          "kem_z": "0xf0d41401ab009d570328991bd13f1d86aa32b1690f3f1fd3d9cedb4de2b789c4"
+        }
+      },
+      "under_from_node": {
+        "m/5564h/0h/0h": {
+          "zeta": "0x849475e7c87b01c316887e9edfdca5af8ec6ce5f8782caae353f9125ff07f258",
+          "kem_d": "0x0ad30265ef68c7ad71f26bd8283548fa32551f51a8e6ddad6753a4373a232c79",
+          "kem_z": "0x915c7296404f34da28c3cdcbd6ae932b96242d15c0db237302dde7537cc32000"
+        },
+        "m/5564h/0h/9h": {
+          "zeta": "0xd21c7eadc187fbdd3f327455aad324c70d5fa4633f4e9d08e428d1818d02c95a",
+          "kem_d": "0xba02e80fec27d85b4ca91c3638d02369afa9470368ae6fa16fb7f5eff213f767",
+          "kem_z": "0xf0d41401ab009d570328991bd13f1d86aa32b1690f3f1fd3d9cedb4de2b789c4"
+        }
+      }
+    },
+    {
+      "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon art",
+      "root": "0x555736278b02bc436dc52af6725724448df83627672aa1e03c9915457c99a9b9",
+      "node_path": "m/5564h/1h",
+      "node": "0x946ab26461a6cc2bf2e86344d88a0e4dc2b633394156938575eaeb86f06a4873",
+      "under": {
+        "m/5564h/1h/0h": {
+          "zeta": "0x588dc68803099f5d56dcd0749dc33c49c53ee931736852f4ba56f275fb9c3364",
+          "kem_d": "0x4fb86802297313d3284048dd73ebb4161e4cb0f040af256db3d9b94336001b19",
+          "kem_z": "0xfa386cbf890fcf378f39cce84c726e470373fac75858fd399bebc764a229f18e"
+        },
+        "m/5564h/1h/42h": {
+          "zeta": "0x5b872c27b11172aa03917ae37cac18ce7aa3f0c8294f35016ab5ea2a2a084665",
+          "kem_d": "0xc501c3e39a07bbf7cf1f44a31232032de4f489385f4690bcca2e38c23266e41b",
+          "kem_z": "0x21c78c66eb3d9b0ebe8db139136eca47d2e75f62ab05f17e71d5ab7505d55676"
+        }
+      },
+      "under_from_node": {
+        "m/5564h/1h/0h": {
+          "zeta": "0x588dc68803099f5d56dcd0749dc33c49c53ee931736852f4ba56f275fb9c3364",
+          "kem_d": "0x4fb86802297313d3284048dd73ebb4161e4cb0f040af256db3d9b94336001b19",
+          "kem_z": "0xfa386cbf890fcf378f39cce84c726e470373fac75858fd399bebc764a229f18e"
+        },
+        "m/5564h/1h/42h": {
+          "zeta": "0x5b872c27b11172aa03917ae37cac18ce7aa3f0c8294f35016ab5ea2a2a084665",
+          "kem_d": "0xc501c3e39a07bbf7cf1f44a31232032de4f489385f4690bcca2e38c23266e41b",
+          "kem_z": "0x21c78c66eb3d9b0ebe8db139136eca47d2e75f62ab05f17e71d5ab7505d55676"
+        }
+      }
+    }
+  ]
+}
