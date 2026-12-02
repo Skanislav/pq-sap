@@ -297,6 +297,7 @@ noncomputable def keyRestoration (b : Bool) : ℝ :=
   (idealBranch ring encoding prims adv (uniformKeygen encoding) (fun _ => sim) b).boolDistAdvantage
     (KEM.anonSetup (MLKEM.asKEMScheme ring encoding prims) >>= KEM.simBranch sim adv)
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- `simulatorGap` splits into its encoding half and its key half. -/
 theorem simulatorGap_le (b : Bool) :
     simulatorGap ring encoding prims adv sim b ≤
@@ -306,6 +307,7 @@ theorem simulatorGap_le (b : Bool) :
 
 /-! ## The bound -/
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **SPR of ML-KEM through the two MLWE hops.** The per-branch SPR advantage is
 bounded by the primitive-idealization term, the two decision-MLWE advantages of
 the named reduction adversaries, and the simulator gap. -/
@@ -477,6 +479,7 @@ noncomputable def keyIdealization (b : Bool) : ℝ :=
       (fun _ => sim) b).boolDistAdvantage
     (KEM.anonSetup (MLKEM.asKEMScheme ring encoding prims) >>= KEM.simBranch sim adv)
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **`keyRestoration` is a seeded-MLWE advantage plus `keyIdealization`.**
 The uniform-key game hops to the ideal-key game through `keyRestorationAdv`'s
 MLWE experiment, and from there to real key generation through the
@@ -507,6 +510,7 @@ MLWE advantage of `keyRestorationAdv` plus the key-only idealization term. -/
 def keyRestorationMLWE (epsilonRestore : ℝ) : Prop :=
   ∀ b, keyRestoration ring encoding prims adv sim b ≤ epsilonRestore
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **SPR bounded by three MLWE advantages plus the two non-MLWE assumptions.** -/
 theorem sprAdv_le_mlwe (b : Bool)
     (epsilonPrim epsilonEnc epsilonRestore : ℝ)
@@ -541,6 +545,7 @@ theorem sprAdv_le_mlwe (b : Bool)
         · exact hRestore b
     _ = _ := by ring
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **SPR bounded by three explicit MLWE reductions and three named
 idealizations.** Unlike `sprAdv_le_mlwe`, the key-restoration term is opened:
 its reduction adversary and its remaining key-generation idealization are both
@@ -604,6 +609,8 @@ theorem sprAdv_le_three_mlwe (b : Bool)
         · exact hKeyIdeal b
     _ = _ := by ring
 
+omit [DecidableEq encoding.EncodedTHat] in
+omit [DecidableEq encoding.EncodedTHat] in
 /-- The three hypotheses of `sprAdv_le_three_mlwe` are jointly inhabitable:
 take the maximum of each residual's two branch values. This prevents the
 conditional bound from being vacuous. -/

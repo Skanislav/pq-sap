@@ -29,6 +29,7 @@ namespace PqStealth.Crypto.Keccak
 
 -- Mathlib's `ℕ` notation (the VCVio source assumes it via its Mathlib
 -- import; restored here since this module is Mathlib-free).
+/-- `ℕ` as `Nat`, restated here because this module is Mathlib-free. -/
 notation "ℕ" => Nat
 
 /-- ρ rotation offsets (lanes ordered `x + 5*y`). -/

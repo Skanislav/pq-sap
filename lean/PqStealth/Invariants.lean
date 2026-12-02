@@ -156,12 +156,12 @@ theorem splitBytes_append {m n : ℕ} (a : Bytes m) (b : Bytes n) :
     refine Vector.ext fun i hi => ?_
     simp only [Vector.getElem_cast, Vector.getElem_extract, Nat.zero_add,
       Vector.getElem_append]
-    rw [dif_pos hi]
+    rw [dite_eq_left hi]
   have h₂ : ((a ++ b).extract m (m + n)).cast (by omega) = b := by
     refine Vector.ext fun i hi => ?_
     simp only [Vector.getElem_cast, Vector.getElem_extract, Vector.getElem_append,
       Nat.add_sub_cancel_left]
-    rw [dif_neg (by omega)]
+    rw [dite_eq_right (by omega)]
   rw [splitBytes, h₁, h₂]
 
 /-! ### The meta-address wire format -/

@@ -59,7 +59,7 @@ theorem simulateQ_romImpl_liftComp {β : Type} (ob : ProbComp β) :
     simulateQ (romImpl (Bytes := Bytes) (Addr := Addr)) (liftComp ob (addrSpec Bytes Addr)) =
       (liftM ob : StateT ((Bytes →ₒ Addr).QueryCache) ProbComp β) := by
   simp only [romImpl, roImpl, unifFwdImpl, liftComp_eq_liftM, QueryImpl.simulateQ_add_liftM_left,
-    simulateQ_liftTarget, QueryImpl.simulateQ_toQueryImpl, simulateQ_ofLift_eq_self]
+    simulateQ_liftTarget, simulateQ_ofLift_eq_self]
 
 /-- **Fresh-query uniformity at the challenger's query.** Run from the empty
 cache, the address the announcement carries is a UNIFORM `Addr` — whatever byte

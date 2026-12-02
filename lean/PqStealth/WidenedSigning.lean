@@ -570,7 +570,7 @@ theorem widened_ids_hvzk
       (fun pk => widenedHvzkSimulator p prims pk)
       widenedHvzkDistance := by
   intro s w _
-  letI : MeasurableSpace (Option (Commitment p prims × CommitHashBytes p × Response p prims)) := ⊤
+  let : MeasurableSpace (Option (Commitment p prims × CommitHashBytes p × Response p prims)) := ⊤
   exact measureETVDist_le_one _ _
 
 /-! ## 9. ML-DSA-65 -/

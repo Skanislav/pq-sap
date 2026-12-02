@@ -17,7 +17,7 @@ stated for computations whose only oracle is the hash. Our ROM games live over
 
 Proved, for that shape (everything here is stated over an arbitrary `hashSpec`):
 
-* `tvDist_programmedROImpl_trackingROImpl_le`: the engine bound
+* `measureETVDist_programmedROImpl_trackingROImpl_le`: the engine bound
   (`measureETVDist_simulateQ_run_le_prEvent_bad`) for `unifFwd + withProgramming policy` vs
   `unifFwd + withCachingTrackingPolicy policy`, with the programming flag as the bad event;
 * `relTriple_run'_programmedROImpl_roImpl`: the programmed run from `(cache₀, false)` is, on the
@@ -306,7 +306,7 @@ theorem measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad {α : Type} [Measurab
     measureTVDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
         ((simulateQ (roImpl hashSpec) oa).run' cache₀)
       ≤ Pr{let z ← (simulateQ (programmedROImpl policy) oa).run (cache₀, false)}[z.2.2 = true].toReal := by
-  letI : MeasurableSpace (α × hashSpec.QueryCache × Bool) := ⊤
+  let : MeasurableSpace (α × hashSpec.QueryCache × Bool) := ⊤
   have hB := evalDist_eq_of_relTriple_eqRel (relTriple_run'_programmedROImpl_roImpl policy oa cache₀)
   have hC := evalDist_eq_of_relTriple_eqRel (relTriple_run'_trackingROImpl_roImpl policy oa cache₀)
   calc measureTVDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
@@ -325,7 +325,7 @@ theorem measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad {α : Type} [Measurab
 /-- **Bad-flag probability is symmetric.** The programmed and tracking runs fire the flag with
 exactly the same probability: they agree on every non-bad transition, and once the flag fires
 both keep it set. This is the equality counterpart of
-`tvDist_programmedROImpl_trackingROImpl_le`. -/
+`measureETVDist_programmedROImpl_trackingROImpl_le`. -/
 theorem probEvent_flag_programmed_eq_tracking {α : Type}
     [∀ t : (unifSpec + hashSpec).Domain, Finite ((unifSpec + hashSpec).Range t)]
     (oa : OracleComp (unifSpec + hashSpec) α) (cache₀ : hashSpec.QueryCache) :
