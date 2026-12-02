@@ -1,5 +1,3 @@
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.ZMod.ValMinAbs
 import PqStealth.Blinding
 import LatticeCrypto.MLDSA.Params
 import LatticeCrypto.MLDSA.Encoding
