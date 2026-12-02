@@ -274,17 +274,17 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-! ## Identical until bad for the lazy random oracle (`ROMUpToBad`) -/
 
-/-- info: 'PqStealth.tvDist_programmedROImpl_trackingROImpl_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.tvDist_programmedROImpl_trackingROImpl_le
+/-- info: 'PqStealth.measureETVDist_programmedROImpl_trackingROImpl_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.measureETVDist_programmedROImpl_trackingROImpl_le
 
-/-- info: 'PqStealth.tvDist_run'_roImpl_cacheOr_le_probEvent_bad' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.tvDist_run'_roImpl_cacheOr_le_probEvent_bad
+/-- info: 'PqStealth.measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad
 
 /-- info: 'PqStealth.probEvent_flag_programmed_eq_tracking' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.probEvent_flag_programmed_eq_tracking
 
-/-- info: 'PqStealth.boolDistAdvantage_run'_cacheQuery_run'_empty_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.boolDistAdvantage_run'_cacheQuery_run'_empty_le
+/-- info: 'PqStealth.measureTVDist_run'_cacheQuery_run'_empty_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.measureTVDist_run'_cacheQuery_run'_empty_le
 
 /-! ## Negative control (`Controls`) -/
 

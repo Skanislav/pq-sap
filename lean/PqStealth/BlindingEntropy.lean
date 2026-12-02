@@ -68,31 +68,37 @@ theorem probOutput_blindBadQuery_le
   -- 3. sample the mask last: it is independent of the adversary's run
   simp only [blindPrefix, prEvent_norm]
   rw [OracleComp.prEvent_bind_bind_swap]
-  refine prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
-    (mx := ($ᵗ Addr))
+  -- hold the address fixed: the adversary's run does not depend on the mask
+  have hinner : ∀ a : Addr,
+      Pr{let u ← $ᵗ (Fin k → R); let z ← (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅}[z.2.isCached (blindPoint P rho t b (u, a)) = true] ≤ (qH : ℝ≥0∞) * beta := by
+    intro a
+    rw [OracleComp.prEvent_bind_map_swap (mx := ($ᵗ (Fin k → R)))
+      (my := (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅)
+      (p := fun u z => z.2.isCached (blindPoint P rho t b (u, a)) = true)]
+    have hb := prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
+      (mx := (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅)
+      (f := fun z => ($ᵗ (Fin k → R)) >>= fun u =>
+        pure (z.2.isCached (blindPoint P rho t b (u, a)) = true))
+      (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) (fun z hz => ?_)
+    · simpa only [prEvent_norm] using hb
+    obtain ⟨S, hS, hkeys⟩ := roImpl_run_keys_subset (adv (tg, a)) qH (hq _) ∅ z hz
+    simp only [prEvent_norm]
+    calc Pr{let u ← $ᵗ (Fin k → R)}[QueryCache.isCached z.2 (blindPoint P rho t b (u, a)) = true]
+        ≤ S.card * beta :=
+          probEvent_isSome_apply_le ($ᵗ (Fin k → R)) (fun u => blindPoint P rho t b (u, a))
+            beta (hpt a) z.2 S (fun t' h => by
+              rcases hkeys t' h with h' | h'
+              · simp at h'
+              · exact h')
+      _ ≤ qH * beta := mul_le_mul' (by exact_mod_cast hS) le_rfl
+  -- average the bound over the uniform address
+  have hout := prEvent_bind_le_of_forall_le (m := ProbComp) (mx := ($ᵗ Addr))
     (f := fun a => ($ᵗ (Fin k → R)) >>= fun u =>
       (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅ >>= fun z =>
         pure (z.2.isCached (blindPoint P rho t b (u, a)) = true))
-    (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) fun a _ => ?_
-  simp only [prEvent_norm]
-  rw [OracleComp.prEvent_bind_bind_swap]
-  refine prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
-    (mx := ($ᵗ (Fin k → R)))
-    (f := fun u => (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅ >>= fun z =>
-      pure (z.2.isCached (blindPoint P rho t b (u, a)) = true))
-    (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) fun z hz => ?_
-  obtain ⟨S, hS, hkeys⟩ := roImpl_run_keys_subset (adv (tg, a)) qH (hq _) ∅ z hz
-  rw [show (($ᵗ (Fin k → R)) >>= fun u => pure (((u, a), z))) =
-      (fun u => ((u, a), z)) <$> ($ᵗ (Fin k → R)) from by
-    simp only [map_eq_bind_pure_comp, Function.comp_def], prEvent_map]
-  calc Pr{let u ← $ᵗ (Fin k → R)}[QueryCache.isCached z.2 (blindPoint P rho t b (u, a)) = true]
-      ≤ S.card * beta :=
-        probEvent_isSome_apply_le ($ᵗ (Fin k → R)) (fun u => blindPoint P rho t b (u, a)) beta
-          (hpt a) z.2 S (fun t' h => by
-            rcases hkeys t' h with h' | h'
-            · simp at h'
-            · exact h')
-    _ ≤ qH * beta := mul_le_mul' (by exact_mod_cast hS) le_rfl
+    (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) (fun a => by
+      simpa only [prEvent_norm] using hinner a)
+  simpa only [prEvent_norm] using hout
 
 /-- **ROM bad-query bound, real form.** Needs `beta ≠ ⊤` so that the real bound is not the
 degenerate `(⊤).toReal = 0`. -/
