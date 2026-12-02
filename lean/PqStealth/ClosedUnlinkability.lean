@@ -48,24 +48,24 @@ theorem mlkem768_unlinkAdvantage_le_three_mlwe_compressed
       + sharedSecretHiding mlkem768KEM auxGen adv false
       + (2 * epsilonPrim
           + 2 * epsilonKeyIdeal
-          + LearningWithErrors.advantage mlkem768KeyHopProblem
+          + (LearningWithErrors.advantage mlkem768KeyHopProblem
               (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) true)
-          + LearningWithErrors.advantage mlkem768CtHopProblem
+                (adv.cipherOf auxGen) true)).toReal
+          + (LearningWithErrors.advantage mlkem768CtHopProblem
               (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) true)
-          + LearningWithErrors.advantage mlkem768KeyHopProblem
+                (adv.cipherOf auxGen) true)).toReal
+          + (LearningWithErrors.advantage mlkem768KeyHopProblem
               (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext true)
-          + LearningWithErrors.advantage mlkem768KeyHopProblem
+                (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext true)).toReal
+          + (LearningWithErrors.advantage mlkem768KeyHopProblem
               (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) false)
-          + LearningWithErrors.advantage mlkem768CtHopProblem
+                (adv.cipherOf auxGen) false)).toReal
+          + (LearningWithErrors.advantage mlkem768CtHopProblem
               (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) false)
-          + LearningWithErrors.advantage mlkem768KeyHopProblem
+                (adv.cipherOf auxGen) false)).toReal
+          + (LearningWithErrors.advantage mlkem768KeyHopProblem
               (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext false)) := by
+                (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext false)).toReal) := by
   calc (mlkem768StealthScheme auxGen).unlinkAdvantage adv
       ≤ sharedSecretHiding mlkem768KEM auxGen adv true
           + auxKeyIndependence mlkem768KEM auxGen adv
@@ -79,24 +79,24 @@ theorem mlkem768_unlinkAdvantage_le_three_mlwe_compressed
           + sharedSecretHiding mlkem768KEM auxGen adv false
           + (2 * epsilonPrim
               + 2 * epsilonKeyIdeal
-              + LearningWithErrors.advantage mlkem768KeyHopProblem
+              + (LearningWithErrors.advantage mlkem768KeyHopProblem
                   (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) true)
-              + LearningWithErrors.advantage mlkem768CtHopProblem
+                    (adv.cipherOf auxGen) true)).toReal
+              + (LearningWithErrors.advantage mlkem768CtHopProblem
                   (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) true)
-              + LearningWithErrors.advantage mlkem768KeyHopProblem
+                    (adv.cipherOf auxGen) true)).toReal
+              + (LearningWithErrors.advantage mlkem768KeyHopProblem
                   (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext true)
-              + LearningWithErrors.advantage mlkem768KeyHopProblem
+                    (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext true)).toReal
+              + (LearningWithErrors.advantage mlkem768KeyHopProblem
                   (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) false)
-              + LearningWithErrors.advantage mlkem768CtHopProblem
+                    (adv.cipherOf auxGen) false)).toReal
+              + (LearningWithErrors.advantage mlkem768CtHopProblem
                   (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) false)
-              + LearningWithErrors.advantage mlkem768KeyHopProblem
+                    (adv.cipherOf auxGen) false)).toReal
+              + (LearningWithErrors.advantage mlkem768KeyHopProblem
                   (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives
-                    (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext false)) := by
+                    (adv.cipherOf auxGen) mlkem768CompressedUniformCiphertext false)).toReal) := by
         have hT := mlkem768_sprAdv_le_three_mlwe_compressed (adv.cipherOf auxGen) true
           epsilonPrim epsilonKeyIdeal
           (fun b => hPrim b (adv.cipherOf auxGen))

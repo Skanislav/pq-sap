@@ -17,16 +17,22 @@ CRYPTREC evaluation (PQShield, CRYPTREC-EX-3502-2025 §4) requires so the
 assumption is checkable, not a bare oracle. Nothing here *proves* ANO-CCA:
 that is the open FO/ROM lift of `docs/fo-anonymity-lift.md` (Maram–Xagawa
 shape). The assumption is an honest named arrow — it composes with the proved
-chain upstream, matches the ERC's words exactly, and shows up in
-`#print axioms` of any theorem that consumes it. **No `sorry` is introduced;
-the assumption travels as a hypothesis, which the axiom audit displays.**
+chain upstream and matches the ERC's words exactly. **No `sorry` is introduced;
+the assumption travels as a hypothesis.** Note what that buys and what it does
+not: a `Prop` taken as a hypothesis is *invisible* to `#print axioms`, which
+lists only the axioms the proof term itself depends on. The repo's frozen guard
+at `Axioms.lean:157` demonstrates this — `CRYPTREC_ANOCCA_Bundle.toAssumed`
+reports exactly `[propext, Classical.choice, Quot.sound]`. So the audit proves
+no `sorryAx` was smuggled in; it does **not** discharge the assumption, which
+remains a hypothesis the consumer must supply.
 
 What is proved vs assumed vs open:
 
 * **Assumed (named, not `sorryAx`):** `mlkem768ANOCCA_assumed epsilonANO` — the
-  ANO-CCA bound the ERC asserts. A `Prop` used as a hypothesis, so any
-  consumer's `#print axioms` lists the assumption it takes rather than hiding a
-  hole.
+  ANO-CCA bound the ERC asserts. A `Prop` used as a hypothesis: a consumer
+  states it explicitly as a binder, so the dependency is visible in the
+  signature. It does not appear in `#print axioms` (see above), and the
+  assumption is not discharged, only named.
 * **Named side conditions:** strong collision-freeness, strong
   disjoint-simulatability, and correctness — the three CRYPTREC conditions.
   Carried as abstract `Prop` fields so a future proof (VCVio's ML-KEM security
@@ -59,7 +65,8 @@ ANO-CCA adversary's advantage against the concrete FIPS-203 ML-KEM-768 scheme
 decapsulation-oracle game of `KEMAnonymity.OracleGames` (`ANO_CCA_Advantage`)
 over the base uniform oracle spec and the standard `ProbComp` runtime. The
 `Prop` is parametric in `epsilonANO` so the chain carries whatever concrete
-bound the assumption is instantiated with (negligible for the ERC's claim). -/
+bound the assumption is instantiated with (a concrete epsilon at n=256, the
+parameter ERC-8441 fixes — the assumption is not asymptotic). -/
 def mlkem768ANOCCA_assumed (epsilonANO : ℝ) : Prop :=
   ∀ adv : KEM.ANO_CCA_Adversary unifSpec
       (EncapsulationKey mlkem768 mlkem768Encoding)

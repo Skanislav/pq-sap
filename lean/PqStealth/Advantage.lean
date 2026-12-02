@@ -149,4 +149,38 @@ theorem _root_.MeasureTheory.Measure.boolBiasAdvantage_bind_coin {coin μ ν : M
 
 end CoinBranch
 
+/-! ### Aliases under the `ProbComp` name
+
+`ProbComp` is an abbreviation for `PFunctor.FreeM`, so a definition declared in
+`PFunctor.FreeM` is not found by the qualified name `ProbComp.foo`: constant
+resolution does not unfold abbreviations. Call sites spell these names with the
+`ProbComp` prefix, so mirror them here. Each alias is definitionally the
+`PFunctor.FreeM` definition, so dot notation and `simp` see one constant. The
+names already declared under a literal `ProbComp.` prefix elsewhere in the
+development (`boolDistAdvantage_comm` in `Games`, and the two hybrid-sum
+lemmas in `MultiUnlink`) are deliberately not repeated. -/
+
+/-- See `PFunctor.FreeM.boolBiasAdvantage`. -/
+noncomputable abbrev ProbComp.boolBiasAdvantage := PFunctor.FreeM.boolBiasAdvantage
+
+/-- See `PFunctor.FreeM.boolDistAdvantage`. -/
+noncomputable abbrev ProbComp.boolDistAdvantage := PFunctor.FreeM.boolDistAdvantage
+
+/-- See `PFunctor.FreeM.boolDistAdvantage_triangle`. -/
+abbrev ProbComp.boolDistAdvantage_triangle := PFunctor.FreeM.boolDistAdvantage_triangle
+
+universe u
+
+/-- Congruence of the output measure under a common continuation, stated without
+a support restriction: the branches agree on every input, so in particular on the
+supported ones. This is the form the hybrid hops use, where each branch equality
+is definitional. -/
+theorem evalDist_bind_congr' {ι : Type u} {spec : OracleSpec.{u, 0} ι}
+    {α β : Type} [MeasurableSpace β]
+    [EvalDistSemantics (OracleComp spec)] [LawfulEvalDistSemantics (OracleComp spec)]
+    (mx : OracleComp spec α) {f g : α → OracleComp spec β}
+    (h : ∀ a, 𝒟[f a] = 𝒟[g a]) :
+    𝒟[mx >>= f] = 𝒟[mx >>= g] :=
+  evalDist_bind_congr_of_support (mx := mx) (f := f) (g := g) fun a _ => h a
+
 end PqStealth

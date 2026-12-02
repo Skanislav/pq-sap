@@ -2,6 +2,7 @@ import PqStealth.Games
 import VCVio.CryptoFoundations.KeyEncapMech
 import ToMathlib.MeasureTheory.Measure.Bool
 import VCVio.OracleComp.EvalDist.AnswerMeasure
+import VCVio.EvalDist.Kernel
 
 /-!
 # KEM anonymity and the unlinkability reduction
@@ -236,7 +237,21 @@ def anoPostChallengeImpl {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
 
 /-- ANO-CCA experiment: the hidden bit picks which key encapsulates the
 challenge ciphertext; both decapsulation oracles stay live throughout, each
-masking its own challenge (output measure). -/
+masking its own challenge (output measure).
+
+**Deliberately not upstream's game — do not replace with an alias.**
+`VCVio.CryptoFoundations.KeyEncapMech.ANO` defines an `ANO_CCA_Game` whose
+`ANO_CCA_Adversary.postChallenge : State → C → K → …` receives the
+*encapsulated key* (Grubbs–Maram–Paterson, key-revealing). The adversary here
+is **ciphertext-only** (`postChallenge : State → C → …`). These are different
+adversary classes; the local one is strictly weaker, so aliasing would silently
+strengthen every downstream statement (`ANO_SPR_Term`, `ANOAssumption`, the
+ERC-8441 capstone). The bridge is a separate theorem: embed a ciphertext-only
+adversary as a key-revealing one that ignores `kStar`, relate the games by
+`=ᵈ`, and conclude `localAdvantage A ≤ upstreamANO_CCA_Advantage (embed A)`.
+See `docs/anocca-port-VCVio/PR-FILING.md` (oracle-ignoring embedding,
+`ANO_Adversary.toANO_CCA`) and `docs/migration-notes-vcvio-1f43ff5.md`
+(`Adv_KR (wrapper A) = Adv_CO A`). -/
 noncomputable def ANO_CCA_Game {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
     (kem : KEMScheme (OracleComp spec) K PK SK C)
     (runtime : ProbCompRuntime (OracleComp spec)) [DecidableEq C]
@@ -370,21 +385,87 @@ noncomputable def ANO_SPR_Term {ι : Type} {spec : OracleSpec ι} {K PK SK C : T
     (adv : ANO_CCA_Adversary spec PK C K) (sim : ProbComp C) (b : Bool) : ℝ :=
   (ANO_CCA_Branch kem runtime adv b).boolDistAdvantage (ANO_CCA_SimBranch kem runtime adv sim)
 
+/-- **Coin hoist for the hidden-bit ANO-CCA game.** The game draws its coin
+mid-chain (after both key generations and the pre-challenge phase); under the
+runtime's monad-morphism laws it equals the fair coin drawn first, followed by
+the fixed-`b` branch and the comparison with `b`.
+
+This is a statement about denoted measures, not about programs: `OracleComp`
+is a free monad, so the two orders are different computations. The hoist is
+`Measure.bind_bind_swap`, which applies because every runtime observation is a
+subprobability (hence s-finite) measure. -/
+theorem ANO_CCA_Game_eq_coin_bind_branch {ι : Type} {spec : OracleSpec ι}
+    [OracleSpec.AnswerMeasure spec]
+    {K PK SK C : Type} [DecidableEq C]
+    (kem : KEMScheme (OracleComp spec) K PK SK C)
+    (runtime : ProbCompRuntime (OracleComp spec))
+    (adv : ANO_CCA_Adversary spec PK C K)
+    (heval_pure : ∀ {α : Type} [MeasurableSpace α] (a : α),
+      runtime.evalDist (pure a : OracleComp spec α) = Measure.dirac a)
+    (heval_bind : ∀ {α β : Type} [MeasurableSpace α] [MeasurableSpace β]
+      (mx : OracleComp spec α)
+      (f : α → OracleComp spec β),
+      Measurable (fun a => runtime.evalDist (f a)) →
+      runtime.evalDist (mx >>= f) =
+        Measure.bind (runtime.evalDist mx) fun a => runtime.evalDist (f a))
+    (heval_liftProbComp : ∀ {α : Type} [MeasurableSpace α] (pc : ProbComp α),
+      runtime.evalDist (runtime.liftProbComp pc) = 𝒟[pc]) :
+    ANO_CCA_Game kem runtime adv =
+      (𝒟[($ᵗ Bool : ProbComp Bool)]).bind fun b =>
+        (ANO_CCA_Branch kem runtime adv b).bind fun z => Measure.dirac (b == z) := by
+  let T := (PK × SK) × (PK × SK) × adv.State
+  let _ : MeasurableSpace T := ⊤
+  -- The coin-free prefix, and the coin-dependent suffix of each branch.
+  let P : OracleComp spec T :=
+    kem.keygen >>= fun k0 => kem.keygen >>= fun k1 =>
+      simulateQ (anoPreChallengeImpl kem k0.2 k1.2) (adv.preChallenge k0.1 k1.1) >>= fun st =>
+        pure (k0, k1, st)
+  let R : T → Bool → OracleComp spec Bool := fun t b =>
+    kem.encaps (if b then t.2.1.1 else t.1.1) >>= fun ck =>
+      simulateQ (anoPostChallengeImpl kem t.1.2 t.2.1.2 ck.1) (adv.postChallenge t.2.2 ck.1)
+  have hG : ANO_CCA_Game kem runtime adv = runtime.evalDist (P >>= fun t =>
+      runtime.liftProbComp ($ᵗ Bool) >>= fun b => R t b >>= fun b' => pure (b == b')) := by
+    simp only [ANO_CCA_Game, P, R, bind_assoc, pure_bind]
+  have hB : ∀ b, ANO_CCA_Branch kem runtime adv b =
+      runtime.evalDist (P >>= fun t => R t b) := by
+    intro b
+    simp only [ANO_CCA_Branch, P, R, bind_assoc, pure_bind]
+  have hfinP : SFinite (runtime.evalDist P) :=
+    inferInstanceAs (SFinite (runtime.toSemanticsVia.evalDist P))
+  have hcoin : (fun t => runtime.evalDist (runtime.liftProbComp ($ᵗ Bool) >>= fun b =>
+        R t b >>= fun b' => pure (b == b'))) =
+      fun t => (𝒟[($ᵗ Bool : ProbComp Bool)]).bind fun b =>
+        runtime.evalDist (R t b >>= fun b' => pure (b == b')) :=
+    funext fun t => by rw [heval_bind _ _ Measurable.of_discrete, heval_liftProbComp]
+  rw [hG, heval_bind _ _ Measurable.of_discrete, hcoin, MeasureTheory.Measure.bind_bind_swap _ _
+    (measurable_from_prod_countable_left fun _ => Measurable.of_discrete)]
+  refine congrArg _ (funext fun b => ?_)
+  calc (runtime.evalDist P).bind (fun t => runtime.evalDist (R t b >>= fun b' => pure (b == b')))
+      = runtime.evalDist (P >>= fun t => R t b >>= fun b' => pure (b == b')) :=
+        (heval_bind _ _ Measurable.of_discrete).symm
+    _ = runtime.evalDist ((P >>= fun t => R t b) >>= fun z => pure (b == z)) :=
+        congrArg _ (bind_assoc P (fun t => R t b) fun z => pure (b == z)).symm
+    _ = (runtime.evalDist (P >>= fun t => R t b)).bind fun z => runtime.evalDist
+          (pure (b == z) : OracleComp spec Bool) :=
+        heval_bind _ _ Measurable.of_discrete
+    _ = (ANO_CCA_Branch kem runtime adv b).bind fun z => Measure.dirac (b == z) := by
+        simp only [hB, heval_pure]
+
 /-- The SPR reduction: the ANO-CCA advantage of the oracle-ignoring lift
 `adv.toANO_CCA` is at most the sum of the per-branch SPR terms. The proof has
 two stages:
 
 * **Hidden-bit decomposition.** The single ANO-CCA game equals a fair-coin
   branch over the two fixed-branch experiments — the branches re-run exactly
-  the game's own phases for the lift `adv.toANO_CCA`, and the independent
-  draws are commuted (`bind_swap` from `OracleComp.prEvent_bind_bind_swap`) so the coin
-  sits in front — so its bias advantage equals the distinguishing advantage
-  between the branches (`boolBiasAdvantage_eq_boolDistAdvantage_coin_branch`,
-  with the fair-coin probabilities from `probOutput_uniformSample`).
+  the game's own phases for the lift `adv.toANO_CCA`, and the coin is hoisted
+  in front at the measure level (`ANO_CCA_Game_eq_coin_bind_branch`) — so its
+  bias advantage equals the distinguishing advantage between the branches
+  (`Measure.boolBiasAdvantage_bind_coin`, with the fair-coin probabilities from
+  `SampleableType.evalDist_uniformSample_singleton`).
 
 * **Branch-wise SPR bound.** The `true` SPR term is definitionally the
   `true`-branch-to-simulator distinguishing advantage, and the `false` term is
-  the same advantage with arguments flipped (`abs_sub_comm`); one application
+  the same advantage with arguments flipped (`boolDistAdvantage_comm`); one application
   of `boolDistAdvantage_triangle` through the key-independent simulator branch
   bounds the inter-branch advantage by their sum.
 
@@ -416,91 +497,74 @@ theorem ANO_CCA_Advantage_le_of_spr {ι : Type} {spec : OracleSpec ι}
     (hT : ANO_SPR_Term kem runtime adv.toANO_CCA sim true ≤ sprTrue)
     (hF : ANO_SPR_Term kem runtime adv.toANO_CCA sim false ≤ sprFalse) :
     ANO_CCA_Advantage kem runtime adv.toANO_CCA ≤ sprTrue + sprFalse := by
-  -- Local SPMF-level commutation of independent draws (`bind_swap`), proved by
-  -- pointwise `OracleComp.prEvent_bind_bind_swap` exactly as in VCVio's KEMDEM proof.
-  have bind_swap : ∀ {α β γ : Type} (mx : SPMF α) (my : SPMF β)
-      (f : α → β → SPMF γ),
-      (mx >>= fun a => my >>= fun b => f a b) =
-        (my >>= fun b => mx >>= fun a => f a b) := by
-    intro α β γ mx my f
-    ext x
-    exact OracleComp.prEvent_bind_bind_swap mx my (fun a b => f a b) x
-  have hite_false : (false : Bool) = true ↔ False := ⟨Bool.noConfusion, False.elim⟩
-  have hite_true : (true : Bool) = true ↔ True := ⟨fun _ => trivial, fun _ => rfl⟩
-  -- Fairness of the runtime coin: it is a uniform `Bool` sample observed via `𝒟`.
-  have hcoin : Pr{let x ← 𝒟[uniformSample Bool]}[x = true] = 1 / 2 ∧
-      Pr{let x ← 𝒟[uniformSample Bool]}[x = false] = 1 / 2 := by
-    constructor
-    · rw [show Pr{let x ← 𝒟[uniformSample Bool]}[x = true] =
-          Pr{let x ← uniformSample Bool}[x = true] from rfl, probOutput_uniformSample,
-        show (Fintype.card Bool : ENNReal) = 2 from by exact_mod_cast Fintype.card_bool]
-      norm_num
-    · rw [show Pr{let x ← 𝒟[uniformSample Bool]}[x = false] =
-          Pr{let x ← uniformSample Bool}[x = false] from rfl, probOutput_uniformSample,
-        show (Fintype.card Bool : ENNReal) = 2 from by exact_mod_cast Fintype.card_bool]
-      norm_num
-  -- The hidden-bit decomposition, packaged for arbitrary branch SPMFs.
-  have coin_branch : ∀ X Y : SPMF Bool, Pr{let x ← X}[x = true] + Pr{let x ← X}[x = false] = 1 →
-      Pr{let x ← Y}[x = true] + Pr{let x ← Y}[x = false] = 1 →
-      (𝒟[uniformSample Bool] >>= fun b =>
-          (if b then X else Y) >>= fun z => pure (b == z)).boolBiasAdvantage =
-        SPMF.boolDistAdvantage X Y := fun X Y hX hY =>
-    SPMF.boolBiasAdvantage_eq_boolDistAdvantage_coin_branch (𝒟[uniformSample Bool]) X Y
-      hcoin.1 hcoin.2 hX hY
+  -- Fairness of the uniform `Bool` coin, read through `𝒟`.
+  have hcoin : 𝒟[($ᵗ Bool : ProbComp Bool)] {true} = 1 / 2 ∧
+      𝒟[($ᵗ Bool : ProbComp Bool)] {false} = 1 / 2 := by
+    have htrue := SampleableType.evalDist_uniformSample_singleton (α := Bool) true
+    have hfalse := SampleableType.evalDist_uniformSample_singleton (α := Bool) false
+    have hcard : ((Fintype.card Bool : ℕ) : ENNReal) = 2 := by
+      rw [Fintype.card_bool]; norm_num
+    rw [hcard] at htrue hfalse
+    exact ⟨by rw [htrue]; norm_num, by rw [hfalse]; norm_num⟩
   -- Stage 1: the hidden-bit ANO-CCA game of the lift is the fair-coin branch
-  -- over the two fixed branches, with the coin drawn first. Both sides of each
-  -- branch are the same computation, because the game's adversary is exactly
-  -- the lift `adv.toANO_CCA` whose phases the branch experiments re-run.
+  -- over the two fixed branches, with the coin drawn first.
   have hgame : ANO_CCA_Game kem runtime adv.toANO_CCA =
-      𝒟[uniformSample Bool] >>= fun b =>
+      (𝒟[($ᵗ Bool : ProbComp Bool)]).bind fun b =>
         (if b then ANO_CCA_Branch kem runtime adv.toANO_CCA true
-              else ANO_CCA_Branch kem runtime adv.toANO_CCA false) >>=
-          fun z => pure (b == z) := by
-    simp only [ANO_CCA_Game, ANO_CCA_Branch, ANO_Adversary.toANO_CCA,
-      heval_bind, heval_pure, heval_liftProbComp]
-    simp_rw [bind_swap (my := 𝒟[uniformSample Bool])]
-    congr 1
-    funext b
-    cases b
-    · simp only [hite_false, ite_false, bind_assoc]
-    · simp only [ite_true, bind_assoc]
+              else ANO_CCA_Branch kem runtime adv.toANO_CCA false) |>.bind
+          fun z => Measure.dirac (b == z) := by
+    rw [ANO_CCA_Game_eq_coin_bind_branch kem runtime _ heval_pure heval_bind heval_liftProbComp]
+    refine congrArg _ (funext fun b => ?_)
+    cases b <;> rfl
   -- Stage 2: the bias of the hidden-bit game is the distinguishing advantage
   -- between the branches; totality of each branch is `hnf` at the branch
   -- experiment (`ANO_CCA_Branch … b` is `runtime.evalDist` of an
   -- `OracleComp spec Bool` computation).
   have h_cca : ANO_CCA_Advantage kem runtime adv.toANO_CCA =
-      SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv.toANO_CCA true)
+      (ANO_CCA_Branch kem runtime adv.toANO_CCA true).boolDistAdvantage
         (ANO_CCA_Branch kem runtime adv.toANO_CCA false) := by
-    have htotT : Pr{let x ← ANO_CCA_Branch kem runtime adv.toANO_CCA true}[x = true] +
-        Pr{let x ← ANO_CCA_Branch kem runtime adv.toANO_CCA true}[x = false] = 1 :=
-      hnf _
-    have htotF : Pr{let x ← ANO_CCA_Branch kem runtime adv.toANO_CCA false}[x = true] +
-        Pr{let x ← ANO_CCA_Branch kem runtime adv.toANO_CCA false}[x = false] = 1 :=
-      hnf _
-    change (ANO_CCA_Game kem runtime adv.toANO_CCA).boolBiasAdvantage = _
-    rw [hgame, coin_branch _ _ htotT htotF]
+    have htotT : ANO_CCA_Branch kem runtime adv.toANO_CCA true {true} +
+        ANO_CCA_Branch kem runtime adv.toANO_CCA true {false} = 1 := hnf _
+    have htotF : ANO_CCA_Branch kem runtime adv.toANO_CCA false {true} +
+        ANO_CCA_Branch kem runtime adv.toANO_CCA false {false} = 1 := hnf _
+    have htT_top : ANO_CCA_Branch kem runtime adv.toANO_CCA true {true} +
+        ANO_CCA_Branch kem runtime adv.toANO_CCA true {false} < ⊤ := by
+      rw [htotT]; exact ENNReal.one_lt_top
+    have htF_top : ANO_CCA_Branch kem runtime adv.toANO_CCA false {true} +
+        ANO_CCA_Branch kem runtime adv.toANO_CCA false {false} < ⊤ := by
+      rw [htotF]; exact ENNReal.one_lt_top
+    have : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv.toANO_CCA true) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact htT_top⟩
+    have : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv.toANO_CCA false) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact htF_top⟩
+    rw [ANO_CCA_Advantage, hgame]
+    exact MeasureTheory.Measure.boolBiasAdvantage_bind_coin (coin := 𝒟[($ᵗ Bool : ProbComp Bool)])
+      hcoin.1 hcoin.2 htotT htotF
   -- Stage 3: branch-wise SPR bounds via the triangle inequality. The `true`
   -- SPR term is definitionally the `true`-branch-to-simulator advantage; the
   -- `false` SPR term is the same advantage read on the other argument order.
-  have htriT : SPMF.boolDistAdvantage
-      (ANO_CCA_Branch kem runtime adv.toANO_CCA true)
+  have htriT : (ANO_CCA_Branch kem runtime adv.toANO_CCA true).boolDistAdvantage
       (ANO_CCA_Branch kem runtime adv.toANO_CCA false) ≤
       ANO_SPR_Term kem runtime adv.toANO_CCA sim true +
       ANO_SPR_Term kem runtime adv.toANO_CCA sim false := by
-    have h := SPMF.boolDistAdvantage_triangle (ANO_CCA_Branch kem runtime
-      adv.toANO_CCA true) (ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim)
-      (ANO_CCA_Branch kem runtime adv.toANO_CCA false)
-    rw [show SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv.toANO_CCA true)
-        (ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim) =
-      ANO_SPR_Term kem runtime adv.toANO_CCA sim true from rfl] at h
-    rw [show SPMF.boolDistAdvantage (ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim)
-        (ANO_CCA_Branch kem runtime adv.toANO_CCA false) =
-      ANO_SPR_Term kem runtime adv.toANO_CCA sim false from by
-      unfold ANO_SPR_Term
-      exact abs_sub_comm _ _] at h
+    have hfinT : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv.toANO_CCA true) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have hfinS : IsFiniteMeasure (ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have hfinF : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv.toANO_CCA false) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have := hfinT; have := hfinS; have := hfinF
+    have h := MeasureTheory.Measure.boolDistAdvantage_triangle
+      (μ := ANO_CCA_Branch kem runtime adv.toANO_CCA true)
+      (ν := ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim)
+      (ρ := ANO_CCA_Branch kem runtime adv.toANO_CCA false)
+    rw [show ANO_SPR_Term kem runtime adv.toANO_CCA sim false =
+        (ANO_CCA_SimBranch kem runtime adv.toANO_CCA sim).boolDistAdvantage
+          (ANO_CCA_Branch kem runtime adv.toANO_CCA false) from
+        MeasureTheory.Measure.boolDistAdvantage_comm _ _]
     exact h
   calc ANO_CCA_Advantage kem runtime adv.toANO_CCA
-      = SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv.toANO_CCA true)
+      = (ANO_CCA_Branch kem runtime adv.toANO_CCA true).boolDistAdvantage
           (ANO_CCA_Branch kem runtime adv.toANO_CCA false) := h_cca
     _ ≤ ANO_SPR_Term kem runtime adv.toANO_CCA sim true +
         ANO_SPR_Term kem runtime adv.toANO_CCA sim false := htriT
@@ -545,75 +609,75 @@ theorem ANO_CCA_Advantage_le_of_spr_full {ι : Type} {spec : OracleSpec ι}
     (hT : ANO_SPR_Term kem runtime adv sim true ≤ sprTrue)
     (hF : ANO_SPR_Term kem runtime adv sim false ≤ sprFalse) :
     ANO_CCA_Advantage kem runtime adv ≤ sprTrue + sprFalse := by
-  have bind_swap : ∀ {α β γ : Type} (mx : SPMF α) (my : SPMF β)
-      (f : α → β → SPMF γ),
-      (mx >>= fun a => my >>= fun b => f a b) =
-        (my >>= fun b => mx >>= fun a => f a b) := by
-    intro α β γ mx my f
-    ext x
-    exact OracleComp.prEvent_bind_bind_swap mx my (fun a b => f a b) x
-  have hcoin : Pr{let x ← 𝒟[uniformSample Bool]}[x = true] = 1 / 2 ∧
-      Pr{let x ← 𝒟[uniformSample Bool]}[x = false] = 1 / 2 := by
-    constructor
-    · rw [show Pr{let x ← 𝒟[uniformSample Bool]}[x = true] =
-          Pr{let x ← uniformSample Bool}[x = true] from rfl, probOutput_uniformSample,
-        show (Fintype.card Bool : ENNReal) = 2 from by exact_mod_cast Fintype.card_bool]
-      norm_num
-    · rw [show Pr{let x ← 𝒟[uniformSample Bool]}[x = false] =
-          Pr{let x ← uniformSample Bool}[x = false] from rfl, probOutput_uniformSample,
-        show (Fintype.card Bool : ENNReal) = 2 from by exact_mod_cast Fintype.card_bool]
-      norm_num
-  have coin_branch : ∀ X Y : SPMF Bool, Pr{let x ← X}[x = true] + Pr{let x ← X}[x = false] = 1 →
-      Pr{let x ← Y}[x = true] + Pr{let x ← Y}[x = false] = 1 →
-      (𝒟[uniformSample Bool] >>= fun b =>
-          (if b then X else Y) >>= fun z => pure (b == z)).boolBiasAdvantage =
-        SPMF.boolDistAdvantage X Y := fun X Y hX hY =>
-    SPMF.boolBiasAdvantage_eq_boolDistAdvantage_coin_branch (𝒟[uniformSample Bool]) X Y
-      hcoin.1 hcoin.2 hX hY
+  -- Fairness of the uniform `Bool` coin, read through `𝒟`.
+  have hcoin : 𝒟[($ᵗ Bool : ProbComp Bool)] {true} = 1 / 2 ∧
+      𝒟[($ᵗ Bool : ProbComp Bool)] {false} = 1 / 2 := by
+    have htrue := SampleableType.evalDist_uniformSample_singleton (α := Bool) true
+    have hfalse := SampleableType.evalDist_uniformSample_singleton (α := Bool) false
+    have hcard : ((Fintype.card Bool : ℕ) : ENNReal) = 2 := by
+      rw [Fintype.card_bool]; norm_num
+    rw [hcard] at htrue hfalse
+    exact ⟨by rw [htrue]; norm_num, by rw [hfalse]; norm_num⟩
+  -- Stage 1: the hidden-bit ANO-CCA game of the lift is the fair-coin branch
+  -- over the two fixed branches, with the coin drawn first. Both sides of each
+  -- branch are the same computation, because the game's adversary is exactly
+  -- the lift `adv` whose phases the branch experiments re-run.
   have hgame : ANO_CCA_Game kem runtime adv =
-      𝒟[uniformSample Bool] >>= fun b =>
+      (𝒟[($ᵗ Bool : ProbComp Bool)]).bind fun b =>
         (if b then ANO_CCA_Branch kem runtime adv true
-              else ANO_CCA_Branch kem runtime adv false) >>=
-          fun z => pure (b == z) := by
-    have hite_false : (false : Bool) = true ↔ False := ⟨Bool.noConfusion, False.elim⟩
-    simp only [ANO_CCA_Game, ANO_CCA_Branch, heval_bind, heval_pure,
-      heval_liftProbComp]
-    simp_rw [bind_swap (my := 𝒟[uniformSample Bool])]
-    congr 1
-    funext b
-    cases b
-    · simp only [hite_false, ite_false, bind_assoc]
-    · simp only [ite_true, bind_assoc]
+              else ANO_CCA_Branch kem runtime adv false) |>.bind
+          fun z => Measure.dirac (b == z) := by
+    rw [ANO_CCA_Game_eq_coin_bind_branch kem runtime _ heval_pure heval_bind heval_liftProbComp]
+    refine congrArg _ (funext fun b => ?_)
+    cases b <;> rfl
+  -- Stage 2: the bias of the hidden-bit game is the distinguishing advantage
+  -- between the branches; totality of each branch is `hnf` at the branch
+  -- experiment (`ANO_CCA_Branch … b` is `runtime.evalDist` of an
+  -- `OracleComp spec Bool` computation).
   have h_cca : ANO_CCA_Advantage kem runtime adv =
-      SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv true)
+      (ANO_CCA_Branch kem runtime adv true).boolDistAdvantage
         (ANO_CCA_Branch kem runtime adv false) := by
-    have htotT : Pr{let x ← ANO_CCA_Branch kem runtime adv true}[x = true] +
-        Pr{let x ← ANO_CCA_Branch kem runtime adv true}[x = false] = 1 :=
-      hnf _
-    have htotF : Pr{let x ← ANO_CCA_Branch kem runtime adv false}[x = true] +
-        Pr{let x ← ANO_CCA_Branch kem runtime adv false}[x = false] = 1 :=
-      hnf _
-    change (ANO_CCA_Game kem runtime adv).boolBiasAdvantage = _
-    rw [hgame, coin_branch _ _ htotT htotF]
-  have htriT : SPMF.boolDistAdvantage
-      (ANO_CCA_Branch kem runtime adv true)
+    have htotT : ANO_CCA_Branch kem runtime adv true {true} +
+        ANO_CCA_Branch kem runtime adv true {false} = 1 := hnf _
+    have htotF : ANO_CCA_Branch kem runtime adv false {true} +
+        ANO_CCA_Branch kem runtime adv false {false} = 1 := hnf _
+    have htT_top : ANO_CCA_Branch kem runtime adv true {true} +
+        ANO_CCA_Branch kem runtime adv true {false} < ⊤ := by
+      rw [htotT]; exact ENNReal.one_lt_top
+    have htF_top : ANO_CCA_Branch kem runtime adv false {true} +
+        ANO_CCA_Branch kem runtime adv false {false} < ⊤ := by
+      rw [htotF]; exact ENNReal.one_lt_top
+    have : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv true) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact htT_top⟩
+    have : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv false) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact htF_top⟩
+    rw [ANO_CCA_Advantage, hgame]
+    exact MeasureTheory.Measure.boolBiasAdvantage_bind_coin hcoin.1 hcoin.2 htotT htotF
+  -- Stage 3: branch-wise SPR bounds via the triangle inequality. The `true`
+  -- SPR term is definitionally the `true`-branch-to-simulator advantage; the
+  -- `false` SPR term is the same advantage read on the other argument order.
+  have htriT : (ANO_CCA_Branch kem runtime adv true).boolDistAdvantage
       (ANO_CCA_Branch kem runtime adv false) ≤
       ANO_SPR_Term kem runtime adv sim true +
       ANO_SPR_Term kem runtime adv sim false := by
-    have h := SPMF.boolDistAdvantage_triangle (ANO_CCA_Branch kem runtime adv true)
-      (ANO_CCA_SimBranch kem runtime adv sim)
-      (ANO_CCA_Branch kem runtime adv false)
-    rw [show SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv true)
-        (ANO_CCA_SimBranch kem runtime adv sim) =
-      ANO_SPR_Term kem runtime adv sim true from rfl] at h
-    rw [show SPMF.boolDistAdvantage (ANO_CCA_SimBranch kem runtime adv sim)
-        (ANO_CCA_Branch kem runtime adv false) =
-      ANO_SPR_Term kem runtime adv sim false from by
-      unfold ANO_SPR_Term
-      exact abs_sub_comm _ _] at h
+    have hfinT : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv true) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have hfinS : IsFiniteMeasure (ANO_CCA_SimBranch kem runtime adv sim) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have hfinF : IsFiniteMeasure (ANO_CCA_Branch kem runtime adv false) :=
+      ⟨by rw [← MeasureTheory.Measure.apply_true_add_apply_false]; exact (hnf _).trans_lt ENNReal.one_lt_top⟩
+    have := hfinT; have := hfinS; have := hfinF
+    have h := MeasureTheory.Measure.boolDistAdvantage_triangle
+      (μ := ANO_CCA_Branch kem runtime adv true)
+      (ν := ANO_CCA_SimBranch kem runtime adv sim)
+      (ρ := ANO_CCA_Branch kem runtime adv false)
+    rw [show ANO_SPR_Term kem runtime adv sim false =
+        (ANO_CCA_SimBranch kem runtime adv sim).boolDistAdvantage
+          (ANO_CCA_Branch kem runtime adv false) from
+        MeasureTheory.Measure.boolDistAdvantage_comm _ _]
     exact h
   calc ANO_CCA_Advantage kem runtime adv
-      = SPMF.boolDistAdvantage (ANO_CCA_Branch kem runtime adv true)
+      = (ANO_CCA_Branch kem runtime adv true).boolDistAdvantage
           (ANO_CCA_Branch kem runtime adv false) := h_cca
     _ ≤ ANO_SPR_Term kem runtime adv sim true +
         ANO_SPR_Term kem runtime adv sim false := htriT
@@ -688,14 +752,32 @@ theorem perfectlyComplete_ofKEMFull [DecidableEq K] [DecidableEq Aux]
     simp only [StealthScheme.CorrectExp, StealthScheme.ofKEMFull, KEM.run,
       bind_assoc, pure_bind]
   rw [StealthScheme.PerfectlyComplete, hCE]
-  refine probOutput_true_eq_one_of_imp (p := fun a => decide (a.2.2 = some a.2.1.2))
-    kem.run ?_ ?_
-  · intro a _ ha
-    simp only [decide_eq_true_eq] at ha
-    simp only [ha, Option.elim_some, decide_true]
-  · rw [← kem.correctExp_eq]
+  have hinner1 : Pr{let a ← kem.run}[decide (a.2.2 = some a.2.1.2) = true] = 1 := by
+    have hpr : Pr{let a ← kem.run}[decide (a.2.2 = some a.2.1.2) = true] =
+        Pr{let x ← KEMScheme.correctnessExperiment kem}[x = true] := by
+      simp only [KEM.correctExp_eq (kem := kem), bind_pure_comp, prEvent_norm]
+    rw [hpr, prEvent_eq_evalDist_singleton]
     exact hkem
-
+  have himp : ∀ a ∈ support kem.run,
+      (decide (a.2.2 = some a.2.1.2) = true) →
+      ((a.2.2.elim false fun k =>
+        decide (auxGen a.2.1.2 a.1.1 = auxGen k a.1.1)) = true) := by
+    intro a _ ha
+    simp only [decide_eq_true_eq] at ha
+    rw [show a.2.2 = some a.2.1.2 from ha]
+    simp only [Option.elim_some]
+    rfl
+  simp only [bind_pure_comp]
+  rw [prEvent_map kem.run
+    (fun a => a.2.2.elim false fun k =>
+      decide (auxGen a.2.1.2 a.1.1 = auxGen k a.1.1)) (· = true)]
+  apply le_antisymm (prEvent_le_one _) _
+  calc (1 : ENNReal) = Pr{let a ← kem.run}[decide (a.2.2 = some a.2.1.2) = true] :=
+        hinner1.symm
+    _ ≤ Pr{let a ← kem.run}[
+          (a.2.2.elim false fun k =>
+            decide (auxGen a.2.1.2 a.1.1 = auxGen k a.1.1)) = true] :=
+        prEvent_mono_of_support (m := OracleComp unifSpec) kem.run _ _ himp
 /-- The unlinkability prefix of the full-announcement scheme is the KEM's
 anonymity prefix: both draw two keypairs and publish the public keys. -/
 theorem unlinkSetup_ofKEMFull [DecidableEq Aux] (kem : KEM PK SK C K)
@@ -804,21 +886,6 @@ never fail (pure returns and uniform queries are total, bind preserves
 totality), so consumers at `unifSpec`/`probComp` discharge the bundle with
 these lemmas instead of re-proving it. -/
 
-/-- Uniform-spec `OracleComp` computations never fail: a pure return is
-total, a query's distribution is a total `PMF.uniformOfFintype`, and
-`NeverFail.bind_of_mem_support` propagates totality through the bind. -/
-theorem neverFail_of_unifSpec {ι : Type} {spec : OracleSpec ι} [OracleSpec.UniformAnswerMeasure spec]
-    {α : Type} (oa : OracleComp spec α) : NeverFail oa := by
-  induction oa using OracleComp.inductionOn with
-  | pure a => exact inferInstance
-  | query_bind t oa ih =>
-      have hq : ∀ x ∈ support (spec.query t : OracleComp spec _), NeverFail (oa x) := by
-        intro x _
-        exact ih x
-      exact NeverFail.bind_of_mem_support (hx := by
-        constructor
-        simp [prFail, evalDist_query]) hq
-
 /-- The `hnf` totality hypothesis of the ANO-CCA reductions, at `probComp`
 (measure mass form; `probComp.evalDist` is `𝒟` definitionally). -/
 theorem probComp_hnf : ∀ (mx : OracleComp unifSpec Bool),
@@ -830,24 +897,26 @@ theorem probComp_hnf : ∀ (mx : OracleComp unifSpec Bool),
 
 /-- The `heval_pure` coherence hypothesis of the ANO-CCA reductions, at
 `probComp`: evaluation of a pure return is the Dirac measure. -/
-theorem probComp_heval_pure : ∀ {α : Type} (a : α),
+theorem probComp_heval_pure : ∀ {α : Type} [MeasurableSpace α] (a : α),
     ProbCompRuntime.probComp.evalDist (pure a : OracleComp unifSpec α) = Measure.dirac a := by
-  intro α a
+  intro α _ a
   exact evalDist_pure a
 
 /-- The `heval_bind` coherence hypothesis: evaluation commutes with bind. -/
-theorem probComp_heval_bind : ∀ {α β : Type} (mx : OracleComp unifSpec α)
+theorem probComp_heval_bind : ∀ {α β : Type} [MeasurableSpace α] [MeasurableSpace β]
+    (mx : OracleComp unifSpec α)
     (f : α → OracleComp unifSpec β),
+    Measurable (fun a => ProbCompRuntime.probComp.evalDist (f a)) →
     ProbCompRuntime.probComp.evalDist (mx >>= f) =
-      ProbCompRuntime.probComp.evalDist mx >>= fun a => ProbCompRuntime.probComp.evalDist (f a) := by
-  intro α β mx f
-  show liftM (mx >>= f) = liftM mx >>= fun a => liftM (f a)
-  exact evalDist_bind mx f
+      Measure.bind (ProbCompRuntime.probComp.evalDist mx)
+        fun a => ProbCompRuntime.probComp.evalDist (f a) := by
+  intro α β _ _ mx f hf
+  exact evalDist_bind mx f hf
 
 /-- The `heval_liftProbComp` coherence hypothesis: the identity lift evaluates
 to the plain `ProbComp` distribution (`probComp.evalDist` is `𝒟` definitionally). -/
-theorem probComp_heval_liftProbComp : ∀ {α : Type} (pc : ProbComp α),
+theorem probComp_heval_liftProbComp : ∀ {α : Type} [MeasurableSpace α] (pc : ProbComp α),
     ProbCompRuntime.probComp.evalDist (ProbCompRuntime.probComp.liftProbComp pc) = 𝒟[pc] := by
-  intro α pc
+  intro α _ pc
   rfl
 end PqStealth

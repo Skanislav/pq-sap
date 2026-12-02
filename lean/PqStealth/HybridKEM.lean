@@ -37,11 +37,18 @@ theorem correctOnSupport_of_perfectlyCorrect [DecidableEq K₁]
     (kem : KEM PK₁ SK₁ C₁ K₁) (hkem : kem.PerfectlyCorrect ProbCompRuntime.probComp) :
     kem.CorrectOnSupport := by
   intro pk sk hks c k hck kOpt hkOpt
-  have hmem : decide (kOpt = some k) ∈ support kem.CorrectExp := by
-    simp only [KEMScheme.CorrectExp, support_bind, support_pure, Set.mem_iUnion,
+  have hfor : ∀ x ∈ support kem.correctnessExperiment, x = true := by
+    have hpr : Pr{let x ← kem.correctnessExperiment}[x = true] = 1 := by
+      rw [prEvent_eq_evalDist_singleton]
+      exact hkem
+    exact (OracleComp.prEvent_eq_one_iff (mx := kem.correctnessExperiment)
+      (p := fun x => x = true)).mp hpr
+  have hmem : decide (kOpt = some k) ∈ support kem.correctnessExperiment := by
+    simp only [KEMScheme.correctnessExperiment, support_bind, support_pure, Set.mem_iUnion,
       Set.mem_singleton_iff, decide_eq_decide, exists_prop, Prod.exists]
     exact ⟨pk, sk, hks, c, k, hck, kOpt, hkOpt, Iff.rfl⟩
-  simpa [((probOutput_eq_one_iff (mx := kem.CorrectExp) (x := true)).mp hkem).2] using hmem
+  have hd : decide (kOpt = some k) = true := hfor (decide (kOpt = some k)) hmem
+  simpa only [decide_eq_true_eq] using hd
 
 /-- Parallel composition of two KEMs. The first KEM is the ECDH component and
 the second is the ML-KEM component; the combiner order is `(ecdhPublic,
@@ -133,11 +140,12 @@ theorem parallel_correctOnSupport
 theorem perfectlyCorrect_of_correctOnSupport [DecidableEq K]
     (kem : KEM PK₁ SK₁ C₁ K) (hcorrect : kem.CorrectOnSupport) :
     kem.PerfectlyCorrect ProbCompRuntime.probComp := by
-  change Pr{let x ← kem.CorrectExp}[x = true] = 1
-  rw [probOutput_eq_one_iff_forall]
-  refine ⟨probFailure_of_liftM_PMF _, ?_⟩
+  change ProbCompRuntime.probComp.evalDist kem.correctnessExperiment {true} = 1
+  rw [ProbCompRuntime.probComp_evalDist, ← prEvent_eq_evalDist_singleton]
+  refine (OracleComp.prEvent_eq_one_iff (mx := kem.correctnessExperiment)
+    (p := fun x => x = true)).mpr ?_
   intro verdict hverdict
-  rw [KEMScheme.CorrectExp, support_bind] at hverdict
+  rw [KEMScheme.correctnessExperiment, support_bind] at hverdict
   simp only [Set.mem_iUnion] at hverdict
   obtain ⟨ks, hks, hverdict⟩ := hverdict
   rw [support_bind] at hverdict

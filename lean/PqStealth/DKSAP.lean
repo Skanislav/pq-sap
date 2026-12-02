@@ -1,5 +1,6 @@
 import PqStealth.Games
 import PqStealth.Reorder
+import VCVio.OracleComp.EvalDist.Sum
 import VCVio.CryptoFoundations.HardnessAssumptions.DiffieHellman
 import VCVio.CryptoFoundations.HardnessAssumptions.EntropySmoothing
 
@@ -72,10 +73,14 @@ def dksap : StealthScheme (G × G) (F × F) (G × G) where
 addressed to them: every run of the completeness experiment returns `true`,
 because the two derivations of the shared scalar agree. -/
 theorem dksap_perfectlyComplete : (dksap g h).PerfectlyComplete := by
-  simp only [StealthScheme.PerfectlyComplete, StealthScheme.CorrectExp, dksap,
-    bind_pure_comp, Functor.map_map, bind_assoc, bind_map_left, dksap_derivation_agrees,
-    decide_true, prEvent_bind_const, probFailure_of_liftM_PMF, tsub_zero,
-    probOutput_map_const, prEvent_pure, ↓reduceIte, mul_one]
+  refine (OracleComp.prEvent_eq_one_iff _ (· = true)).2 ?_
+  intro b hb
+  simp only [StealthScheme.CorrectExp, dksap, support_bind, Set.mem_iUnion,
+    support_pure, Set.mem_singleton_iff] at hb
+  obtain ⟨⟨m, v⟩, ⟨mm, -, vv, -, hmv⟩, rr, ⟨r, -, rfl⟩, hb⟩ := hb
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hmv
+  rw [hb, decide_eq_true_eq]
+  exact dksap_derivation_agrees g h mm vv r
 
 end Scheme
 
@@ -153,9 +158,13 @@ theorem dksapIdeal_announce_indep
   calc Pr{let x ← ($ᵗ F) >>= fun s => cont (M1 + s • g)}[x = z]
       = Pr{let x ← ($ᵗ F) >>= fun s => (fun s' => cont (M0 + s' • g)) (d + s)}[x = z] := by
         simp only [key]
-    _ = Pr{let x ← ($ᵗ F) >>= fun s' => cont (M0 + s' • g)}[x = z] :=
-        probOutput_bind_bijective_uniform_cross F (fun s : F => d + s) hbij'
-          (fun s' => cont (M0 + s' • g)) z
+    _ = Pr{let x ← ($ᵗ F) >>= fun s' => cont (M0 + s' • g)}[x = z] := by
+        let _ : MeasurableSpace F := ⊤
+        rw [prEvent_def, prEvent_def]
+        simp only [← bind_pure_comp, bind_assoc]
+        exact congrArg (· {True}) <| evalDist_bind_bijective_of_uniform ($ᵗ F)
+          SampleableType.evalDist_selectElem_eq_uniform (fun s : F => d + s) hbij'
+          (fun s' => cont (M0 + s' • g) >>= fun x => pure (x = z))
 
 /-- The same independence for a whole announcement, ephemeral key included. -/
 theorem dksapIdeal_branch_indep
@@ -165,7 +174,7 @@ theorem dksapIdeal_branch_indep
       Pr{let x ← ($ᵗ F) >>= fun r => ($ᵗ F) >>= fun s => cont (r • g, M0 + s • g)}[x = z] := by
   have inner := fun (r : F) =>
     dksapIdeal_announce_indep g hbij M0 M1 (fun P => cont (r • g, P)) z
-  simp only [OracleComp.prEvent_bind_eq_tsum] at inner ⊢
+  rw [OracleComp.prEvent_bind_eq_tsum, OracleComp.prEvent_bind_eq_tsum]
   exact tsum_congr fun r => by rw [inner r]
 
 /-- **Perfect unlinkability of the idealized scheme, sorry-free.** The
@@ -174,15 +183,20 @@ scalar carries no information whatsoever about which recipient it was for. -/
 theorem dksapIdeal_unlinkAdvantage_eq_zero
     (hbij : Function.Bijective (fun x : F => x • g)) :
     (dksapIdeal F g).unlinkAdvantage adv = 0 := by
-  rw [StealthScheme.unlinkAdvantage_eq_branchDistAdvantage, ProbComp.boolDistAdvantage]
-  refine abs_eq_zero.mpr (sub_eq_zero.mpr ?_)
-  congr 1
-  simp only [OracleComp.prEvent_bind_eq_tsum]
-  refine tsum_congr fun a => ?_
-  congr 1
-  simp only [StealthScheme.unlinkBranch, dksapIdeal, bind_assoc, pure_bind,
-    if_true, Bool.false_eq_true, if_false]
-  exact dksapIdeal_branch_indep g hbij _ _ _ _
+  rw [StealthScheme.unlinkAdvantage_eq_branchDistAdvantage, PFunctor.FreeM.boolDistAdvantage,
+    MeasureTheory.Measure.boolDist]
+  have key : Pr{let x ← (dksapIdeal F g).unlinkSetup >>= (dksapIdeal F g).unlinkBranch adv true}[
+        x = true] =
+      Pr{let x ← (dksapIdeal F g).unlinkSetup >>= (dksapIdeal F g).unlinkBranch adv false}[
+        x = true] := by
+    simp only [OracleComp.prEvent_bind_eq_tsum]
+    refine tsum_congr fun a => ?_
+    congr 1
+    simp only [StealthScheme.unlinkBranch, dksapIdeal, bind_assoc, pure_bind,
+      ite_true, Bool.false_eq_true, ite_false]
+    exact dksapIdeal_branch_indep g hbij _ _ _ _
+  simp only [prEvent_eq_evalDist_of_discrete, Set.ofPred_eq_eq_singleton] at key
+  rw [key, ENNReal.absDiff_self, ENNReal.toReal_zero]
 
 end Ideal
 
@@ -228,10 +242,10 @@ theorem dksap_unlinkAdvantage_le_hashedDH
     exact dksapIdeal_unlinkAdvantage_eq_zero g adv hbij
   calc Pt.boolDistAdvantage Pf
       ≤ Pt.boolDistAdvantage It + It.boolDistAdvantage Pf :=
-        ProbComp.boolDistAdvantage_triangle Pt It Pf
+        PFunctor.FreeM.boolDistAdvantage_triangle Pt It Pf
     _ ≤ Pt.boolDistAdvantage It + (It.boolDistAdvantage If + If.boolDistAdvantage Pf) := by
         gcongr
-        exact ProbComp.boolDistAdvantage_triangle It If Pf
+        exact PFunctor.FreeM.boolDistAdvantage_triangle It If Pf
     _ = Pt.boolDistAdvantage It + If.boolDistAdvantage Pf := by
         rw [hzero, zero_add]
 
@@ -244,7 +258,7 @@ advantage plus the entropy-smoothing advantage of `h`, each of an explicit
 reduction — exactly as VCVio's hashed ElGamal (`Examples/ElGamal/Hash.lean`),
 whose ciphertext `(y • g, hash (y • pk) + m)` is DKSAP's announcement with the
 spending key in place of the message. The intermediate games are written in
-the sampling order of `ddhExpRand` / `EntropySmoothing.realExp`, so that each
+the sampling order of `ddhExpRand` / `EntropySmoothing.realExperiment`, so that each
 hop is a permutation of independent draws (`Reorder`) and one `mul_comm`. -/
 
 section NamedAssumptions
@@ -283,61 +297,61 @@ def esReductionDKSAP (b : Bool) : Fin 1 × F → ProbComp Bool := fun x => do
 /-- The real branch is the DDH-real experiment of the reduction. -/
 theorem evalDist_unlinkBranch_dksap_eq_ddhExpReal [DecidableEq G] (b : Bool) :
     𝒟[(dksap g h).unlinkSetup >>= (dksap g h).unlinkBranch adv b] =
-      𝒟[DiffieHellman.ddhExpReal g (ddhReductionDKSAP h adv b)] := by
+      𝒟[DiffieHellman.ddhRealExperiment g (ddhReductionDKSAP h adv b)] := by
   cases b
   · simp only [StealthScheme.unlinkSetup, StealthScheme.unlinkBranch, dksap, ddhReductionDKSAP,
-      DiffieHellman.ddhExpReal, bind_assoc, pure_bind, Bool.false_eq_true, if_false, smul_smul]
-    rw [evalDist_bind_bind_swap]
-    refine evalDist_bind_congr' _ fun v0 => ?_
+      DiffieHellman.ddhRealExperiment, bind_assoc, pure_bind, Bool.false_eq_true, ite_false, smul_smul]
+    rw [OracleComp.evalDist_bind_bind_swap]
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun v0 _ => ?_
     rw [evalDist_pull₄]
-    refine evalDist_bind_congr' _ fun r => evalDist_bind_congr' _ fun m0 =>
-      evalDist_bind_congr' _ fun m1 => evalDist_bind_congr' _ fun v1 => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun r _ => OracleComp.evalDist_bind_congr_of_support _ _ _ fun m0 _ =>
+      OracleComp.evalDist_bind_congr_of_support _ _ _ fun m1 _ => OracleComp.evalDist_bind_congr_of_support _ _ _ fun v1 _ => ?_
     rw [mul_comm r v0]
   · simp only [StealthScheme.unlinkSetup, StealthScheme.unlinkBranch, dksap, ddhReductionDKSAP,
-      DiffieHellman.ddhExpReal, bind_assoc, pure_bind, if_true, smul_smul]
+      DiffieHellman.ddhRealExperiment, bind_assoc, pure_bind, ite_true, smul_smul]
     rw [evalDist_pull₄]
-    refine evalDist_bind_congr' _ fun v1 => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun v1 _ => ?_
     rw [evalDist_pull₄]
-    refine evalDist_bind_congr' _ fun r => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun r _ => ?_
     rw [evalDist_pull₃]
-    refine evalDist_bind_congr' _ fun m1 => evalDist_bind_congr' _ fun m0 =>
-      evalDist_bind_congr' _ fun v0 => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun m1 _ => OracleComp.evalDist_bind_congr_of_support _ _ _ fun m0 _ =>
+      OracleComp.evalDist_bind_congr_of_support _ _ _ fun v0 _ => ?_
     rw [mul_comm r v1]
 
 /-- The DDH-random experiment of the reduction is the middle game. -/
 theorem evalDist_ddhExpRand_eq_dksapDHGame (b : Bool) :
-    𝒟[DiffieHellman.ddhExpRand g (ddhReductionDKSAP h adv b)] = 𝒟[dksapDHGame g h adv b] := by
-  simp only [DiffieHellman.ddhExpRand, ddhReductionDKSAP, dksapDHGame]
+    𝒟[DiffieHellman.ddhRandomExperiment g (ddhReductionDKSAP h adv b)] = 𝒟[dksapDHGame g h adv b] := by
+  simp only [DiffieHellman.ddhRandomExperiment, ddhReductionDKSAP, dksapDHGame]
 
 /-- The middle game is the real entropy-smoothing experiment of the reduction. -/
 theorem evalDist_dksapDHGame_eq_esReal (b : Bool) :
     𝒟[dksapDHGame g h adv b] =
-      𝒟[EntropySmoothing.realExp F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv b)] := by
-  simp only [EntropySmoothing.realExp, esReductionDKSAP, dksapDHGame]
+      𝒟[EntropySmoothing.realExperiment F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv b)] := by
+  simp only [EntropySmoothing.realExperiment, esReductionDKSAP, dksapDHGame]
   rw [evalDist_uniformSample_bind_const, evalDist_pull₃]
 
 /-- The ideal entropy-smoothing experiment of the reduction is the idealized branch. -/
 theorem evalDist_esIdeal_eq_unlinkBranch_dksapIdeal (b : Bool) :
-    𝒟[EntropySmoothing.idealExp (HK := Fin 1) (M := F) (esReductionDKSAP g adv b)] =
+    𝒟[EntropySmoothing.idealExperiment (HK := Fin 1) (M := F) (esReductionDKSAP g adv b)] =
       𝒟[(dksapIdeal F g).unlinkSetup >>= (dksapIdeal F g).unlinkBranch adv b] := by
-  simp only [EntropySmoothing.idealExp, esReductionDKSAP, StealthScheme.unlinkSetup,
+  simp only [EntropySmoothing.idealExperiment, esReductionDKSAP, StealthScheme.unlinkSetup,
     StealthScheme.unlinkBranch, dksapIdeal, bind_assoc, pure_bind]
   rw [evalDist_uniformSample_bind_const]
   symm
   cases b
-  · simp only [Bool.false_eq_true, if_false]
+  · simp only [Bool.false_eq_true, ite_false]
     rw [evalDist_pull₆]
-    refine evalDist_bind_congr' _ fun s => ?_
-    rw [evalDist_bind_bind_swap]
-    refine evalDist_bind_congr' _ fun v0 => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun s _ => ?_
+    rw [OracleComp.evalDist_bind_bind_swap]
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun v0 _ => ?_
     rw [evalDist_pull₄]
-  · simp only [if_true]
+  · simp only [ite_true]
     rw [evalDist_pull₆]
-    refine evalDist_bind_congr' _ fun s => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun s _ => ?_
     rw [evalDist_pull₄]
-    refine evalDist_bind_congr' _ fun v1 => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun v1 _ => ?_
     rw [evalDist_pull₄]
-    refine evalDist_bind_congr' _ fun r => ?_
+    refine OracleComp.evalDist_bind_congr_of_support _ _ _ fun r _ => ?_
     rw [evalDist_pull₃]
 
 /-- **The hashed-DH term from named assumptions.** On each branch it is at most
@@ -345,25 +359,25 @@ the DDH advantage of `ddhReductionDKSAP` plus the entropy-smoothing advantage of
 `h` against `esReductionDKSAP`. -/
 theorem hashedDH_le_ddh_add_es [DecidableEq G] (b : Bool) :
     hashedDH g h adv b ≤
-      DiffieHellman.ddhDistAdvantage g (ddhReductionDKSAP h adv b) +
-        EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv b) := by
-  unfold hashedDH DiffieHellman.ddhDistAdvantage EntropySmoothing.advantage
-    ProbComp.boolDistAdvantage
-  rw [probOutput_congr rfl (evalDist_unlinkBranch_dksap_eq_ddhExpReal g h adv b),
-    ← probOutput_congr rfl (evalDist_esIdeal_eq_unlinkBranch_dksapIdeal g adv b),
-    probOutput_congr rfl (evalDist_ddhExpRand_eq_dksapDHGame g h adv b),
-    probOutput_congr rfl (evalDist_dksapDHGame_eq_esReal g h adv b)]
-  exact abs_sub_le _ _ _
+      (DiffieHellman.ddhAdvantage g (ddhReductionDKSAP h adv b)).toReal +
+        (EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv b)).toReal := by
+  unfold hashedDH DiffieHellman.ddhAdvantage EntropySmoothing.advantage
+    PFunctor.FreeM.boolDistAdvantage
+  rw [evalDist_unlinkBranch_dksap_eq_ddhExpReal g h adv b,
+    ← evalDist_esIdeal_eq_unlinkBranch_dksapIdeal g adv b,
+    evalDist_ddhExpRand_eq_dksapDHGame g h adv b,
+    evalDist_dksapDHGame_eq_esReal g h adv b]
+  exact MeasureTheory.Measure.boolDistAdvantage_triangle
 
 /-- **DKSAP's classical unlinkability from DDH and entropy smoothing**: the
 sum over both branches of the two named advantages of the explicit reductions. -/
 theorem dksap_unlinkAdvantage_le_ddh_add_es [DecidableEq G]
     (hbij : Function.Bijective (fun x : F => x • g)) :
     (dksap g h).unlinkAdvantage adv ≤
-      (DiffieHellman.ddhDistAdvantage g (ddhReductionDKSAP h adv true) +
-          EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv true)) +
-        (DiffieHellman.ddhDistAdvantage g (ddhReductionDKSAP h adv false) +
-          EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv false)) :=
+      (DiffieHellman.ddhAdvantage g (ddhReductionDKSAP h adv true)).toReal +
+          (EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv true)).toReal +
+        ((DiffieHellman.ddhAdvantage g (ddhReductionDKSAP h adv false)).toReal +
+          (EntropySmoothing.advantage F g (fun (_ : Fin 1) => h) (esReductionDKSAP g adv false)).toReal) :=
   (dksap_unlinkAdvantage_le_hashedDH g h adv hbij).trans
     (add_le_add (hashedDH_le_ddh_add_es g h adv true) (hashedDH_le_ddh_add_es g h adv false))
 

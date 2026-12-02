@@ -35,16 +35,13 @@ theorem probOutput_true_bind_decide_eq {α : Type} [DecidableEq α] (p : ProbCom
     Pr{let y ← (do let x ← p; pure (decide (x = t)))}[y = true] = Pr{let x ← p}[x = t] := by
   rw [bind_pure_comp, prEvent_map]
   simp only [decide_eq_true_eq]
-  exact probEvent_eq_eq_probOutput p t
 
 /-- A bind is bounded by any bound holding uniformly over its continuation. The
 workhorse for the KEM false-positive bound. -/
 theorem probOutput_true_bind_le {α : Type} (p : ProbComp α) (f : α → ProbComp Bool)
     (c : ENNReal) (h : ∀ a, Pr{let x ← f a}[x = true] ≤ c) :
     Pr{let x ← p >>= f}[x = true] ≤ c := by
-  rw [← probEvent_eq_eq_probOutput]
-  exact prEvent_bind_le_of_forall_le fun a _ => by
-    rw [probEvent_eq_eq_probOutput]; exact h a
+  exact prEvent_bind_le_of_forall_le p f (fun b => b = true) h
 
 /-- A prefix whose continuation has a constant verdict probability contributes
 nothing (a `ProbComp` never fails). The equality counterpart of
@@ -52,7 +49,20 @@ nothing (a `ProbComp` never fails). The equality counterpart of
 theorem probOutput_true_bind_eq {α : Type} (p : ProbComp α) (f : α → ProbComp Bool)
     (c : ENNReal) (h : ∀ a, Pr{let x ← f a}[x = true] = c) :
     Pr{let x ← p >>= f}[x = true] = c := by
-  rw [probOutput_bind_of_const p (fun a _ => h a), probFailure_of_liftM_PMF, tsub_zero, one_mul]
+  exact prEvent_bind_eq_of_forall_eq p (OracleComp.prEvent_true_eq_one p) f
+    (fun b => b = true) h
+
+/-- A prefix whose continuation has a constant event probability contributes
+nothing (a `ProbComp` never fails), stated for `Prop`-valued continuations. The
+`Prop` counterpart of `probOutput_true_bind_eq`, used after a
+`prEvent_bind_bind_swap` reorders uniform draws (the swap acts on `Prop`
+events). -/
+theorem probEvent_bind_eq_const {α : Type} (p : ProbComp α) (f : α → ProbComp Prop)
+    (c : ENNReal) (h : ∀ a, prEvent (f a) = c) :
+    prEvent (p >>= f) = c := by
+  simpa [id_map] using
+    (prEvent_bind_eq_of_forall_eq p (OracleComp.prEvent_true_eq_one p) f (fun y => y)
+      (fun a => by simpa [id_map] using h a))
 
 /-! ## DKSAP: the exact false-positive rate
 
@@ -78,16 +88,17 @@ theorem probOutput_falsePositiveExp_dksap_eq (g : G) (h : G → F)
     intro m0 v0 m1 v1 r
     rw [← add_smul, eq_sub_iff_add_eq]
     exact ⟨fun hEq => hinj hEq, fun hEq => congrArg (fun x : F => x • g) hEq⟩
-  have base : ∀ c : F, Pr{let x ← (do let m1 ← ($ᵗ F); pure (decide (m1 = c)))}[x = true]
+  have base : ∀ c : F, prEvent ((fun m1 => m1 = c) <$> ($ᵗ F))
       = (Fintype.card F : ENNReal)⁻¹ := fun c => by
-    rw [probOutput_true_bind_decide_eq, probOutput_uniformSample]
-  simp only [StealthScheme.FalsePositiveExp, dksap, bind_assoc, pure_bind, key]
-  refine probOutput_true_bind_eq _ _ _ fun m0 => ?_
-  refine probOutput_true_bind_eq _ _ _ fun v0 => ?_
+    exact SampleableType.prEvent_uniformSample_eq_singleton c
+  simp only [StealthScheme.FalsePositiveExp, dksap, bind_assoc, key, prEvent_norm,
+    decide_eq_true_eq]
+  refine probEvent_bind_eq_const _ _ _ fun m0 => ?_
+  refine probEvent_bind_eq_const _ _ _ fun v0 => ?_
   rw [OracleComp.prEvent_bind_bind_swap]
-  refine probOutput_true_bind_eq _ _ _ fun v1 => ?_
-  rw [OracleComp.prEvent_bind_bind_swap]
-  refine probOutput_true_bind_eq _ _ _ fun r => ?_
+  refine probEvent_bind_eq_const _ _ _ fun v1 => ?_
+  rw [OracleComp.prEvent_bind_map_swap]
+  refine probEvent_bind_eq_const _ _ _ fun r => ?_
   exact base _
 
 /-- **DKSAP's false-positive rate, exactly.** Not zero and not a hash-collision
@@ -165,8 +176,11 @@ theorem falsePositiveRate_ofKEMFull_le (ε : ℝ) (hε : 0 ≤ ε)
     (hTag : AuxCollisionFree auxGen ε) :
     (StealthScheme.ofKEMFull kem auxGen).SoundWithin (ε + decapsRoR kem auxGen) := by
   have hgap : (StealthScheme.ofKEMFull kem auxGen).falsePositiveRate
-      - (Pr{let x ← falsePositiveIdeal kem auxGen}[x = true]).toReal ≤ decapsRoR kem auxGen :=
-    le_abs_self _
+      - (Pr{let x ← falsePositiveIdeal kem auxGen}[x = true]).toReal ≤ decapsRoR kem auxGen := by
+    rw [StealthScheme.falsePositiveRate, decapsRoR, PFunctor.FreeM.boolDistAdvantage,
+      MeasureTheory.Measure.toReal_boolDist, prEvent_eq_evalDist_singleton,
+      prEvent_eq_evalDist_singleton]
+    exact le_abs_self _
   have hideal := probOutput_falsePositiveIdeal_le kem auxGen ε hε hTag
   unfold StealthScheme.SoundWithin
   linarith
@@ -181,7 +195,8 @@ theorem decapsRoR_eq_zero_of_decaps_uniform
       = falsePositiveIdeal kem auxGen := by
     simp only [StealthScheme.FalsePositiveExp, StealthScheme.ofKEMFull, falsePositiveIdeal,
       hdec, bind_assoc, pure_bind, Option.elim_some]
-  simp only [decapsRoR, hEq, ProbComp.boolDistAdvantage, sub_self, abs_zero]
+  rw [decapsRoR, hEq]
+  simp [PFunctor.FreeM.boolDistAdvantage]
 
 /-- With the decapsulated key ideal, detection soundness is the tag-collision
 bound outright. -/
@@ -211,11 +226,8 @@ variable {α : Type} [Fintype α] [DecidableEq α] [SampleableType α]
 
 /-- The equivalence underlying `instFintypeVector`, named so the fiber of a
 coordinate projection can be transferred from `Vector α n` to `Fin n → α`. -/
-noncomputable def vectorEquivPi (n : ℕ) : Vector α n ≃ (Fin n → α) where
-  toFun := fun v i => v.get i
-  invFun := Vector.ofFn
-  left_inv := fun v => Vector.ext fun i hi => by simp [Vector.ofFn, Vector.get]
-  right_inv := fun f => funext fun i => by simp [Vector.get, Vector.ofFn]
+noncomputable def vectorEquivPi (n : ℕ) : Vector α n ≃ (Fin n → α) :=
+  arrayVectorEquivFin α n
 
 /-- The fiber of the evaluation `f ↦ f i` under `x` — equivalently, functions on
 `{j // j ≠ i}` — has cardinality `|α| ^ (n - 1)`. -/
@@ -250,10 +262,10 @@ theorem probOutput_map_get_uniformSample_vector {n : ℕ} (i : Fin n) (x : α) :
     Pr{let y ← (fun v : Vector α n => v.get i) <$> ($ᵗ (Vector α n))}[y = x]
       = (Fintype.card α : ENNReal)⁻¹ := by
   classical
-  rw [probOutput_map_eq_sum_fintype_ite]
-  simp only [probOutput_uniformSample]
-  rw [← Finset.sum_filter]
-  rw [Finset.sum_const, nsmul_eq_mul]
+  rw [prEvent_map]
+  rw [prEvent_congr ($ᵗ (Vector α n)) (fun v => v.get i = x) (fun v => x = v.get i)
+    (fun v => eq_comm)]
+  rw [SampleableType.prEvent_uniformSample (fun v : Vector α n => x = v.get i)]
   -- The filtered count is the fiber cardinality `|α| ^ (n - 1)`.
   have hfilt : (Finset.univ.filter (fun v : Vector α n => x = v.get i)).card
       = Fintype.card α ^ (n - 1) := by
@@ -261,7 +273,8 @@ theorem probOutput_map_get_uniformSample_vector {n : ℕ} (i : Fin n) (x : α) :
         = (Finset.univ.filter (fun f : Fin n → α => x = f i)).card := by
       apply Finset.card_equiv (vectorEquivPi n)
       intro v
-      simp [vectorEquivPi, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      rfl
     rw [hcard_eq]
     rw [← @Fintype.card_of_subtype (Fin n → α) (fun f => x = f i)
         (Finset.univ.filter (fun f : Fin n → α => x = f i))
@@ -282,8 +295,8 @@ theorem probOutput_map_get_uniformSample_vector {n : ℕ} (i : Fin n) (x : α) :
     rw [← pow_succ, Nat.sub_add_cancel hn.pos]
   have hCpow0 : (Fintype.card α : ENNReal) ^ (n - 1) ≠ 0 := ENNReal.pow_ne_zero hC0 (n - 1)
   have hCpowtop : (Fintype.card α : ENNReal) ^ (n - 1) ≠ (⊤ : ENNReal) := ENNReal.pow_ne_top hCtop
-  -- Algebra: C^(n-1) * (C^(n-1) * C)⁻¹ = C⁻¹.
-  rw [hcard, hCn]
+  -- Algebra: C^(n-1) / (C^(n-1) * C) = C⁻¹.
+  rw [hcard, hCn, div_eq_mul_inv]
   rw [ENNReal.mul_inv (Or.inl hCpow0) (Or.inr hC0)]
   rw [ENNReal.mul_inv_cancel_left hCpow0 hCpowtop]
 
@@ -315,11 +328,12 @@ theorem auxCollisionFree_taggedAux (viewTag : K → T) (rest : K → PK → Rest
   haveI : Nonempty T := ⟨a.1⟩
   have hmono : Pr{let x ← (do let k ← ($ᵗ K); pure (decide (a = taggedAux viewTag rest k pk)))}[x = true]
       ≤ Pr{let x ← (do let k ← ($ᵗ K); pure (decide (viewTag k = a.1)))}[x = true] := by
-    refine probOutput_bind_mono fun k _ => ?_
-    by_cases hk : a = taggedAux viewTag rest k pk
-    · have htag : viewTag k = a.1 := by simp only [hk, taggedAux]
-      simp only [hk, htag, decide_true, le_refl]
-    · simp only [hk, decide_false, prEvent_pure, Bool.true_eq_false, if_false, zero_le]
+    simp only [prEvent_norm]
+    refine prEvent_mono ($ᵗ K) _ _ ?_
+    intro k hk
+    have ha : a = taggedAux viewTag rest k pk := decide_eq_true_eq.mp hk
+    apply decide_eq_true_eq.mpr
+    simpa only [taggedAux] using (congrArg (fun z : T × Rest => z.1) ha).symm
   have hbridge : (do let x ← (viewTag <$> ($ᵗ K)); pure (decide (x = a.1)))
       = (do let k ← ($ᵗ K); pure (decide (viewTag k = a.1))) := by
     simp only [map_eq_bind_pure_comp, bind_assoc, pure_bind, Function.comp_apply]

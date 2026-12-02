@@ -66,12 +66,21 @@ theorem probOutput_blindBadQuery_le
       (QueryCache.empty_apply _)
   refine hstep.trans ?_
   -- 3. sample the mask last: it is independent of the adversary's run
-  simp only [blindPrefix, bind_assoc, pure_bind]
+  simp only [blindPrefix, prEvent_norm]
   rw [OracleComp.prEvent_bind_bind_swap]
-  refine probEvent_bind_le_const _ _ _ _ fun a _ => ?_
-  simp only [map_eq_bind_pure_comp, Function.comp_def]
+  refine prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
+    (mx := ($ᵗ Addr))
+    (f := fun a => ($ᵗ (Fin k → R)) >>= fun u =>
+      (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅ >>= fun z =>
+        pure (z.2.isCached (blindPoint P rho t b (u, a)) = true))
+    (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) fun a _ => ?_
+  simp only [prEvent_norm]
   rw [OracleComp.prEvent_bind_bind_swap]
-  refine probEvent_bind_le_const _ _ _ _ fun z hz => ?_
+  refine prEvent_bind_le_of_forall_le_of_support (m := ProbComp)
+    (mx := ($ᵗ (Fin k → R)))
+    (f := fun u => (simulateQ (roImpl (ofFn fun x => Addr)) (adv (tg, a))).run ∅ >>= fun z =>
+      pure (z.2.isCached (blindPoint P rho t b (u, a)) = true))
+    (q := fun p => p) (ε := (qH : ℝ≥0∞) * beta) fun z hz => ?_
   obtain ⟨S, hS, hkeys⟩ := roImpl_run_keys_subset (adv (tg, a)) qH (hq _) ∅ z hz
   rw [show (($ᵗ (Fin k → R)) >>= fun u => pure (((u, a), z))) =
       (fun u => ((u, a), z)) <$> ($ᵗ (Fin k → R)) from by
@@ -259,9 +268,9 @@ theorem blindPointMassBound_mldsa [SampleableType Rq]
       rw [← pow_mul, mul_comm]
     calc Pr{let u ← $ᵗ (Fin k → Rq)}[P.pack rho (P.power2Round (u + t)) = P.pack rho h]
         ≤ Pr{let u ← $ᵗ (Fin k → Rq)}[P.power2Round (u + t) = h] :=
-          probEvent_mono'' fun u hu => hpack rho hu
+          prEvent_mono_of_support _ _ _ fun u _ hu => hpack rho hu
       _ = ((Finset.univ.filter fun u : Fin k → Rq => P.power2Round (u + t) = h).card : ℝ≥0∞)
-            / Fintype.card (Fin k → Rq) := SampleableType.prEvent_uniformSample _ _
+            / Fintype.card (Fin k → Rq) := SampleableType.prEvent_uniformSample _
       _ ≤ (((2 ^ droppedBits) ^ (k * ringDegree) : ℕ) : ℝ≥0∞)
             / ((modulus ^ (k * ringDegree) : ℕ) : ℝ≥0∞) := by
           rw [htot]
@@ -269,7 +278,7 @@ theorem blindPointMassBound_mldsa [SampleableType Rq]
       _ = mlDsaAddressPointBeta k := by
           rw [mlDsaAddressPointBeta, Nat.cast_pow, Nat.cast_pow, Nat.cast_pow, Nat.cast_ofNat,
             div_eq_mul_inv, ENNReal.inv_pow, ← mul_pow, ← div_eq_mul_inv]
-  · rw [probEvent_eq_zero fun u _ hu => hx ⟨_, hu⟩]
+  · rw [prEvent_eq_zero_of_forall_mem_support _ _ fun u _ hu => hx ⟨_, hu⟩]
     exact zero_le
 
 omit [SampleableType Addr] in

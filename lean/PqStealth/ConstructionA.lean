@@ -45,7 +45,8 @@ theorem auxKeyIndependence_eq_zero_of_pk_independent
     refine bind_congr fun x => bind_congr fun y =>
       bind_congr fun c => bind_congr fun kk => ?_
     rw [h kk _ _]
-  rw [auxKeyIndependence, key, ProbComp.boolDistAdvantage, sub_self, abs_zero]
+  rw [auxKeyIndependence, key, PFunctor.FreeM.boolDistAdvantage]
+  simp [MeasureTheory.Measure.boolDist_self]
 
 /-- The hypothesis is inhabited, so the control is not vacuous: a view-tag-only
 announcement contributes nothing to `auxKeyIndependence` — which is exactly what
@@ -259,12 +260,12 @@ theorem blindExpandIdealizationBound_zero_of_expandIsIdeal
     (h : ExpandIsIdeal P Smp sampleTag) :
     BlindExpandIdealizationBound P Smp sampleTag 0 := by
   intro D
-  have hpr : Pr{let x ← (realJoint P >>= D)}[x = true] =
-      Pr{let x ← (idealJoint Smp sampleTag >>= D)}[x = true] :=
-    probOutput_congr rfl (by rw [evalDist_bind, evalDist_bind, evalDist_ext h])
-  simp only [ProbComp.boolDistAdvantage, hpr, sub_self, abs_zero,
-    ENNReal.toReal_zero]
-  exact le_rfl
+  have hdeq : realJoint P =ᵈ idealJoint Smp sampleTag :=
+    evalDistEq_of_forall_prEvent_eq_output (fun x => h x)
+  have hm : 𝒟[realJoint P >>= D] = 𝒟[idealJoint Smp sampleTag >>= D] :=
+    (hdeq.bind_left D).evalDist_eq
+  unfold ProbComp.boolDistAdvantage PFunctor.FreeM.boolDistAdvantage
+  rw [hm, MeasureTheory.Measure.boolDist_self, ENNReal.toReal_zero]
 
 /-- **The blinding hop as a reduction, type-checked.** An adversary against the
 `b = 1` branch of `auxKeyIndependence` becomes a `blindingProblem` distinguisher:
@@ -298,14 +299,24 @@ the blinding does erase `t`. Note what is NOT quantified over: `rho`, which
 enters outside the mask and therefore has to be shared between the two sides. -/
 theorem idealAux_indep_of_t (cont : Tag × Addr → ProbComp Bool) (tg : Tag)
     (rho : Rho) (t t' : Fin k → R) (z : Bool) :
-    Pr{let x ← (do let u ← ($ᵗ (Fin k → R))
-                 cont (tg, P.hashAddr (P.pack rho (P.power2Round (u + t)))))}[x = z] =
-      Pr{let x ← (do let u ← ($ᵗ (Fin k → R))
-                   cont (tg, P.hashAddr (P.pack rho (P.power2Round (u + t')))))}[x = z] := by
-  rw [probOutput_bind_add_right_uniform (Fin k → R) t
-      (fun v => cont (tg, P.hashAddr (P.pack rho (P.power2Round v)))) z,
-    probOutput_bind_add_right_uniform (Fin k → R) t'
-      (fun v => cont (tg, P.hashAddr (P.pack rho (P.power2Round v)))) z]
+    Pr{let x ← ($ᵗ (Fin k → R)) >>= fun u =>
+        cont (tg, P.hashAddr (P.pack rho (P.power2Round (u + t))))}[x = z] =
+      Pr{let x ← ($ᵗ (Fin k → R)) >>= fun v =>
+        cont (tg, P.hashAddr (P.pack rho (P.power2Round (v + t'))))}[x = z] := by
+  let : MeasurableSpace (Fin k → R) := ⊤
+  have hcenter (s : Fin k → R) :
+      Pr{let x ← ($ᵗ (Fin k → R)) >>= fun u =>
+          cont (tg, P.hashAddr (P.pack rho (P.power2Round (u + s))))}[x = z] =
+        Pr{let x ← ($ᵗ (Fin k → R)) >>= fun w =>
+          cont (tg, P.hashAddr (P.pack rho (P.power2Round w)))}[x = z] := by
+    rw [prEvent_def, prEvent_def]
+    simp only [← bind_pure_comp, bind_assoc]
+    exact congrArg (· {True}) <| evalDist_bind_bijective_of_uniform
+      ($ᵗ (Fin k → R) : ProbComp (Fin k → R))
+      SampleableType.evalDist_selectElem_eq_uniform
+      (Equiv.addRight s) (Equiv.addRight s).bijective
+      (fun w => cont (tg, P.hashAddr (P.pack rho (P.power2Round w))) >>= fun x => pure (x = z))
+  rw [hcenter t, (hcenter t').symm]
 
 end MLWE
 

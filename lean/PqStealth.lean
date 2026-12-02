@@ -34,15 +34,20 @@ import PqStealth.Axioms
 /-! # PqStealth — machine-checked core for post-quantum stealth addresses
 
 Importing this module brings in the whole development and, via
-`PqStealth.Axioms`, runs the axiom audit as part of the build. Twenty-eight
-content modules in three layers: the algebraic core (`Blinding`, `Invariants`);
-the game layer (`Games`, `Reorder`, `MultiUnlink`, `MultiRecipient`,
-`KEMAnonymity`, `HybridKEM`, `Scheme3`, `ConstructionA`, `WidenedSigning`,
-`ROMUpToBad`, `Blinding`, `BlindingROM`, `BlindingEntropy`,
-`SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop`,
-`ClosedUnlinkability`, `Ownership`, `SpendSecurity`, `ConstructionASecurity`,
-`Soundness`, `Erc8441Concrete`, `Crypto.KAT`); the classical comparison and
-controls (`DKSAP`, `DKSAPOracle`, `Controls`, `Demo`).
+`PqStealth.Axioms`, runs the axiom audit as part of the build. Thirty-four
+content modules in three layers: the algebraic core (`Blinding`, `Invariants`,
+`Advantage`); the game layer (`Games`, `Reorder`, `MultiUnlink`,
+`MultiRecipient`, `KEMAnonymity`, `HybridKEM`, `Scheme3`, `Scheme3Wire`,
+`ConstructionA`, `WidenedSigning`, `ROMUpToBad`, `BlindingROM`,
+`BlindingEntropy`, `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`,
+`ANOAssumption`, `SPRTwoHop`, `ClosedUnlinkability`, `Ownership`,
+`SpendSecurity`, `ConstructionASecurity`, `Soundness`, `Erc8441Concrete`,
+`Crypto.KAT`); the classical comparison and controls (`DKSAP`, `DKSAPOracle`,
+`Controls`, `Demo`).
+
+Two modules are reachable but not imported directly: `Advantage` (via `Games`
+and `ROMUpToBad`) and the leaves `Crypto.Keccak` / `Crypto.Sha256` (via
+`Crypto.KAT`). Every module under this directory is reachable from here.
 
 Reading order: `Demo` → `DKSAP` → `ROMUpToBad` → `DKSAPOracle` → `Blinding` →
 `Games` → `MultiUnlink` → `MultiRecipient` → `KEMAnonymity` → `HybridKEM` →

@@ -272,7 +272,9 @@ theorem cubeLift_add_get (v : Fin p.l → Fin ringDegree → Fin (2 * p.gamma1))
     simp only [Vector.get_eq_getElem, Vector.getElem_add]
   rw [h1, Rq.get_add]
   congr 1
-  simpa only [cubeLift, Vector.get_eq_getElem, Vector.getElem_ofFn] using rfl
+  rw [show Vector.get (cubeLift p v) j
+      = Vector.ofFn fun i => cubeCoeff p (v j i) from Vector.get_ofFn _ _]
+  rw [Vector.get_ofFn]
 
 variable [NeZero (2 * p.gamma1)]
 
@@ -399,7 +401,7 @@ theorem widened_z_accepted_independent (h_laws : Primitives.Laws prims nttOps)
     Pr{let x ← (do
         let y ← sampleMaskCube p
         let z := y + prims.sampleInBall cTilde • sk.s1
-        pure (polyVecNorm z < p.gamma1 - widenedBeta p))}[x = true] =
+        pure (decide (polyVecNorm z < p.gamma1 - widenedBeta p)))}[x = true] =
       (((2 * (p.gamma1 - widenedBeta p) - 1 : ℕ) : ℝ≥0∞) / ((2 * p.gamma1 : ℕ) : ℝ≥0∞))
         ^ (p.l * ringDegree) := by
   obtain ⟨-, -, ⟨a, b, hs1, ha, hb⟩, -⟩ := (widenedValidKeyPair_eq_true_iff p prims pk sk).mp hw
@@ -457,13 +459,13 @@ not abort, the verifier accepts. Same shape as VCVio's
 `idsWithAbort_complete`, with the widened bound `β'` in place of `β` and the
 key identity taken from `widenedValidKeyPair` instead of an honest seed. -/
 theorem widened_ids_complete
-    [DecidableEq prims.High] [OracleSpec.UniformAnswerMeasure unifSpec]
+    [DecidableEq prims.High]
     (h_laws : Primitives.Laws prims nttOps) :
     (widenedIdentificationScheme p prims).Complete := by
   classical
   intro pk sk hvalid
-  rw [prEvent_eq_one_iff]
-  refine fun b hb => ?_
+  refine (OracleComp.prEvent_eq_one_iff (spec := unifSpec) _ (· = true)).2 ?_
+  intro b hb
   rw [support_bind] at hb
   simp only [Set.mem_iUnion] at hb
   obtain ⟨t?, ht?, hb⟩ := hb
@@ -513,7 +515,7 @@ theorem widened_ids_complete
           apply Vector.ext; intro i hi
           simp only [Vector.getElem_add, Vector.getElem_sub]; abel
         have hhide : prims.highBitsVec (aHat * y - c • sk.s2) = prims.highBitsVec (aHat * y) := by
-          have h := hide_lowVec p prims h_laws (aHat * y - c • sk.s2) (c • sk.s2) (widenedBeta p)
+          have h := hide_lowVec (nttOps := nttOps) p prims h_laws (aHat * y - c • sk.s2) (c • sk.s2) (widenedBeta p)
             (fun j => le_trans
               (LatticeCrypto.PolyVec.component_cInfNorm_le normOps (c • sk.s2) j) hcs2_norm)
             (fun j => by
@@ -528,7 +530,7 @@ theorem widened_ids_complete
         have hwa := wApprox_eq_of_keyIdentity p prims h_laws h_kg c y
         simp only [widenedIdentificationScheme, Bool.and_eq_true, decide_eq_true_eq]
         refine ⟨⟨hz_norm, ?_⟩, hweight⟩
-        rw [hwa, useHintVec_makeHintVec p prims h_laws (-(c • sk.t0))
+        rw [hwa, useHintVec_makeHintVec (nttOps := nttOps) p prims h_laws (-(c • sk.t0))
             (aHat * y - c • sk.s2 + c • sk.t0) hcond_t0, harith1, hhide]
       all_goals (rw [support_pure, Set.mem_singleton_iff] at hoz; exact absurd hoz (by simp))
 
@@ -563,12 +565,12 @@ noncomputable def widenedHvzkDistance : ℝ≥0∞ := 1
 distance pinned to `1` this is the universal bound `measureETVDist ≤ 1`; the
 theorem exists so the statement shape is fixed while the bound is sharpened. -/
 theorem widened_ids_hvzk
-    [DecidableEq prims.High] [OracleSpec.UniformAnswerMeasure unifSpec] :
+    [DecidableEq prims.High] :
     (widenedIdentificationScheme p prims).HVZK
       (fun pk => widenedHvzkSimulator p prims pk)
       widenedHvzkDistance := by
   intro s w _
-  simp only [widenedHvzkDistance]
+  letI : MeasurableSpace (Option (Commitment p prims × CommitHashBytes p × Response p prims)) := ⊤
   exact measureETVDist_le_one _ _
 
 /-! ## 9. ML-DSA-65 -/
@@ -590,7 +592,7 @@ theorem mldsa65_widened_z_accept_prob
     Pr{let x ← (do
         let y ← sampleMaskCube mldsa65
         let z := y + prims65.sampleInBall cTilde • sk.s1
-        pure (polyVecNorm z < mldsa65.gamma1 - widenedBeta mldsa65))}[x = true] =
+        pure (decide (polyVecNorm z < mldsa65.gamma1 - widenedBeta mldsa65)))}[x = true] =
       (1047791 / 1048576 : ℝ≥0∞) ^ 1280 := by
   rw [widened_z_accepted_independent mldsa65 prims65 h_laws
     (by simp [widenedBeta, Params.beta, mldsa65, ParameterSet.params])

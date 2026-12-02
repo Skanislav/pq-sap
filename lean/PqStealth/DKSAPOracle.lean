@@ -258,15 +258,17 @@ touches it, so `dksapIdeal_branch_indep` applies verbatim. -/
 theorem dksapROIdeal_boolDistAdvantage_eq_zero (g : G) (adv : UnlinkAdvRO F G)
     (hbij : Function.Bijective (fun x : F => x • g)) :
     (dksapROIdealRun g adv true).boolDistAdvantage (dksapROIdealRun g adv false) = 0 := by
-  rw [ProbComp.boolDistAdvantage]
-  refine abs_eq_zero.mpr (sub_eq_zero.mpr ?_)
-  congr 1
-  rw [dksapROIdealRun_eq, dksapROIdealRun_eq, OracleComp.prEvent_bind_eq_tsum,
-    OracleComp.prEvent_bind_eq_tsum]
-  refine tsum_congr fun a => ?_
-  congr 1
-  simp only [if_true, Bool.false_eq_true, if_false]
-  exact dksapIdeal_branch_indep g hbij a.1.1 a.2.1 (fun c => advRunAt adv a c ∅) true
+  rw [PFunctor.FreeM.boolDistAdvantage, MeasureTheory.Measure.boolDist]
+  have key : Pr{let x ← dksapROIdealRun g adv true}[x = true] =
+      Pr{let x ← dksapROIdealRun g adv false}[x = true] := by
+    rw [dksapROIdealRun_eq, dksapROIdealRun_eq, OracleComp.prEvent_bind_eq_tsum,
+      OracleComp.prEvent_bind_eq_tsum]
+    refine tsum_congr fun a => ?_
+    congr 1
+    simp only [if_true, Bool.false_eq_true, if_false]
+    exact dksapIdeal_branch_indep g hbij a.1.1 a.2.1 (fun c => advRunAt adv a c ∅) true
+  simp only [prEvent_eq_evalDist_of_discrete, Set.ofPred_eq_eq_singleton] at key
+  rw [key, ENNReal.absDiff_self, ENNReal.toReal_zero]
 
 /-! ### The two hops, in the ROM -/
 
@@ -348,7 +350,7 @@ noncomputable def dksapROBadProb (g : G) (adv : UnlinkAdvRO F G) (b : Bool) : �
 probability that the adversary queries the DH point. -/
 theorem hashedDHRO_le_dksapROBadProb (g : G) (adv : UnlinkAdvRO F G) (b : Bool) :
     hashedDHRO g adv b ≤ dksapROBadProb g adv b := by
-  have h := boolDistAdvantage_run'_cacheQuery_run'_empty_le (dksapROPrefix g)
+  have h := measureTVDist_run'_cacheQuery_run'_empty_le (dksapROPrefix g)
     (dksapROAdvRun g adv b) (dksapRODHPoint b) (fun x => x.2.2)
   have hreal : dksapRORun g adv b =
       dksapROPrefix g >>= fun x => (simulateQ (roImpl (G →ₒ F)) (dksapROAdvRun g adv b x)).run'
@@ -363,7 +365,9 @@ theorem hashedDHRO_le_dksapROBadProb (g : G) (adv : UnlinkAdvRO F G) (b : Bool) 
     simp only [dksapROPrefix, dksapROAdvRun, advRunAt, dksapRomImpl_eq_roImpl, bind_assoc, pure_bind]
   unfold hashedDHRO dksapROBadProb dksapROBad
   rw [hreal, hideal]
-  exact h
+  rw [PFunctor.FreeM.boolDistAdvantage, MeasureTheory.Measure.boolDist]
+  refine (ENNReal.toReal_mono (measureETVDist_ne_top _ _)
+    (measure_absDiff_apply_le_measureETVDist _ _ (measurableSet_singleton true))).trans h
 
 /-- **DKSAP's RO unlinkability is bounded by the two bad-query probabilities**: the
 real/ideal gap on each branch is identical-until-bad, and the ideal game is

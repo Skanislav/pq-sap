@@ -1,6 +1,9 @@
 import VCVio.ProgramLogic.Relational.ProgrammingOracle
+import VCVio.ProgramLogic.Relational.Basic
+import VCVio.ProgramLogic.Relational.SimulateQ.Coupling
 import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 import VCVio.CryptoFoundations.SecExp
+import PqStealth.Advantage
 
 /-!
 # Identical-until-bad for the lazy random oracle with uniform forwarding
@@ -75,7 +78,7 @@ variable [DecidableEq ι] (policy : hashSpec.ProgrammingPolicy)
 /-- A cache overridden by a policy: the cache where it is defined, the policy otherwise. -/
 def cacheOr (cache : hashSpec.QueryCache) (policy : hashSpec.ProgrammingPolicy) :
     hashSpec.QueryCache :=
-  fun t => (cache t).or (policy t)
+  ⟨fun t => (cache t).or (policy t)⟩
 
 omit [DecidableEq ι] in
 /-- The overridden cache, pointwise. -/
@@ -86,7 +89,8 @@ omit [DecidableEq ι] in
 theorem cacheOr_cacheQuery (cache : hashSpec.QueryCache) (t : hashSpec.Domain)
     (u : hashSpec.Range t) :
     cacheOr (cache.cacheQuery t u) policy = (cacheOr cache policy).cacheQuery t u := by
-  funext t'
+  apply QueryCache.ext
+  intro t'
   by_cases h : t' = t
   · subst h
     simp only [cacheOr_apply, QueryCache.cacheQuery_self, Option.some_or]
@@ -97,7 +101,8 @@ defined, is overriding alone. -/
 theorem cacheOr_cacheQuery_of_policy (cache : hashSpec.QueryCache)
     (t : hashSpec.Domain) (u : hashSpec.Range t) (hc : cache t = none) (hp : policy t = some u) :
     cacheOr (cache.cacheQuery t u) policy = cacheOr cache policy := by
-  funext t'
+  apply QueryCache.ext
+  intro t'
   by_cases h : t' = t
   · subst h
     simp only [cacheOr_apply, QueryCache.cacheQuery_self, Option.some_or, hc, hp,
@@ -150,7 +155,7 @@ theorem probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_outpu
   cases hcache : cache t with
   | some v =>
     simp only [QueryImpl.withProgramming_apply, StateT.run_mk, hcache, prEvent_pure,
-      Prod.mk.injEq, and_true, QueryImpl.withCachingTrackingPolicy_apply, Bool.if_true_left,
+      Prod.mk.injEq, and_true, QueryImpl.withCachingTrackingPolicy_apply, Bool.ite_true_left,
       Bool.decide_eq_true, Functor.map_map]
   | none =>
     cases hpol : policy t with
@@ -176,25 +181,29 @@ theorem probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_outpu
             ProbComp (hashSpec.Range t × hashSpec.QueryCache × Bool)) := by
         simp only [QueryImpl.withCachingTrackingPolicy_apply, hpol, Option.isSome_some, ↓reduceIte,
           Functor.map_map, StateT.run_mk, hcache, bind_pure_comp]
-      rw [hL, hR, prEvent_pure, if_neg (hne v _), OracleComp.prEvent_bind_eq_tsum]
+      rw [hL, hR, prEvent_pure, ite_eq_right (hne v _).symm, OracleComp.prEvent_bind_eq_tsum]
       symm
-      refine ENNReal.tsum_eq_zero.mpr (fun u' => ?_)
-      rw [prEvent_pure, if_neg (hne u' _), mul_zero]
+      refine tsum_eq_zero_iff.mpr (fun u' => ?_)
+      rw [prEvent_pure, ite_eq_right (hne u' _).symm, mul_zero]
 
 /-- **Identical until bad, with uniform forwarding.** The joint (output, cache, flag)
 distributions of the programmed and tracking runs are within the probability that the flag
 fires in the programmed run. -/
-theorem tvDist_programmedROImpl_trackingROImpl_le {α : Type}
+theorem measureETVDist_programmedROImpl_trackingROImpl_le {α : Type}
+    [MeasurableSpace (α × hashSpec.QueryCache × Bool)]
+    [∀ t : (unifSpec + hashSpec).Domain, Finite ((unifSpec + hashSpec).Range t)]
     (oa : OracleComp (unifSpec + hashSpec) α) (cache₀ : hashSpec.QueryCache) :
-    tvDist ((simulateQ (programmedROImpl policy) oa).run (cache₀, false))
+    measureETVDist ((simulateQ (programmedROImpl policy) oa).run (cache₀, false))
         ((simulateQ (trackingROImpl policy) oa).run (cache₀, false))
-      ≤ Pr{let z ← (simulateQ (programmedROImpl policy) oa).run (cache₀, false)}[z.2.2 = true].toReal := by
+      ≤ Pr{let z ← (simulateQ (programmedROImpl policy) oa).run (cache₀, false)}[z.2.2 = true] := by
   refine OracleComp.ProgramLogic.Relational.measureETVDist_simulateQ_run_le_prEvent_bad
-    (programmedROImpl policy) (trackingROImpl policy) oa cache₀ ?_ ?_ ?_
-  · rintro (n | t) s u s'
+    (programmedROImpl policy) (trackingROImpl policy) (fun s => s.2 = true) ?_ ?_ ?_ oa (cache₀, false)
+  · rintro (n | t) ⟨c, b⟩ hs q
     · rfl
-    · exact probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_output
-        policy t s u s'
+    · obtain rfl : b = false := by simpa using hs
+      exact OracleComp.ProgramLogic.Relational.prEvent_and_not_flag_eq_of_forall_prEvent_eq
+        (fun u c' => probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_output
+          policy t c u c') q
   · rintro (n | t) ⟨c, b⟩ hp z hz
     · cases (show b = true from hp)
       simp only [add_apply_inl, programmedROImpl, QueryImpl.add_apply_inl, unifFwdFlagImpl_run,
@@ -275,12 +284,12 @@ theorem relTriple_run'_trackingROImpl_roImpl {α : Type}
     simp only [trackingROImpl, roImpl, QueryImpl.add_apply_inr, OracleSpec.randomOracle]
     cases hcache : c' t with
     | some v =>
-      simp only [add_apply_inr, QueryImpl.withCachingTrackingPolicy_apply, Bool.if_true_left,
+      simp only [add_apply_inr, QueryImpl.withCachingTrackingPolicy_apply, Bool.ite_true_left,
         Bool.decide_eq_true, Functor.map_map, StateT.run_mk, hcache, QueryImpl.withCaching_apply,
         StateT.run_bind, StateT.run_get, pure_bind, StateT.run_pure, relTriple_iff_relWP,
         MAlgRelOrdered.relWP_pure, and_self]
     | none =>
-      simp only [add_apply_inr, QueryImpl.withCachingTrackingPolicy_apply, Bool.if_true_left,
+      simp only [add_apply_inr, QueryImpl.withCachingTrackingPolicy_apply, Bool.ite_true_left,
         Bool.decide_eq_true, Functor.map_map, StateT.run_mk, hcache, QueryImpl.withCaching_apply,
         StateT.run_bind, StateT.run_get, pure_bind, StateT.run_monadLift, monadLift_self,
         bind_pure_comp, StateT.run_modifyGet]
@@ -292,38 +301,44 @@ theorem relTriple_run'_trackingROImpl_roImpl {α : Type}
 /-- **Identical until bad, for the plain random oracle.** The distance between the random
 oracle run from a cache overridden by a policy and the run from the cache itself is at most the
 probability that the programmed run fires the policy. -/
-theorem tvDist_run'_roImpl_cacheOr_le_probEvent_bad {α : Type}
+theorem measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad {α : Type} [MeasurableSpace α]
     (oa : OracleComp (unifSpec + hashSpec) α) (cache₀ : hashSpec.QueryCache) :
-    tvDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
+    measureTVDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
         ((simulateQ (roImpl hashSpec) oa).run' cache₀)
       ≤ Pr{let z ← (simulateQ (programmedROImpl policy) oa).run (cache₀, false)}[z.2.2 = true].toReal := by
+  letI : MeasurableSpace (α × hashSpec.QueryCache × Bool) := ⊤
   have hB := evalDist_eq_of_relTriple_eqRel (relTriple_run'_programmedROImpl_roImpl policy oa cache₀)
   have hC := evalDist_eq_of_relTriple_eqRel (relTriple_run'_trackingROImpl_roImpl policy oa cache₀)
-  calc tvDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
+  calc measureTVDist ((simulateQ (roImpl hashSpec) oa).run' (cacheOr cache₀ policy))
           ((simulateQ (roImpl hashSpec) oa).run' cache₀)
-      = tvDist ((simulateQ (programmedROImpl policy) oa).run' (cache₀, false))
+      = measureTVDist ((simulateQ (programmedROImpl policy) oa).run' (cache₀, false))
           ((simulateQ (trackingROImpl policy) oa).run' (cache₀, false)) := by
-        rw [tvDist, tvDist, hB, hC]
-    _ ≤ tvDist ((simulateQ (programmedROImpl policy) oa).run (cache₀, false))
-          ((simulateQ (trackingROImpl policy) oa).run (cache₀, false)) := by
-        rw [StateT.run', StateT.run']
-        exact tvDist_map_le Prod.fst _ _
-    _ ≤ _ := tvDist_programmedROImpl_trackingROImpl_le policy oa cache₀
+        simp only [measureTVDist_eq_toReal_measureETVDist, measureETVDist, hB, hC]
+    _ ≤ measureTVDist ((simulateQ (programmedROImpl policy) oa).run (cache₀, false))
+          ((simulateQ (trackingROImpl policy) oa).run (cache₀, false)) :=
+        measureTVDist_map_le _ _ Prod.fst Measurable.of_discrete
+    _ ≤ _ := by
+        rw [measureTVDist_eq_toReal_measureETVDist]
+        exact ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top (prEvent_le_one _))
+          (measureETVDist_programmedROImpl_trackingROImpl_le policy oa cache₀)
 
 /-- **Bad-flag probability is symmetric.** The programmed and tracking runs fire the flag with
 exactly the same probability: they agree on every non-bad transition, and once the flag fires
 both keep it set. This is the equality counterpart of
 `tvDist_programmedROImpl_trackingROImpl_le`. -/
 theorem probEvent_flag_programmed_eq_tracking {α : Type}
+    [∀ t : (unifSpec + hashSpec).Domain, Finite ((unifSpec + hashSpec).Range t)]
     (oa : OracleComp (unifSpec + hashSpec) α) (cache₀ : hashSpec.QueryCache) :
     Pr{let z ← (simulateQ (programmedROImpl policy) oa).run (cache₀, false)}[z.2.2 = true] =
       Pr{let z ← (simulateQ (trackingROImpl policy) oa).run (cache₀, false)}[z.2.2 = true] := by
-  refine OracleComp.ProgramLogic.Relational.probEvent_output_bad_eq'
-    (programmedROImpl policy) (trackingROImpl policy) ?_ ?_ ?_ oa cache₀
-  · rintro (n | t) s u s'
+  refine OracleComp.ProgramLogic.Relational.prEvent_simulateQ_run_bad_eq
+    (programmedROImpl policy) (trackingROImpl policy) (fun s => s.2 = true) ?_ ?_ ?_ oa (cache₀, false)
+  · rintro (n | t) ⟨c, b⟩ hs q
     · rfl
-    · exact probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_output
-        policy t s u s'
+    · obtain rfl : b = false := by simpa using hs
+      exact OracleComp.ProgramLogic.Relational.prEvent_and_not_flag_eq_of_forall_prEvent_eq
+        (fun u c' => probOutput_withProgramming_eq_withCachingTrackingPolicy_of_not_bad_output
+          policy t c u c') q
   · rintro (n | t) ⟨c, b⟩ hp z hz
     · cases (show b = true from hp)
       simp only [add_apply_inl, programmedROImpl, QueryImpl.add_apply_inl, unifFwdFlagImpl_run,
@@ -359,7 +374,8 @@ omit [∀ t : hashSpec.Domain, SampleableType (hashSpec.Range t)] in
 /-- The empty cache overridden at one point is the cache holding that point. -/
 theorem cacheOr_empty_pointPolicy (t : hashSpec.Domain) (u : hashSpec.Range t) :
     cacheOr ∅ (pointPolicy t u) = (∅ : hashSpec.QueryCache).cacheQuery t u := by
-  funext t'
+  apply QueryCache.ext
+  intro t'
   by_cases h : t' = t
   · subst h
     simp only [cacheOr_apply, QueryCache.empty_apply, Option.none_or, pointPolicy, dite_true,
@@ -378,10 +394,12 @@ noncomputable def badQueryGame {γ : Type} (pre : ProbComp γ)
 /-- **The averaged identical-until-bad bound.** A game that draws a prefix, programs the oracle at
 one prefix-dependent point, and runs an adversary is within `Pr[the adversary queries the point]`
 of the same game run from the empty cache. -/
-theorem boolDistAdvantage_run'_cacheQuery_run'_empty_le {γ : Type} (pre : ProbComp γ)
+theorem measureTVDist_run'_cacheQuery_run'_empty_le {γ : Type}
+    [∀ t : (unifSpec + hashSpec).Domain, Finite ((unifSpec + hashSpec).Range t)]
+    (pre : ProbComp γ)
     (oa : γ → OracleComp (unifSpec + hashSpec) Bool)
     (pt : γ → hashSpec.Domain) (val : (x : γ) → hashSpec.Range (pt x)) :
-    ProbComp.boolDistAdvantage
+    measureTVDist
       (pre >>= fun x => (simulateQ (roImpl hashSpec) (oa x)).run'
         ((∅ : hashSpec.QueryCache).cacheQuery (pt x) (val x)))
       (pre >>= fun x => (simulateQ (roImpl hashSpec) (oa x)).run' ∅)
@@ -392,9 +410,9 @@ theorem boolDistAdvantage_run'_cacheQuery_run'_empty_le {γ : Type} (pre : ProbC
   set g : γ → ProbComp Bool := fun x => (simulateQ (roImpl hashSpec) (oa x)).run' ∅
   set bad : γ → ℝ≥0∞ := fun x =>
     Pr{let z ← (simulateQ (programmedROImpl (pointPolicy (pt x) (val x))) (oa x)).run (∅, false)}[z.2.2 = true]
-  have hterm : ∀ x, tvDist (f x) (g x) ≤ (bad x).toReal := by
+  have hterm : ∀ x, measureTVDist (f x) (g x) ≤ (bad x).toReal := by
     intro x
-    have := tvDist_run'_roImpl_cacheOr_le_probEvent_bad (pointPolicy (pt x) (val x)) (oa x) ∅
+    have := measureTVDist_run'_roImpl_cacheOr_le_probEvent_bad (pointPolicy (pt x) (val x)) (oa x) ∅
     rwa [cacheOr_empty_pointPolicy] at this
   have hbadGame : Pr{let x ← badQueryGame pre oa pt val}[x = true] = ∑' x, Pr{let y ← pre}[y = x] * bad x := by
     rw [badQueryGame, OracleComp.prEvent_bind_eq_tsum]
@@ -408,15 +426,15 @@ theorem boolDistAdvantage_run'_cacheQuery_run'_empty_le {γ : Type} (pre : ProbC
     exact ne_top_of_le_ne_top one_ne_top (prEvent_le_one _)
   have hsummable : Summable fun x => (Pr{let y ← pre}[y = x] * bad x).toReal :=
     ENNReal.summable_toReal hsum_ne_top
-  calc ProbComp.boolDistAdvantage (pre >>= f) (pre >>= g)
-      ≤ tvDist (pre >>= f) (pre >>= g) := abs_probOutput_toReal_sub_le_tvDist _ _
-    _ ≤ ∑' x, Pr{let y ← pre}[y = x].toReal * tvDist (f x) (g x) := tvDist_bind_left_le pre f g
+  calc measureTVDist (pre >>= f) (pre >>= g)
+      ≤ ∑' x, Pr{let y ← pre}[y = x].toReal * measureTVDist (f x) (g x) :=
+        OracleComp.measureTVDist_bind_left_le_tsum pre f g
     _ ≤ ∑' x, (Pr{let y ← pre}[y = x] * bad x).toReal := by
         refine Summable.tsum_le_tsum (fun x => ?_) ?_ hsummable
         · rw [ENNReal.toReal_mul]
           exact mul_le_mul_of_nonneg_left (hterm x) ENNReal.toReal_nonneg
         · exact hsummable.of_nonneg_of_le
-            (fun x => mul_nonneg ENNReal.toReal_nonneg (tvDist_nonneg _ _))
+            (fun x => mul_nonneg ENNReal.toReal_nonneg (measureTVDist_nonneg _ _))
             (fun x => by
               rw [ENNReal.toReal_mul]
               exact mul_le_mul_of_nonneg_left (hterm x) ENNReal.toReal_nonneg)
@@ -449,7 +467,7 @@ theorem probEvent_bind_le_const {α β : Type} (mx : ProbComp α) (my : α → P
   rw [OracleComp.prEvent_bind_eq_tsum]
   calc ∑' x, Pr{let y ← mx}[y = x] * Pr{let y ← my x}[q y]
       ≤ ∑' x, Pr{let y ← mx}[y = x] * c := by
-        refine ENNReal.tsum_le_tsum fun x => ?_
+        refine tsum_le_tsum fun x => ?_
         by_cases hx : x ∈ support mx
         · exact mul_le_mul' le_rfl (h x hx)
         · simp [(prEvent_eq_zero_of_not_mem_support _) hx]
@@ -497,7 +515,7 @@ theorem probEvent_flag_trackingROImpl_pointPolicy_le {α : Type}
         · subst ht
           simp [pointPolicy]
         · simp only [pointPolicy, ht, dite_false, Option.isSome_none, Bool.false_eq_true,
-            if_false, QueryCache.cacheQuery_of_ne _ _ (Ne.symm ht)]
+            ite_false, QueryCache.cacheQuery_of_ne _ _ (Ne.symm ht)]
           exact hbad
 
 /-- **A query-bounded run adds at most `n` keys.** Every reachable final cache of the plain
@@ -527,13 +545,13 @@ theorem roImpl_run_keys_subset {α : Type}
           ((fun x => (x, cache₀)) <$> ($[0..n']) :
             ProbComp ((unifSpec + hashSpec).Range (Sum.inl n') × hashSpec.QueryCache)) := rfl
       have hb := hrest u
-      simp only [Sum.isRight_inl, Bool.false_eq_true, if_false] at hb
+      simp only [Sum.isRight_inl, Bool.false_eq_true, ite_false] at hb
       rw [hrun] at hstep
       simp only [support_map, Set.mem_image, Prod.mk.injEq] at hstep
       obtain ⟨x, -, rfl, rfl⟩ := hstep
       exact ih _ n hb _ z hz
     · have hb := hrest u
-      simp only [Sum.isRight_inr, if_true] at hb
+      simp only [Sum.isRight_inr, ite_true] at hb
       simp only [Sum.isRight_inr, not_true_eq_false, false_or] at hvalid
       cases hcache : cache₀ t with
       | some w =>
@@ -581,9 +599,9 @@ theorem probEvent_isSome_apply_le {γ : Type} (samp : ProbComp γ) (f : γ → h
     Pr{let y ← samp}[QueryCache.isCached c (f y) = true] ≤ S.card * beta := by
   calc Pr{let y ← samp}[QueryCache.isCached c (f y) = true]
       ≤ Pr{let y ← samp}[∃ t ∈ S, f y = t] :=
-        probEvent_mono'' fun y hy => ⟨f y, hS _ hy, rfl⟩
+        prEvent_mono_of_support _ _ _ fun y _ hy => ⟨f y, hS _ hy, rfl⟩
     _ ≤ ∑ t ∈ S, Pr{let y ← samp}[f y = t] :=
-        probEvent_exists_finset_le_sum S samp (fun t y => f y = t)
+        prEvent_exists_finset_le S samp (fun t y => f y = t)
     _ ≤ ∑ _t ∈ S, beta := Finset.sum_le_sum fun t _ => hB t
     _ = S.card * beta := by rw [Finset.sum_const, nsmul_eq_mul]
 

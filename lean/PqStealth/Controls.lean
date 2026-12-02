@@ -64,19 +64,26 @@ theorem unlinkAdvantage_leakyAdv_eq_one_sub_keyCollisionProb
     simp only [leakyAdv, StealthScheme.unlinkSetup, bind_pure_comp, map_pure, bind_assoc,
       bind_map_left, StealthScheme.unlinkBranch, hann, Bool.false_eq_true, if_false]
   have hTrue : Pr{let x ← S.unlinkSetup >>= S.unlinkBranch leakyAdv true}[x = true] = 1 := by
-    rw [hT, probOutput_eq_one_iff_forall]
-    refine ⟨?_, ?_⟩
-    · exact probFailure_of_liftM_PMF _
-    · intro y hy
-      simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hy
-      obtain ⟨-, -, -, -, hy⟩ := hy
-      exact hy
+    rw [hT, OracleComp.prEvent_eq_one_iff]
+    intro y hy
+    simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hy
+    obtain ⟨-, -, -, -, hy⟩ := hy
+    exact hy
   have hle : keyCollisionProb S.keygen ≤ 1 := by
     simpa only [keyCollisionProb, bind_pure_comp, ENNReal.toReal_one] using
-      ENNReal.toReal_mono ENNReal.one_ne_top ((prEvent_le_one _) (x := true))
-  rw [StealthScheme.unlinkAdvantage_eq_branchDistAdvantage, ProbComp.boolDistAdvantage,
-    hTrue, hF, ENNReal.toReal_one]
-  unfold keyCollisionProb at hle ⊢
+      ENNReal.toReal_mono ENNReal.one_ne_top (prEvent_le_one _)
+  have hge : 0 ≤ keyCollisionProb S.keygen := by
+    simpa only [keyCollisionProb] using ENNReal.toReal_nonneg
+  have hTmass : 𝒟[S.unlinkSetup >>= S.unlinkBranch leakyAdv true] {true} = 1 := by
+    rw [← prEvent_eq_evalDist_singleton _ (a := true)]
+    exact hTrue
+  have hFmass : 𝒟[S.unlinkSetup >>= S.unlinkBranch leakyAdv false] {true} =
+      ENNReal.ofReal (keyCollisionProb S.keygen) := by
+    rw [← prEvent_eq_evalDist_singleton _ (a := true), hF, keyCollisionProb]
+    rw [ENNReal.ofReal_toReal (prEvent_ne_top _)]
+  rw [StealthScheme.unlinkAdvantage_eq_branchDistAdvantage, PFunctor.FreeM.boolDistAdvantage,
+    MeasureTheory.Measure.toReal_boolDist, hTmass, hFmass]
+  rw [ENNReal.toReal_one, ENNReal.toReal_ofReal hge]
   exact abs_of_nonneg (by linarith)
 
 /-- The leak is visible: a scheme that publishes the recipient has a strictly
@@ -131,8 +138,8 @@ a theorem rather than a tactic script that fails, the build keeps it honest. -/
 theorem deadKEM_ofKEMFull_not_perfectlyComplete :
     ¬ (StealthScheme.ofKEMFull deadKEM (fun _ _ => ())).PerfectlyComplete := by
   intro hComplete
-  rw [StealthScheme.PerfectlyComplete, probOutput_eq_one_iff_forall] at hComplete
-  obtain ⟨-, hall⟩ := hComplete
+  rw [StealthScheme.PerfectlyComplete, OracleComp.prEvent_eq_one_iff] at hComplete
+  have hall := hComplete
   have hmem : false ∈ support ((StealthScheme.ofKEMFull deadKEM (fun _ _ => ())).CorrectExp) := by
     simp only [StealthScheme.CorrectExp, StealthScheme.ofKEMFull, deadKEM, bind_pure_comp,
       map_pure, decide_true, Option.elim_none, support_pure, Set.mem_singleton_iff]
@@ -175,6 +182,9 @@ theorem perfectlyComplete_ofKEMFullNoTag [DecidableEq K]
     simp only [decide_eq_true_eq] at ha
     simp only [ha, Option.isSome_some]
   · rw [← kem.correctExp_eq]
+    rw [KEMScheme.PerfectlyCorrect] at hkem
+    rw [ProbCompRuntime.probComp_evalDist] at hkem
+    rw [prEvent_eq_evalDist_singleton]
     exact hkem
 
 /-- **The soundness control.** On an implicit-rejection KEM -- exactly what
@@ -190,13 +200,11 @@ theorem probOutput_falsePositiveExp_ofKEMFullNoTag_eq_one (k₀ : K)
           pure true) := by
     simp only [StealthScheme.FalsePositiveExp, StealthScheme.ofKEMFullNoTag, hdec,
       bind_assoc, pure_bind, Option.isSome_some]
-  rw [hFP, probOutput_eq_one_iff_forall]
-  refine ⟨?_, ?_⟩
-  · exact probFailure_of_liftM_PMF _
-  · intro y hy
-    simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hy
-    obtain ⟨-, -, -, -, -, -, hy⟩ := hy
-    exact hy
+  rw [hFP, OracleComp.prEvent_eq_one_iff]
+  intro y hy
+  simp only [support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff] at hy
+  obtain ⟨-, -, -, -, -, -, hy⟩ := hy
+  exact hy
 
 /-- The same control in the soundness vocabulary of `Soundness`: the tag-ignoring
 scan's false-positive RATE is `1`, the largest `SoundWithin` admits. -/
@@ -245,8 +253,8 @@ and being a theorem rather than a failing tactic script, the build checks it. -/
 theorem dksapBroken_not_perfectlyComplete (hg : g ≠ 0) :
     ¬ (dksapBroken g h).PerfectlyComplete := by
   intro hComplete
-  rw [StealthScheme.PerfectlyComplete, probOutput_eq_one_iff_forall] at hComplete
-  obtain ⟨-, hall⟩ := hComplete
+  rw [StealthScheme.PerfectlyComplete, OracleComp.prEvent_eq_one_iff] at hComplete
+  have hall := hComplete
   have hmem : false ∈ support ((dksapBroken g h).CorrectExp) := by
     simp only [StealthScheme.CorrectExp, dksapBroken, support_bind, support_pure,
       Set.mem_iUnion, Set.mem_singleton_iff]

@@ -69,7 +69,7 @@ theorem isEmpty_sampleableType_mlkem768Ciphertext :
     IsEmpty (SampleableType (Ciphertext mlkem768 mlkem768Encoding)) :=
   ⟨fun h =>
     haveI := infinite_mlkem768Ciphertext
-    @not_finite _ inferInstance (@SampleableType.Finite _ h)⟩
+    @not_finite _ inferInstance (@SampleableType.finite _ h)⟩
 
 /-! ## The FIPS 203 ciphertext byte layout -/
 
@@ -269,12 +269,12 @@ theorem mlkem768_unlinkAdvantage_le_indCpa
     (adv : StealthScheme.UnlinkAdv (EncapsulationKey mlkem768 mlkem768Encoding)
       (Ciphertext mlkem768 mlkem768Encoding × Aux)) :
     (mlkem768StealthScheme auxGen).unlinkAdvantage adv ≤
-      KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
-        (indCpaAdv mlkem768KEM auxGen adv true)
+      (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv mlkem768KEM auxGen adv true)).toReal
       + auxKeyIndependence mlkem768KEM auxGen adv
       + mlkem768KEM.anonAdvantage (adv.cipherOf auxGen)
-      + KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
-        (indCpaAdv mlkem768KEM auxGen adv false) :=
+      + (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv mlkem768KEM auxGen adv false)).toReal :=
   unlinkAdvantage_ofKEMFull_le_indCpa mlkem768KEM auxGen adv
 
 end Capstones

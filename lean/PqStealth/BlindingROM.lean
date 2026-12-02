@@ -59,7 +59,7 @@ theorem simulateQ_romImpl_liftComp {β : Type} (ob : ProbComp β) :
     simulateQ (romImpl (Bytes := Bytes) (Addr := Addr)) (liftComp ob (addrSpec Bytes Addr)) =
       (liftM ob : StateT ((Bytes →ₒ Addr).QueryCache) ProbComp β) := by
   simp only [romImpl, roImpl, unifFwdImpl, liftComp_eq_liftM, QueryImpl.simulateQ_add_liftM_left,
-    simulateQ_liftTarget, QueryImpl.simulateQ_toQueryImpl]
+    simulateQ_liftTarget, QueryImpl.simulateQ_toQueryImpl, simulateQ_ofLift_eq_self]
 
 /-- **Fresh-query uniformity at the challenger's query.** Run from the empty
 cache, the address the announcement carries is a UNIFORM `Addr` — whatever byte
@@ -144,7 +144,8 @@ theorem blindingAdvantageRO_eq_zero_of_no_query
     refine bind_congr fun _ => bind_congr fun a => ?_
     simp only [StateT.run, liftM, monadLift, MonadLift.monadLift, StateT.lift, bind_assoc,
       pure_bind, bind_pure]
-  rw [blindingAdvantageRO, key true, key false, ProbComp.boolDistAdvantage, sub_self, abs_zero]
+  rw [blindingAdvantageRO, key true, key false, PFunctor.FreeM.boolDistAdvantage]
+  simp only [MeasureTheory.Measure.boolDist_self, ENNReal.toReal_zero]
 
 /-! ## 3. Identical until bad, and where the argument stops
 
@@ -190,7 +191,7 @@ theorem boolDistAdvantage_blindGameRO_blindGameROFree_le
     (rho : Bool → Rho) (t : Bool → (Fin k → R)) (adv : BlindAdvRO Tag Addr Bytes) (b : Bool) :
     ProbComp.boolDistAdvantage (blindGameRO P tg rho t adv b)
       (blindGameROFree (R := R) (k := k) tg adv) ≤ blindBadProb P tg rho t adv b := by
-  have h := boolDistAdvantage_run'_cacheQuery_run'_empty_le
+  have h := measureTVDist_run'_cacheQuery_run'_empty_le
     (blindPrefix (R := R) (k := k) (Addr := Addr)) (fun x => adv (tg, x.2))
     (blindPoint P rho t b) (fun x => x.2)
   have hgame : blindGameRO P tg rho t adv b =
@@ -200,7 +201,9 @@ theorem boolDistAdvantage_blindGameRO_blindGameROFree_le
     simp only [blindPrefix, blindPoint, romImpl, bind_assoc, pure_bind]
   unfold blindBadProb blindBadQuery blindGameROFree
   rw [hgame]
-  exact h
+  simp only [PFunctor.FreeM.boolDistAdvantage, MeasureTheory.Measure.boolDist]
+  exact (ENNReal.toReal_mono (measureETVDist_ne_top _ _)
+    (measure_absDiff_apply_le_measureETVDist _ _ (measurableSet_singleton true))).trans h
 
 /-- **Identical until bad, closed.** The blinding term is at most the sum of the two
 bad-query probabilities: the adversary must query one of the two address points to
@@ -220,8 +223,8 @@ theorem blindingAdvantageRO_le_blindBadProb (P : Prims R Rho Bytes T1 Tag Addr K
     _ ≤ blindBadProb P tg rho t adv true + blindBadProb P tg rho t adv false := by
         gcongr
         · exact boolDistAdvantage_blindGameRO_blindGameROFree_le P tg rho t adv true
-        · rw [ProbComp.boolDistAdvantage_comm]
-          exact boolDistAdvantage_blindGameRO_blindGameROFree_le P tg rho t adv false
+        · exact (ProbComp.boolDistAdvantage_comm _ _).le.trans
+            (boolDistAdvantage_blindGameRO_blindGameROFree_le P tg rho t adv false)
 
 /-! ### The query bound, and where the argument stops
 
