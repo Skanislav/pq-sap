@@ -38,10 +38,11 @@ package options.
    If a guard fails, do not edit the expected list to make it pass until you
    understand which upstream change moved it.
 6. **Diff two upstream files for things to adopt:**
-   - `LatticeCrypto/MLKEM/Security.lean` — the three `sorry`s at the pin
-     (`kpke_ind_cpa_security`, `kpke_delta_correct`, `ind_cca_security`). If any
-     of them becomes a proof, `docs/spr-two-hop.md` and `MLKEM.lean`'s "missing
-     upstream lemma" section need rewriting.
+   - `LatticeCrypto/MLKEM/Security.lean` — at `1f43ff5` this file carries no
+     KEM-level reduction; the `kpke_ind_cpa_security` / `kpke_delta_correct` /
+     `ind_cca_security` trio that earlier pins had is gone. If a KEM-level
+     lemma appears, `docs/spr-two-hop.md` and `MLKEM.lean`'s "missing upstream
+     lemma" section need rewriting.
    - `VCVio/CryptoFoundations/KeyEncapMech.lean` — at the pin it stops at
      `IND_CPA_*` / `IND_CCA_*` and has no anonymity notion at all. If a
      KEM-level anonymity / ANO-CCA definition lands, adopt it in place of our
@@ -78,8 +79,9 @@ retracted on 2026-08-19 — VCVio's programming-oracle bridge exists at the pin.
    non-cryptographic assumption in that file.
 
 3. **A KEM-level `kem_ind_cpa_security`.**
-   `Security.lean` supplies `kpke_ind_cpa_security`, which is about K-PKE, not
-   the KEM, and is `sorry` at the pin. The statement we want is recorded
+   `Security.lean` at `1f43ff5` supplies no such lemma (older pins had
+   `kpke_ind_cpa_security`, about K-PKE, not the KEM, and `sorry`). The
+   statement we want is recorded
    verbatim in `MLKEM.lean` under "The missing upstream lemma" — it elaborates
    as written against the pinned VCVio:
 

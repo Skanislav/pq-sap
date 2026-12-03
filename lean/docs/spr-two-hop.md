@@ -147,11 +147,13 @@ IND-CPA advantage in VCVio's own formulation, so any bound proved for
 
 A bound on `KEMScheme.IND_CPA_Advantage` for ML-KEM in terms of MLWE.
 
-`LatticeCrypto/MLKEM/Security.lean` offers `kpke_ind_cpa_security`, which is
+At the pinned VCVio revision (`1f43ff5`) `LatticeCrypto/MLKEM/Security.lean`
+carries **no** KEM-level reduction. Older revisions had `kpke_ind_cpa_security`,
 about `AsymmEncAlg.IND_CPA_advantage` of **K-PKE** — the underlying public-key
-encryption scheme — rather than `KEMScheme.IND_CPA_Advantage` of the KEM, and
-which is itself `sorry` upstream, as are `kpke_delta_correct` and
-`ind_cca_security` at the pinned commit.
+encryption scheme — rather than `KEMScheme.IND_CPA_Advantage` of the KEM, and it
+was `sorry` there, as were `kpke_delta_correct` and `ind_cca_security`. Those
+lemmas are absent at the pin, so the bridge is blocked on upstream not having
+written it rather than on a specific outstanding `sorry`.
 
 The step between the two is the T-transform half of Fujisaki–Okamoto: the KEM's
 shared secret is derived from a uniformly random message via a hash modelled as

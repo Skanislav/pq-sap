@@ -58,10 +58,13 @@ theorem mlkem768AnoCcaAssumed_toGeneric {epsilonANO : ℝ}
   mlkem768AnoCcaAssumed_eq epsilonANO ▸ h
 
 /-- **ML-KEM-768 as a stealth profile.** The IND-CCA bound is an input because
-this tree does not prove ML-KEM-768 IND-CCA (VCVio's `kpke_ind_cpa_security` is a
-`sorry` at the pin; see `docs/spr-two-hop.md`). The ANO-CCA bound is an input for
-the same reason the ERC states it as an assumption. Supplying both makes every
-KEM-generic theorem in `KEMProfile` apply to ML-KEM-768. -/
+neither this tree nor the pinned VCVio proves ML-KEM-768 IND-CCA: the pin
+(`1f43ff5`) carries no KEM-level IND-CPA/IND-CCA reduction at all — the
+K-PKE lemmas older VCVio had (`kpke_ind_cpa_security` and friends) are gone
+from `LatticeCrypto/MLKEM/Security.lean` there. The ANO-CCA bound is an input
+for the same reason the ERC states it as an assumption. Supplying both makes
+every KEM-generic theorem in `KEMProfile` apply to ML-KEM-768. See
+`docs/spr-two-hop.md`. -/
 def mlkem768Profile (epsilonIND epsilonANO : ℝ)
     (hIND : indCcaAssumed mlkem768KEM epsilonIND)
     (hANO : anoCcaAssumed mlkem768KEM epsilonANO) :

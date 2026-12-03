@@ -299,9 +299,12 @@ theorem MLKEM.kem_ind_cpa_security {params : Params} (ring : NTTRingOps)
             |LearningWithErrors.advantage mlwe mlweAdv|
 ```
 
-`LatticeCrypto/MLKEM/Security.lean` supplies `kpke_ind_cpa_security` instead: it
-is about K-PKE rather than the KEM, and is `sorry` upstream. The step between
-them is the T-transform half of Fujisaki-Okamoto. See `docs/spr-two-hop.md`. -/
+`LatticeCrypto/MLKEM/Security.lean` at the pin (`1f43ff5`) supplies no KEM-level
+IND-CPA/IND-CCA reduction: the K-PKE lemmas (`kpke_ind_cpa_security`,
+`kpke_delta_correct`, `ind_cca_security`) that older VCVio revisions carried are
+absent there, and they concerned K-PKE rather than the KEM in any case. The step
+from K-PKE to KEM-IND-CPA is the T-transform half of Fujisaki-Okamoto. See
+`docs/spr-two-hop.md`. -/
 
 /-! ## The instances resolve -/
 

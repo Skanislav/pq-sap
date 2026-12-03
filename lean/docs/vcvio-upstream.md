@@ -61,8 +61,9 @@ Grouped by what the change would cost on VCVio's side.
 ## B. Medium — real proving, but well-specified
 
 5. **A KEM-level `kem_ind_cpa_security` for `MLKEM.asKEMScheme`.**
-   VCVio has `kpke_ind_cpa_security` (about K-PKE, and `sorry` at the pin)
-   and nothing about the KEM's `KEMScheme.IND_CPA_Advantage`. The exact
+   VCVio at `1f43ff5` has nothing about the KEM's
+   `KEMScheme.IND_CPA_Advantage`; the K-PKE lemma `kpke_ind_cpa_security`
+   that older pins carried (and that was `sorry`) is gone. The exact
    statement we need is recorded verbatim in `PqStealth/MLKEM.lean`
    ("The missing upstream lemma") and elaborates as written:
 
@@ -79,15 +80,16 @@ Grouped by what the change would cost on VCVio's side.
                |LearningWithErrors.advantage mlwe mlweAdv|
    ```
 
-   The gap to `kpke_ind_cpa_security` is the T-transform half of
+   The gap from K-PKE to KEM IND-CPA is the T-transform half of
    Fujisaki–Okamoto. When it lands, `mlkem768_unlinkAdvantage_le_indCpa`
    composes with it in a one-line `calc`.
 
-6. **Un-`sorry` `LatticeCrypto/MLKEM/Security.lean`.**
-   `kpke_ind_cpa_security`, `kpke_delta_correct`, `ind_cca_security` are
-   placeholders at the pin. Downstream prose easily mistakes them for
-   theorems (we did, and had to scrub "VCVio reduces … to MLWE" from our
-   docs). A note worth passing along from `SPRTwoHop.lean`: the two MLWE
+6. **Restore a KEM-level security file in `LatticeCrypto/MLKEM/`.**
+   At `1f43ff5` the `Security.lean` there carries no reduction theorem at all;
+   earlier pins had `kpke_ind_cpa_security`, `kpke_delta_correct` and
+   `ind_cca_security` as `sorry` placeholders. Downstream prose easily
+   mistook them for theorems (we did, and had to scrub "VCVio reduces … to
+   MLWE" from our docs). A note worth passing along from `SPRTwoHop.lean`: the two MLWE
    hops their K-PKE proof needs are the same two we proved, but **seeded on
    `rho`** — a reduction must output a real encapsulation key and cannot
    invert `SampleNTT`, so the announced `TqMatrix`-sampled problem shape is
