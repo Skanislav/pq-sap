@@ -706,3 +706,6 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.parallel_keygen_snd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_keygen_snd
+
+/-- info: 'PqStealth.KEM.parallel_encaps_snd' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_encaps_snd

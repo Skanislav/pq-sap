@@ -236,6 +236,33 @@ theorem parallel_keygen_snd
   rw [evalDist_bind_bind_swap kem₁.keygen kem₂.keygen]
   exact discard_after kem₂.keygen kem₁.keygen (fun q => g q.1 q.2)
 
+/-- **The encaps layer of the AND marginal.** With leg 1's key generation and its
+encapsulation both discarded, the hybrid's keygen-plus-encapsulation measure is
+exactly `kem₂`'s: `kem₁` contributes an independent keygen and a dead encaps.
+
+Together with `parallel_keygen_snd` this is what makes an adversary that ignores
+leg-1's ciphertext a genuine `kem₂` adversary — the AND direction's substance. -/
+theorem parallel_encaps_snd
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    {β : Type} [MeasurableSpace β]
+    (g : PK₂ → SK₂ → C₂ → ProbComp β) :
+    𝒟[(parallel kem₁ kem₂ pub₁ pub₂ combine).keygen >>= fun p =>
+        kem₁.encaps p.1.1 >>= fun _ =>
+        kem₂.encaps p.1.2 >>= fun ck =>
+        g p.1.2 p.2.2 ck.1]
+      = 𝒟[kem₂.keygen >>= fun q =>
+          kem₂.encaps q.1 >>= fun ck => g q.1 q.2 ck.1] := by
+  simp only [parallel, bind_assoc, pure_bind]
+  rw [evalDist_bind_bind_swap kem₁.keygen kem₂.keygen
+    (fun x q => kem₁.encaps x.1 >>= fun _ => kem₂.encaps q.1 >>= fun ck =>
+      g q.1 q.2 ck.1)]
+  refine evalDist_bind_congr' kem₂.keygen ?_
+  intro q
+  exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
+    (kem₂.encaps q.1 >>= fun ck => g q.1 q.2 ck.1)
+
 end KEM
 
 end PqStealth
