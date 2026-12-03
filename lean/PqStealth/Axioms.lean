@@ -687,3 +687,8 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.anonAdvantage_le_epsilonANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_le_epsilonANO
+
+/-! ## The ML-KEM-768 end-to-end witness (`MLKEMProfile`) -/
+
+/-- info: 'PqStealth.KEM.mlkem768_unlinkAdvantage_le_ofProfile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.mlkem768_unlinkAdvantage_le_ofProfile

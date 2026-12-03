@@ -74,6 +74,37 @@ def mlkem768Profile (epsilonIND epsilonANO : ℝ)
       (Ciphertext mlkem768 mlkem768Encoding) :=
   StealthProfile.ofAssumed mlkem768KEM epsilonIND epsilonANO hIND hANO
 
+/-- **The ML-KEM-768 end-to-end witness.** The KEM-generic unlinkability
+capstone applied at ML-KEM-768, consuming the profile's ANO-CCA bound directly.
+
+This is the concrete instance the ERC cares about, and the reason the generic
+layer exists: the only anonymity input is `hANO : anoCcaAssumed mlkem768KEM
+epsilonANO` — the ERC's stated assumption. There is no separate CPA-anonymity
+hypothesis at the call site; `KEM.anonAdvantage_le_epsilonANO` bridges the CPA
+slot of the decomposition to the profile's CCA bound, and that bridge is an
+equality of games, so nothing is lost in it.
+
+The IND-CCA bound is required only to form the `StealthProfile`; the
+unlinkability statement does not consume it. Its presence records that the
+same profile also carries the confidentiality claim, which is what makes the
+bundle meaningful for a KEM-agnostic consumer. -/
+theorem mlkem768_unlinkAdvantage_le_ofProfile
+    {Aux : Type} [DecidableEq Aux]
+    (epsilonIND epsilonANO : ℝ)
+    (hIND : indCcaAssumed mlkem768KEM epsilonIND)
+    (hANO : anoCcaAssumed mlkem768KEM epsilonANO)
+    (auxGen : SharedSecret → EncapsulationKey mlkem768 mlkem768Encoding → Aux)
+    (adv : StealthScheme.UnlinkAdv
+      (EncapsulationKey mlkem768 mlkem768Encoding)
+      (Ciphertext mlkem768 mlkem768Encoding × Aux)) :
+    (StealthScheme.ofKEMFull mlkem768KEM auxGen).unlinkAdvantage adv ≤
+      sharedSecretHiding mlkem768KEM auxGen adv true
+      + auxKeyIndependence mlkem768KEM auxGen adv
+      + epsilonANO
+      + sharedSecretHiding mlkem768KEM auxGen adv false :=
+  unlinkAdvantage_le_of_profile
+    (mlkem768Profile epsilonIND epsilonANO hIND hANO) auxGen adv
+
 end KEM
 
 end PqStealth

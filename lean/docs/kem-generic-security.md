@@ -74,7 +74,10 @@ generic:
   as soon as its two bounds are supplied (no new proof — this is
   `StealthProfile.ofAssumed (parallel kem₁ kem₂ …)`);
 - the generic capstone applies verbatim at `mlkem768KEM`, and the ML-KEM-768
-  assumption that a consumer holds is the generic one by `rfl`.
+  assumption that a consumer holds is the generic one by `rfl`. This is landed
+  as `KEM.mlkem768_unlinkAdvantage_le_ofProfile`, the end-to-end witness: the
+  only anonymity input is `anoCcaAssumed mlkem768KEM εANO`, with no separate
+  CPA-anonymity hypothesis at the call site.
 
 ## What it does NOT do
 
