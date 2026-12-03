@@ -147,12 +147,28 @@ noncomputable def hybrid768AnonAdvantage
     combine).anonAdvantage adv
 
 /-- **The hybrid-anonymity reduction, as an explicitly assumed implication.**
-Under the reduction obligations (`reductionOk`: the ECDH free-rider property of
-Bao–Pan Lemma 4 *and* the CCA decap-simulation bad event), hybrid anonymity is
-bounded by the assumed ML-KEM-768 ANO-CCA advantage plus the bad-event
-slack. Stated as a hypothesis (not proved) so the scheme-3 capstone's
-dependency is visible; a later milestone replaces the hypothesis with a proof
-of the ROM-programming hop (`docs/fo-anonymity-lift.md`). -/
+
+Two caveats a consumer must know, both of which the previous docstring got
+wrong:
+
+* The quantity bounded here is `anonAdvantage`, the **ciphertext-only CPA**
+  anonymity game of `KEMAnonymity.AnonExp` — it has no decapsulation oracle.
+  So the `epsilonBad` slot is the *free-rider / simulation* slack of the
+  classical leg, not a CCA decapsulation bad event.
+
+* `ecdhKem` is quantified over **arbitrarily**, with no hypothesis restricting
+  its ciphertext. That makes the statement false for concrete instantiations
+  whose `encaps pk` embeds `pk` in the ciphertext: such a leg leaks the
+  recipient outright, and no bound of this shape can hold. The missing
+  hypothesis is the free-rider property of Bao–Pan Lemma 4 — the leg-1
+  ciphertext marginal must not depend on the recipient's public key. Adding it
+  as an explicit `hfree : ∀ pk pk', 𝒟[Prod.fst <$> ecdhKem.encaps pk] =
+  𝒟[Prod.fst <$> ecdhKem.encaps pk']` (or a `PublicKeyBound`-style condition on
+  the ciphertext) is what would make the arrow true; that is the remaining
+  work, tracked as item 1 of the parallel-anonymity plan.
+
+Stated as a hypothesis (not proved) so the scheme-3 capstone's dependency is
+visible. -/
 def hybrid768_anonAdvantage_le_assumed
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
