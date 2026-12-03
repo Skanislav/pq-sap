@@ -461,7 +461,7 @@ the write-up should state the value it picks (taking the whole chain as the
 window costs `log₂ q` bits off the single-payment advantage).
 
 The composition with `unlinkAdvantage_ofKEMFull_le` is **in Lean**, as
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`), which instantiates
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`), which instantiates
 it at each `hybridAdv k (q − k − 1)` — so every term on the right (two
 shared-secret-hiding terms, `auxKeyIndependence`, anonymity) is multiplied by
 the same `q`. `MultiUnlink.lean` imports `KEMAnonymity`; the derived adversary
@@ -584,7 +584,7 @@ exchangeability and wrong-guess steps discharge it inline.)
 with `MultiUnlink`'s `q`-challenge hybrid (the joint `n`-recipient,
 `q`-announcement game, loss `n·(n−1)·q`). The two single-direction
 compositions with `unlinkAdvantage_ofKEMFull_le` are in Lean —
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`) and
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`) and
 `unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`) — both legitimate
 instantiations of theorems that hold for every adversary.
 

@@ -106,7 +106,7 @@ even be stated.
 2. Prove `PerfectlyComplete` for `ofKEMFull` from a KEM correctness
    hypothesis (VCVio's `KEMScheme.PerfectlyCorrect`,
    `.lake/packages/VCVio/VCVio/CryptoFoundations/KeyEncapMech.lean:51`), and note the δ-correct
-   variant (`.lake/packages/VCVio/LatticeCrypto/MLKEM/Security.lean:70 kpke_delta_correct`) for the concrete
+   variant (`.lake/packages/VCVio/LatticeCrypto/MLKEM/Security.lean` (which does not carry `kpke_delta_correct` at this pin)) for the concrete
    instance.
 3. Add the negative control (see #13): a variant whose scan drops the tag
    comparison is *not* sound.
@@ -136,7 +136,7 @@ instances on the encoding types (`PqStealth/MLKEM.lean:32-41`,
   The variable is redundant and can be dropped.
 - `DecidableEq mlkem768Encoding.EncodedTHat/EncodedU/EncodedV` — **fails**
   on the concrete instance
-  (`MLKEM.Concrete.mlkem768Encoding`, `.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/Instance.lean:119`).
+  (`MLKEM.Concrete.mlkem768Encoding`, `.lake/packages/VCVio/Extern/MLKEM/Instance.lean:126 mlkem768Encoding`).
   The underlying types are `ByteArray`, but `concreteEncoding` is a plain
   `def`, so instance search cannot see through it — the FPIL `def` vs
   `abbrev` gotcha, on VCVio's side.
@@ -149,9 +149,9 @@ does not currently elaborate ("failed to synthesize DecidableEq
 mlkem768Encoding.EncodedTHat"), so the "instantiated on real ML-KEM"
 claim holds only for the abstract `(ring, encoding, prims)` triple, and the
 uniform-ciphertext simulator `$ᵗ (Ciphertext …)` is uniform only relative
-to an instance nobody has built. (VCVio's own `.lake/packages/VCVio/LatticeCrypto/MLKEM/Security.lean:118`
-carries the same hypotheses, so this is inherited, but for our headline
-theorems it should be closed.)
+to an instance nobody has built. (VCVio's own `LatticeCrypto/MLKEM/Security.lean` leaves the corresponding
+hypotheses open, so this is inherited, but for our headline theorems it
+should be closed.)
 
 **Proposal.**
 - Drop `[SampleableType SharedSecret]` from both variable blocks.
@@ -166,9 +166,9 @@ theorems it should be closed.)
   raw `ByteArray`, sample a `Vector Byte n` and convert).
 - State one theorem `mlkem768_unlinkAdvantage_le …` at
   `concreteNTTRingOps`/`mlkem768Encoding`/`mlkem768Primitives`
-  (`.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/NTT.lean:324 concreteNTTRingOps`,
-  `.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/Instance.lean:119 mlkem768Encoding`,
-  `.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/Instance.lean:147 mlkem768Primitives`) with **no**
+  (`.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/NTT.lean:560 concreteNTTRingOps`,
+  `.lake/packages/VCVio/Extern/MLKEM/Instance.lean:126 mlkem768Encoding`,
+  `.lake/packages/VCVio/Extern/MLKEM/Instance.lean:154 mlkem768Primitives`) with **no**
   instance hypotheses.
 
 **Acceptance.** A theorem about `mlkem768` whose only hypotheses are the
@@ -187,7 +187,7 @@ prove facts about `A *ᵥ s' + e' + t`; the game layer takes an opaque
 announcement *is* `keccak(pack(rho, Power2Round(A·s'+e'+t)))` with `(s',e')`
 derived from the shared secret, so `blinded_key_correctness` is never used by
 any security statement, and the term the model was extended to express,
-`auxKeyIndependence` (`KEMAnonymity.lean:733-737`), is a named real number
+`auxKeyIndependence` (`KEMAnonymity.lean:831-835`), is a named real number
 with no theorem about it.
 
 **Proposal.**
@@ -200,7 +200,7 @@ with no theorem about it.
    `auxGen` ignores its `PK` argument (constant in `pk`) — this pins the
    term's meaning and is a cheap positive control.
 3. State the blinding hop as a reduction to VCVio's decision-MLWE
-   (`.lake/packages/VCVio/LatticeCrypto/HardnessAssumptions/LearningWithErrors.lean:132 moduleMatrixProblem`,
+   (`HardnessAssumptions/LearningWithErrors.lean`'s `moduleMatrixProblem`,
    `.advantage`): an adversary distinguishing `randAuxBranchTrue` from the
    `cipherOf` game yields an MLWE distinguisher for `(A, A·s'+e')`. Even
    just the reduction *adversary* (type-checked, as was done for IND-CPA in
@@ -219,7 +219,7 @@ with no theorem about it.
 
 **Labels:** `lean`, `model-gap`, `proof` · **Priority:** P1
 
-**Context.** `UnlinkExp` (`Games.lean:137-157`) has exactly two recipients
+**Context.** `UnlinkExp` (`Games.lean:159-179`) has exactly two recipients
 and one challenge announcement. plan.md's deliverable is "unlinkability
 across payments": many announcements to many recipients, adversary sees all
 meta-addresses and all announcements. The standard hybrid argument gives
@@ -268,7 +268,7 @@ counting argument on `Fin 256`).
 "documented glue" (sample reordering, `ProbCompRuntime.probComp` bridge).
 Until this equality is proved, the hop "ssHiding → MLWE via VCVio" is a
 paper step, not a Lean one, although VCVio's `kpke_ind_cpa_security`
-(`.lake/packages/VCVio/LatticeCrypto/MLKEM/Security.lean:99`) is sitting there waiting to be composed.
+(the analogous reduction in `LatticeCrypto/MLKEM/Security.lean`) is sitting there waiting to be composed.
 
 **Proposal.** Prove
 `sharedSecretHidingTrue kem auxGen adv = IND_CPA_Advantage ProbCompRuntime.probComp (indCpaAdvTrue kem auxGen adv)`
@@ -319,7 +319,7 @@ step" paragraph rewritten to point at it.
   `SIS.Problem` with an abstract `isShort : … → Bool`, so
   "spendForgeryAdvantage is bounded by MSIS hardness" is by naming, not by
   a theorem: nothing links it to `SIS.matrixProblem`
-  (`.lake/packages/VCVio/LatticeCrypto/HardnessAssumptions/ShortIntegerSolution.lean:86`) at `Rq` with the actual norm bound.
+  (`.lake/packages/VCVio/LatticeCrypto/HardnessAssumptions/ShortIntegerSolution.lean:99`) at `Rq` with the actual norm bound.
 - `spendForgeryAdvantage : ℝ≥0∞` while every other advantage in the
   development is `ℝ` (`Ownership.lean:56-60`); mixing the two blocks
   composing bounds.
@@ -384,7 +384,7 @@ says nothing about the wire format `version ‖ rho ‖ pack23(t) ‖ ek`
 **Proposal.** Model the meta-address as `Bytes n` built with VCVio's
 `MLDSA.Encoding.pkEncode` and the ML-KEM `EncapsulationKey` encoder, and
 prove decode∘encode = id from their `Laws` (VCVio has
-`mlkem768EncodingLaws`, `.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/Instance.lean:133`). Use `UInt8`/`Fin 256`
+`mlkem768EncodingLaws`, `.lake/packages/VCVio/Extern/MLKEM/Instance.lean:140`). Use `UInt8`/`Fin 256`
 for `version`.
 
 **Acceptance.** A roundtrip theorem whose statement mentions concrete byte
@@ -554,7 +554,7 @@ matters for readability (it can be preserved with the abbrev).
 `meta_address_roundtrips`, `Invariants.lean:147`) are the first thing to
 break on a VCVio/mathlib bump. Conversely the seven-name `simp only [...]`
 unfold list in `unlinkAdvantage_ofKEM_eq_anonAdvantage`
-(`KEMAnonymity.lean:629-632`) suggests missing `@[simp]` projection lemmas
+(`KEMAnonymity.lean:709-712`) suggests missing `@[simp]` projection lemmas
 for `ofKEM`/`ofKEMFull`/`unlinkSetup`/`anonSetup`.
 
 **Proposal.** Run `simp?` on the bare `simp`s and pin the lemma lists; add

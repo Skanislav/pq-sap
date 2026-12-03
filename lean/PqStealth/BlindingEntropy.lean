@@ -230,7 +230,7 @@ omit [SampleableType Addr] in
 /-- **ML-DSA address-point mass.** When the primitive's `power2Round` is the concrete
 coefficient-wise `Power2Round` high part and `pack rho` is injective, no wire encoding is hit
 with probability above `(2^d / q)^(k·256)` over a uniform mask. -/
-theorem blindPointMassBound_mldsa [SampleableType Rq]
+theorem blindPointMassBound_mldsa
     (P : Prims Rq Rho WireBytes (Vector Rq k) Tag Addr K k l)
     (hP2 : ∀ v : Fin k → Rq,
       P.power2Round v = Vector.ofFn fun j => MLDSA.Concrete.power2RoundHigh (v j))
@@ -289,7 +289,7 @@ theorem blindPointMassBound_mldsa [SampleableType Rq]
 
 omit [SampleableType Addr] in
 /-- The ML-DSA-65 instance: `k = 6`, so the point mass is `(2^13 / q)^(6·256)`. -/
-theorem blindPointMassBound_mldsa65 [SampleableType Rq]
+theorem blindPointMassBound_mldsa65
     (P : Prims Rq (MLDSA.Bytes 32) WireBytes (Vector Rq mldsa65.k) Tag Addr K mldsa65.k mldsa65.l)
     (hP2 : ∀ v : Fin mldsa65.k → Rq,
       P.power2Round v = Vector.ofFn fun j => MLDSA.Concrete.power2RoundHigh (v j))

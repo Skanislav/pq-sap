@@ -300,8 +300,8 @@ proven `q`-fold offset-subtraction reduction), the ROM bad-query bound had no qu
 adversary, and the ML-DSA point-mass bound was unprovable for an opaque `Prims`. See
 `docs/construction-a-security.md` for the current statements and their hypotheses.
 
-**Current guard count (2026-10-29).** `Axioms.lean` freezes **154**
-`#guard_msgs … in #print axioms …` blocks (counted: 154 lines; the file's 155th
+**Current guard count (2026-12-03).** `Axioms.lean` freezes **189**
+`#guard_msgs … in #print axioms …` blocks (counted: 189 lines; the file's 190th
 `#guard_msgs` is the module-docstring mention). The counts in the dated updates above
 are the totals at that date; the file is the ground truth and `lake build` is the
 check that they all still pass.
