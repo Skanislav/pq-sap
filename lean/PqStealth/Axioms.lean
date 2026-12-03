@@ -679,3 +679,11 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.mlkem768AnoCcaAssumed_toGeneric' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.mlkem768AnoCcaAssumed_toGeneric
+
+/-! ## The CPA → CCA anonymity bridge (`KEMProfile`) -/
+
+/-- info: 'PqStealth.KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO
+
+/-- info: 'PqStealth.KEM.anonAdvantage_le_epsilonANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_le_epsilonANO

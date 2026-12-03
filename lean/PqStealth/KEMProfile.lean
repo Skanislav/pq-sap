@@ -130,12 +130,87 @@ auxiliary-data term, and the profile's stated anonymity.
 
 The `anonAdvantage` of a KEM is the *CPA* anonymity game (no decapsulation
 oracle). The profile's `epsilonANO` is the *CCA* bound. The bridge between them
-is `ANO_CCA_Advantage_le_of_spr_full` (a CCA adversary that does not query
-decapsulation is bounded by the CCA-game advantage, and a CPA adversary embeds
-into the CCA game by `toANO_CCA`); a consumer combining the two must supply
-that one lemma. We therefore state the replacement as an explicit hypothesis
-`hAnon` rather than silently identifying the two games — the same discipline
-`Scheme3` uses at `scheme3_unlinkAdvantage_le_of_anonAdvantage_le`. -/
+is proved in §"The CPA → CCA anonymity bridge" below
+(`anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`): the one-phase adversary embeds
+into the two-phase CCA game by `toANO_CCA`, which never queries the oracle, and
+the two games coincide exactly. So the capstone consumes `P.epsilonANO` with no
+extra hypothesis — the CCA notion's cost is already inside `epsilonANO`. -/
+
+/-! ## The CPA → CCA anonymity bridge
+
+The `ofKEMFull` decomposition names the **CPA** anonymity game `anonAdvantage`
+(no decapsulation oracle), while a `StealthProfile` carries the **CCA** bound
+`εANO`. Those are different games — a CCA adversary may query decapsulation —
+so the profile's field cannot be substituted for the capstone's slot without a
+bridge. This section proves it: the one-phase `UnlinkAdv` embeds into the
+two-phase CCA adversary by ignoring the oracle, and the two games then coincide
+exactly, so a CPA advantage is bounded by any CCA bound.
+
+The embedding is exactly `ANO_Adversary.toANO_CCA`, and the equality uses the
+phase-identity lemmas of `KEMAnonymity`: the pre-challenge phase is `pure`, and
+the post-challenge `simulateQ` collapses by `simulateQ_toANO_CCA`. Because the
+two games are *equal* rather than merely close, no cryptographic loss enters
+here — the cost of the CCA notion is already inside `εANO`'s value. -/
+
+section Bridge
+
+variable [DecidableEq C]
+
+/-- Embed a one-phase unlinkability adversary into the two-phase anonymity
+game. The pre-challenge phase publishes both keys unchanged (`State` carries
+them), and the post-challenge phase applies the adversary to the challenge
+ciphertext. No decapsulation query is ever issued. -/
+def unlinkToANO (adv : StealthScheme.UnlinkAdv PK C) : ANO_Adversary unifSpec PK C where
+  State := PK × PK
+  preChallenge pk0 pk1 := pure (pk0, pk1)
+  postChallenge st c := adv st.1 st.2 c
+
+set_option maxHeartbeats 1000000 in
+/-- **The bridge.** The CPA anonymity advantage of a one-phase adversary equals
+the ANO-CCA advantage of its oracle-ignoring embedding.
+
+The two games differ only in the phases the embedding makes inert: the
+pre-challenge phase is `pure`, the post-challenge `simulateQ` collapses by
+`simulateQ_toANO_CCA`, and the decapsulation oracle is never queried. So the
+equality is exact — this is a statement about which game the term denotes, not
+a reduction with a loss. -/
+theorem anonAdvantage_eq_anoCcaAdvantage_unlinkToANO
+    (kem : KEMScheme (OracleComp unifSpec) K PK SK C)
+    (adv : StealthScheme.UnlinkAdv PK C) :
+    anonAdvantage kem adv =
+      ANO_CCA_Advantage kem ProbCompRuntime.probComp
+        ((unlinkToANO adv).toANO_CCA (K := K)) := by
+  have hpre : ∀ (sk0 sk1 : SK) (pk0 pk1 : PK),
+      simulateQ (anoPreChallengeImpl kem sk0 sk1)
+        (simulateQ HasQuery.toQueryImpl (pure (pk0, pk1) : ProbComp (PK × PK)))
+        = (pure (pk0, pk1) : ProbComp (PK × PK)) :=
+    fun _ _ _ _ => simulateQ_toANO_CCA _ _
+  have hpost : ∀ (sk0 sk1 : SK) (pk0 pk1 : PK) (c : C),
+      simulateQ (anoPostChallengeImpl kem sk0 sk1 c)
+        (simulateQ HasQuery.toQueryImpl (adv pk0 pk1 c)) = adv pk0 pk1 c :=
+    fun _ _ _ _ _ => simulateQ_toANO_CCA _ _
+  have hgame : ANO_CCA_Game kem ProbCompRuntime.probComp
+      ((unlinkToANO adv).toANO_CCA (K := K)) = 𝒟[KEM.AnonExp kem adv] := by
+    rw [ANO_CCA_Game, ProbCompRuntime.probComp_evalDist]
+    simp only [unlinkToANO, ANO_Adversary.toANO_CCA, KEM.AnonExp, KEM.anonSetup,
+      KEM.anonBranch, hpre, hpost, pure_bind, bind_assoc]
+    rfl
+  unfold anonAdvantage ANO_CCA_Advantage
+  rw [hgame]
+  rfl
+
+/-- **A profile's ANO-CCA bound applies to the CPA anonymity term.** This is the
+consumer-facing form: given a profile, the anonymity slot of the `ofKEMFull`
+decomposition is bounded by the profile's own `εANO`, with no hand-written
+hypothesis at the call site. -/
+theorem anonAdvantage_le_epsilonANO [SampleableType K]
+    (P : StealthProfile K PK SK C)
+    (adv : StealthScheme.UnlinkAdv PK C) :
+    anonAdvantage P.kem adv ≤ P.epsilonANO := by
+  rw [anonAdvantage_eq_anoCcaAdvantage_unlinkToANO P.kem adv]
+  exact P.anoCca _
+
+end Bridge
 
 section Unlink
 
@@ -143,9 +218,10 @@ variable [DecidableEq C] [SampleableType K] {Aux : Type} [DecidableEq Aux]
 
 /-- **Profile-parametric stealth unlinkability.** For a stealth scheme built
 from a profile's KEM via `ofKEMFull`, the unlinkability advantage is at most the
-two shared-secret-hiding terms plus `auxKeyIndependence` plus the anonymity
-bound `epsilonANO` supplied by whoever connects the CPA game to the profile's
-CCA claim.
+two shared-secret-hiding terms plus `auxKeyIndependence` plus the profile's own
+`epsilonANO`. The last of these needs no hypothesis: `anonAdvantage_le_epsilonANO`
+derives it from the profile's `anoCca` field, so the CCA bound discharges the
+CPA slot in the decomposition.
 
 Every KEM-specific argument in this repository is an instance: `Aux` is the
 `(tag, address)` of the commitment profile, the `Tag × Addr` of Construction A,
@@ -154,13 +230,11 @@ Kyber, lattices, or the parameter set. -/
 theorem unlinkAdvantage_le_of_profile [DecidableEq K]
     (P : StealthProfile K PK SK C)
     (auxGen : K → PK → Aux)
-    (adv : StealthScheme.UnlinkAdv PK (C × Aux))
-    (epsilonANO : ℝ)
-    (hAnon : anonAdvantage P.kem (adv.cipherOf auxGen) ≤ epsilonANO) :
+    (adv : StealthScheme.UnlinkAdv PK (C × Aux)) :
     (StealthScheme.ofKEMFull P.kem auxGen).unlinkAdvantage adv ≤
       sharedSecretHiding P.kem auxGen adv true
       + auxKeyIndependence P.kem auxGen adv
-      + epsilonANO
+      + P.epsilonANO
       + sharedSecretHiding P.kem auxGen adv false := by
   calc (StealthScheme.ofKEMFull P.kem auxGen).unlinkAdvantage adv
       ≤ sharedSecretHiding P.kem auxGen adv true
@@ -170,9 +244,10 @@ theorem unlinkAdvantage_le_of_profile [DecidableEq K]
         unlinkAdvantage_ofKEMFull_le P.kem auxGen adv
     _ ≤ sharedSecretHiding P.kem auxGen adv true
           + auxKeyIndependence P.kem auxGen adv
-          + epsilonANO
+          + P.epsilonANO
           + sharedSecretHiding P.kem auxGen adv false := by
         gcongr
+        exact anonAdvantage_le_epsilonANO P _
 
 /-- **Detection completeness is KEM-agnostic.** Any KEM of a profile that is
 perfectly correct yields detection completeness of the full announcement

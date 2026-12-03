@@ -57,9 +57,13 @@ bounds.
 A consumer that needs stealth unlinkability now states
 
 ```
-(P : StealthProfile K PK SK C) (auxGen) (adv) (hAnon : anonAdvantage P.kem … ≤ P.εANO)
+(P : StealthProfile K PK SK C) (auxGen) (adv)
   : (ofKEMFull P.kem auxGen).unlinkAdvantage adv ≤ sshP true + auxKeyIndep + P.εANO + sshP false
 ```
+
+No anonymity hypothesis appears at the call site: the `εANO` slot is filled by
+`KEM.anonAdvantage_le_epsilonANO`, which derives it from the profile's own
+`anoCca` field.
 
 and never mentions ML-KEM, Kyber, lattices, or a parameter set. Supplying
 `P` for a new KEM is `StealthProfile.ofAssumed` applied to that KEM's two
@@ -84,10 +88,18 @@ stay KEM-specific and stay where they were. A FrodoKEM or NewHope instantiation
 would bring its own IND-CCA and ANO-CCA analyses; this layer is what they plug
 into.
 
-One honest caveat, unchanged by this refactor: `unlinkAdvantage_le_of_profile`
-takes the anonymity bridge `hAnon : anonAdvantage P.kem … ≤ εANO` as an explicit
-hypothesis, because `anonAdvantage` is the *CPA* game while `εANO` is the *CCA*
-bound. The bridge is `ANO_CCA_Advantage_le_of_spr_full` composed with the
-CPA-into-CCA embedding; a consumer supplies it rather than the library silently
-identifying two different games. This is the same discipline
-`Scheme3.scheme3_unlinkAdvantage_le_of_anonAdvantage_le` already follows.
+## The CPA → CCA anonymity bridge
+
+`unlinkAdvantage_ofKEMFull_le` names the **CPA** anonymity game
+(`anonAdvantage`: no decapsulation oracle), while a `StealthProfile` carries the
+**CCA** bound. Those are different games, so the CCA field cannot be dropped
+into the CPA slot without justification. `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`
+supplies it: the one-phase `UnlinkAdv` embeds into the two-phase CCA adversary
+via `ANO_Adversary.toANO_CCA` (which never queries the oracle), the
+pre-challenge phase is `pure`, and the post-challenge `simulateQ` collapses by
+`simulateQ_toANO_CCA`. The two games are then **equal**, not merely close, so
+no cryptographic loss enters the bridge — the cost of the CCA notion is already
+inside `εANO`'s value.
+
+That equality is what lets `unlinkAdvantage_le_of_profile` discharge its
+anonymity slot with `P.epsilonANO` and no extra hypothesis.
