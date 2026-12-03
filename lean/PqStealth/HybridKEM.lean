@@ -178,6 +178,64 @@ theorem parallel_perfectlyCorrect [DecidableEq K₁] [DecidableEq K₂] [Decidab
       (correctOnSupport_of_perfectlyCorrect kem₁ hcorrect₁)
       (correctOnSupport_of_perfectlyCorrect kem₂ hcorrect₂)
 
+/-! ## Marginalizing a parallel hybrid onto one leg
+
+The anonymity of `KEM.parallel` is an **AND** of its legs': both ciphertexts are
+published, so a distinguisher against either leg lifts to the hybrid by ignoring
+the other. These lemmas are the measure-level machinery that direction needs —
+the hybrid's marginal measure on one leg is exactly that leg's own.
+
+The three `discard_*` kernels are generic: a draw whose value the continuation
+ignores contributes nothing to the output measure. `evalDist_bind_const` proves
+each, but only after the dead draw has been made syntactically independent of
+the live state, which is what these wrappers arrange.
+-/
+
+/-- A draw sitting between a live prefix and a suffix that ignores it vanishes. -/
+theorem discard_after {α γ β : Type} [MeasurableSpace β]
+    (k₁ : ProbComp α) (k₂ : ProbComp γ) (f : α → ProbComp β) :
+    𝒟[do let a ← k₁; let _ ← k₂; f a] = 𝒟[do let a ← k₁; f a] := by
+  refine evalDist_bind_congr' k₁ ?_
+  intro a
+  exact OracleComp.evalDist_bind_const k₂ (f a)
+
+/-- Two consecutive dead draws after a live prefix vanish together. -/
+theorem discard_after₂ {α γ δ β : Type} [MeasurableSpace β]
+    (k₁ : ProbComp α) (k₂ : ProbComp γ) (k₃ : ProbComp δ) (f : α → ProbComp β) :
+    𝒟[do let a ← k₁; let _ ← k₂; let _ ← k₃; f a] = 𝒟[do let a ← k₁; f a] := by
+  have h₁ := discard_after k₁ k₂ (fun a => do let _ ← k₃; f a)
+  have h₂ := discard_after k₁ k₃ f
+  exact h₁.trans h₂
+
+/-- A dead draw *depending on* the prefix vanishes entirely: the result is the
+suffix's own measure, with no trace of the prefix. -/
+theorem discard_dependent {α γ β : Type} [MeasurableSpace β]
+    (k₁ : ProbComp α) (k₂ : α → ProbComp γ) (f : ProbComp β) :
+    𝒟[do let a ← k₁; let _ ← k₂ a; f] = 𝒟[f] := by
+  have h : 𝒟[do let a ← k₁; let _ ← k₂ a; f] = 𝒟[do let a ← k₁; f] := by
+    refine evalDist_bind_congr' k₁ ?_
+    intro a
+    exact OracleComp.evalDist_bind_const (k₂ a) f
+  rw [h, OracleComp.evalDist_bind_const]
+
+/-- **The hybrid's keygen marginalizes onto leg 2.** Leg 1's key generation is an
+independent draw the continuation never reads, so the output measure is exactly
+`kem₂`'s keygen followed by the continuation.
+
+This is the first layer of the AND argument: it is what makes an adversary that
+ignores leg-1's ciphertext reduce to one attacking `kem₂` alone. -/
+theorem parallel_keygen_snd
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    {β : Type} [MeasurableSpace β]
+    (g : PK₂ → SK₂ → ProbComp β) :
+    𝒟[(parallel kem₁ kem₂ pub₁ pub₂ combine).keygen >>= fun p => g p.1.2 p.2.2]
+      = 𝒟[kem₂.keygen >>= fun q => g q.1 q.2] := by
+  simp only [parallel, bind_assoc, pure_bind]
+  rw [evalDist_bind_bind_swap kem₁.keygen kem₂.keygen]
+  exact discard_after kem₂.keygen kem₁.keygen (fun q => g q.1 q.2)
+
 end KEM
 
 end PqStealth
