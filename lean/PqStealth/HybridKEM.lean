@@ -263,6 +263,57 @@ theorem parallel_encaps_snd
   exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
     (kem₂.encaps q.1 >>= fun ck => g q.1 q.2 ck.1)
 
+/-- **The two-keygen marginal: the AND direction's core step.**
+
+`anonSetup` draws a keypair for each of the two recipients, so a branch of the
+anonymity game carries *two* hybrid keygens. Both leg-2 halves are live (the
+adversary sees both public keys); both leg-1 halves, and leg 1's encapsulation,
+are dead.
+
+This says the whole thing marginalizes onto leg 2: two `kem₂` keygens, the
+encapsulation, and the continuation. `sel` is the leg-2 public key the branch
+encapsulates to (`if b then pk₁ else pk₀`, already projected).
+
+The proof peels the two live leg-2 keygens with `evalDist_bind_congr'` (this is
+where explicit `f`/`g` arguments are needed — a bare `?_` leaves the branch
+type a metavariable), swaps leg 1's keygen past the second leg-2 keygen with
+`evalDist_bind_bind_swap`, and kills the coupled `keygen₁`-`encaps₁` pair with
+`discard_dependent`. -/
+theorem parallel_twoKeygen_snd
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    {β : Type} [MeasurableSpace β]
+    (sel : PK₂ → PK₂ → PK₂)
+    (g : PK₂ → PK₂ → C₂ → ProbComp β) :
+    𝒟[kem₂.keygen >>= fun q₀ =>
+        kem₁.keygen >>= fun x =>
+        kem₂.keygen >>= fun q =>
+        kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel q₀.1 q.1) >>= fun ck =>
+        g q₀.1 q.1 ck.1]
+      = 𝒟[kem₂.keygen >>= fun q₀ =>
+          kem₂.keygen >>= fun q =>
+          kem₂.encaps (sel q₀.1 q.1) >>= fun ck =>
+          g q₀.1 q.1 ck.1] := by
+  refine evalDist_bind_congr'
+    (f := fun q₀ => kem₁.keygen >>= fun x => kem₂.keygen >>= fun q =>
+        kem₁.encaps x.1 >>= fun _ => kem₂.encaps (sel q₀.1 q.1) >>= fun ck =>
+        g q₀.1 q.1 ck.1)
+    (g := fun q₀ => kem₂.keygen >>= fun q =>
+        kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)
+    kem₂.keygen ?_
+  intro q₀
+  rw [evalDist_bind_bind_swap kem₁.keygen kem₂.keygen
+    (fun x q => kem₁.encaps x.1 >>= fun _ =>
+      kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)]
+  refine evalDist_bind_congr'
+    (f := fun q => kem₁.keygen >>= fun x => kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)
+    (g := fun q => kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)
+    kem₂.keygen ?_
+  intro q
+  exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
+    (kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)
+
 end KEM
 
 end PqStealth
