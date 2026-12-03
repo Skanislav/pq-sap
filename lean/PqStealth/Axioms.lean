@@ -27,6 +27,8 @@ import PqStealth.WidenedSigning
 import PqStealth.BlindingEntropy
 import PqStealth.SpendSecurity
 import PqStealth.ConstructionASecurity
+import PqStealth.KEMProfile
+import PqStealth.MLKEMProfile
 
 /-!
 # Build-checked axiom audit
@@ -657,3 +659,23 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.ConstructionA.relatedSpendAdvantage_le_mul_capstone' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.ConstructionA.relatedSpendAdvantage_le_mul_capstone
 
+
+/-! ## KEM-generic security profiles (`KEMProfile`, `MLKEMProfile`) -/
+
+/-- info: 'PqStealth.KEM.unlinkAdvantage_le_of_profile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.unlinkAdvantage_le_of_profile
+
+/-- info: 'PqStealth.KEM.perfectlyComplete_of_profile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.perfectlyComplete_of_profile
+
+/-- info: 'PqStealth.KEM.StealthProfile.ofAssumed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.StealthProfile.ofAssumed
+
+/-- info: 'PqStealth.KEM.StealthProfile.epsilonANO_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.StealthProfile.epsilonANO_nonneg
+
+/-- info: 'PqStealth.KEM.mlkem768AnoCcaAssumed_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.mlkem768AnoCcaAssumed_eq
+
+/-- info: 'PqStealth.KEM.mlkem768AnoCcaAssumed_toGeneric' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.mlkem768AnoCcaAssumed_toGeneric

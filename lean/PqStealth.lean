@@ -28,6 +28,8 @@ import PqStealth.Soundness
 import PqStealth.Demo
 import PqStealth.Controls
 import PqStealth.Erc8441Concrete
+import PqStealth.KEMProfile
+import PqStealth.MLKEMProfile
 import PqStealth.Crypto.KAT
 import PqStealth.Axioms
 
@@ -42,8 +44,15 @@ content modules in three layers: the algebraic core (`Blinding`, `Invariants`,
 `BlindingEntropy`, `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`,
 `ANOAssumption`, `SPRTwoHop`, `ClosedUnlinkability`, `Ownership`,
 `SpendSecurity`, `ConstructionASecurity`, `Soundness`, `Erc8441Concrete`,
-`Crypto.KAT`); the classical comparison and controls (`DKSAP`, `DKSAPOracle`,
-`Controls`, `Demo`).
+`KEMProfile`, `MLKEMProfile`, `Crypto.KAT`); the classical comparison and
+controls (`DKSAP`, `DKSAPOracle`, `Controls`, `Demo`).
+
+`KEMProfile` is the KEM-generic security layer: `indCcaAssumed`,
+`anoCcaAssumed`, the `StealthProfile` bundle, and the profile-parametric
+unlinkability and completeness theorems. `MLKEMProfile` is its only
+KEM-specific consumer, proving ML-KEM-768's ERC-8441 ANO-CCA assumption is
+*definitionally* the generic one. A new KEM (Frodo/LWE, NewHope/RLWE, a hybrid)
+is instantiated by supplying the two bounds, not by re-proving the chain.
 
 Two modules are reachable but not imported directly: `Advantage` (via `Games`
 and `ROMUpToBad`) and the leaves `Crypto.Keccak` / `Crypto.Sha256` (via
