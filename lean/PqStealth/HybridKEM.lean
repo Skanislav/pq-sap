@@ -462,6 +462,26 @@ theorem anonAdvantage_parallel_ge₂
   rw [branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ true,
       branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ false]
 
+set_option maxHeartbeats 2400000 in
+/-- **The AND direction is an EQUALITY, not just a bound.** A hybrid adversary
+that ignores leg 1's ciphertext has exactly the advantage of the corresponding
+leg-2 adversary — the two branches of each game are the same distribution.
+
+This is the sharper form of `anonAdvantage_parallel_ge₂`: any break of leg-2
+ciphertext anonymity *is* a hybrid break with the same advantage, so a parallel
+hybrid can never buy anonymity above its weakest leg at the ciphertext level. -/
+theorem anonAdvantage_parallel_eq₂
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv₂ : StealthScheme.UnlinkAdv PK₂ C₂) :
+    anonAdvantage (parallel kem₁ kem₂ pub₁ pub₂ combine) (projAdv₂ adv₂)
+      = anonAdvantage kem₂ adv₂ := by
+  rw [anonAdvantage_eq_branchDistAdvantage, anonAdvantage_eq_branchDistAdvantage]
+  simp only [PFunctor.FreeM.boolDistAdvantage]
+  rw [branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ true,
+      branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ false]
+
 end KEM
 
 end PqStealth

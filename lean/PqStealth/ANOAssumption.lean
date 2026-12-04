@@ -12,16 +12,18 @@ ERC-8441's Security Considerations stake scheme 3's announcement privacy on a
 > anonymity.
 
 This module makes that assumption a first-class, *named* Lean term rather than
-an invisible hypothesis, and exposes the three side conditions the cited
-CRYPTREC evaluation (PQShield, CRYPTREC-EX-3502-2025 §4) requires so the
-assumption is checkable, not a bare oracle. Nothing here *proves* ANO-CCA:
+an invisible hypothesis, and names the three side conditions the cited CRYPTREC
+evaluation (PQShield, CRYPTREC-EX-3502-2025 §4) requires. **Those three are
+currently all `True`** — naming them records *which* conditions a future
+discharge must establish, but as written the bundle is a bare oracle, not a
+checkable one. Do not read `CRYPTREC_ANOCCA_Bundle` as evidence of anything. Nothing here *proves* ANO-CCA:
 that is the open FO/ROM lift of `docs/fo-anonymity-lift.md` (Maram–Xagawa
 shape). The assumption is an honest named arrow — it composes with the proved
 chain upstream and matches the ERC's words exactly. **No `sorry` is introduced;
 the assumption travels as a hypothesis.** Note what that buys and what it does
 not: a `Prop` taken as a hypothesis is *invisible* to `#print axioms`, which
 lists only the axioms the proof term itself depends on. The repo's frozen guard
-at `Axioms.lean:157` demonstrates this — `CRYPTREC_ANOCCA_Bundle.toAssumed`
+at `Axioms.lean:159` demonstrates this — `CRYPTREC_ANOCCA_Bundle.toAssumed`
 reports exactly `[propext, Classical.choice, Quot.sound]`. So the audit proves
 no `sorryAx` was smuggled in; it does **not** discharge the assumption, which
 remains a hypothesis the consumer must supply.
@@ -54,9 +56,15 @@ What is proved vs assumed vs open:
   The Lemma-4 recipient-independence is no longer implicit prose: it is the
   named `CiphertextFreeRider` predicate, and the assumed implication takes it
   as an explicit premise. Without it the arrow is false for legs whose
-  `encaps pk` embeds `pk` in the ciphertext. The AND direction itself is
-  proved in `HybridKEM` (`anonAdvantage_parallel_ge₂`), which is what makes the
-  requirement sharp rather than cosmetic.
+  `encaps pk` embeds `pk` in the ciphertext.
+
+  What is proved and what is not, in this bullet: the **AND direction** is a
+  theorem — `HybridKEM.anonAdvantage_parallel_ge₂` shows a parallel hybrid's
+  anonymity is at least that of its *second* leg, by the projection adversary
+  (the result is stated for leg 2 only; the leg-1 analogue is not written
+  down). What remains assumed is the **collapse** to ML-KEM's own bound (the
+  `≤ εANO + εBad` arrow) and the CCA-level FO/ROM lift; neither is proved
+  here.
 -/
 
 open OracleComp OracleSpec
@@ -98,9 +106,12 @@ ML-KEM by the compressed-uniform simulator
 (`mlkem768CompressedUniformCiphertext`, `SPRTwoHop`); carried abstractly. -/
 abbrev StrongDisjointSimulatable := True
 
-/-- K-PKE correctness: honest decapsulation recovers the encapsulated secret —
-already `PerfectlyCorrect` for the concrete scheme in VCVio; named to complete
-the CRYPTREC condition set. -/
+/-- K-PKE correctness: honest decapsulation recovers the encapsulated secret.
+**Not** `PerfectlyCorrect` at the concrete instance: ML-KEM is only δ-correct,
+since `decapsInternal` re-encrypts the recovered message and Kyber's compression
+is lossy. VCVio's own `LatticeCrypto/MLKEM/Security.lean` notes that a full
+theorem additionally requires a concrete K-PKE correctness bound. Named here to
+complete the CRYPTREC set, not to claim the property. -/
 abbrev KEMCorrect := True
 
 /-- The CRYPTREC assumption bundle: the three side conditions plus the ANO-CCA
@@ -154,15 +165,29 @@ noncomputable def hybrid768AnonAdvantage
     combine).anonAdvantage adv
 
 /-- **The free-rider property of the classical leg (Bao–Pan Lemma 4), as a
-named hypothesis.** The leg's ciphertext marginal must not depend on the
-recipient's public key. Without it the anonymity bound below is false for
-legs whose `encaps pk` embeds `pk` in the ciphertext; with it, the leg is an
-anonymity free-rider and contributes nothing to the hybrid's linkability. -/
+named hypothesis.** The leg's *ciphertext* marginal must not depend on the
+recipient's public key; the shared secret may (and must) depend on it.
+
+Two formulation traps this avoids:
+
+* Comparing the whole `(C, K)` pair would be **far too strong**: for an ECDH
+  leg, `encaps (gˣ)` emits `(gʳ, gˣʳ)`, which lies on the line `{(h, hˣ)}` — a
+  different key gives a different line, so joint equality fails for every real
+  DH leg. Worse, a correct KEM (*some* decapsulation returns the encapsulated
+  key) with key-independent pairs would let any honestly generated secret key
+  open every ciphertext, which is trivially insecure.
+* Requiring `[MeasurableSpace EphemeralPub]` as a *parameter* makes the
+  predicate trivially true: under the bottom σ-algebra all probability measures
+  coincide, so a caller could discharge it for free.
+
+So the instance is quantified **inside** (`∀ [MeasurableSpace _]`), which is
+also the shape `OracleComp.evalDist_bind_congr_left_of_forall` consumes, so the
+hypothesis is directly usable under a bind. -/
 def CiphertextFreeRider
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
-    [MeasurableSpace EphemeralPub] [MeasurableSpace EcdhSecret]
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret) : Prop :=
-  ∀ pk pk' : ViewingPub, 𝒟[ecdhKem.encaps pk] = 𝒟[ecdhKem.encaps pk']
+  ∀ [MeasurableSpace EphemeralPub] (pk pk' : ViewingPub),
+    𝒟[Prod.fst <$> ecdhKem.encaps pk] = 𝒟[Prod.fst <$> ecdhKem.encaps pk']
 
 /-- **The hybrid-anonymity reduction, as an explicitly assumed implication.**
 
@@ -191,7 +216,6 @@ def hybrid768_anonAdvantage_le_assumed
       DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
     (combine : ViewingPub → EncapsulationKey mlkem768 mlkem768Encoding → EphemeralPub →
       Ciphertext mlkem768 mlkem768Encoding → EcdhSecret → SharedSecret → SharedSecret)
-    [MeasurableSpace EphemeralPub] [MeasurableSpace EcdhSecret]
     (epsilonANO epsilonBad : ℝ) : Prop :=
   CiphertextFreeRider ecdhKem →
   ∀ (adv : StealthScheme.UnlinkAdv (ViewingPub × EncapsulationKey mlkem768 mlkem768Encoding)
