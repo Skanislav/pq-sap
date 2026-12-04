@@ -312,6 +312,156 @@ theorem parallel_twoKeygen_snd'
   exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
     (kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)
 
+set_option maxHeartbeats 2400000 in
+/-- **The branch measure equality: the AND direction's last ingredient.**
+
+A branch of the anonymity game carries the two recipient keypairs from
+`anonSetup`, so its shape has an outer leg-1 keygen whose encapsulation is
+discarded, a mid-chain leg-1 keygen+ditto, and the live leg-2 chain. All the
+leg-1 material is dead; the leg-2 chain survives alone.
+
+`sel` is the leg-2 public key the branch encapsulates to, and `g` the
+continuation (which receives the ciphertext).
+
+Proof: the per-`x` tail (`htail`) is closed by two `evalDist_bind_congr'` peels
+plus `evalDist_bind_const` on the discarded encapsulation; the outer keygen then
+drops by `evalDist_bind_const` since `htail` makes its value irrelevant. -/
+theorem branch_shape
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    {β : Type} [MeasurableSpace β]
+    (sel : PK₂ → PK₂ → PK₂)
+    (g : PK₂ → PK₂ → C₂ → ProbComp β) :
+    𝒟[kem₁.keygen >>= fun x =>
+        kem₂.keygen >>= fun x_1 =>
+        kem₁.keygen >>= fun _ =>
+        kem₂.keygen >>= fun x_3 =>
+        kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck =>
+        g x_1.1 x_3.1 ck.1]
+      = 𝒟[kem₂.keygen >>= fun x_1 =>
+          kem₂.keygen >>= fun x_3 =>
+          kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck =>
+          g x_1.1 x_3.1 ck.1] := by
+  have htail : ∀ (x : PK₁ × SK₁),
+      𝒟[(kem₂.keygen >>= fun x_1 => kem₁.keygen >>= fun _ =>
+            kem₂.keygen >>= fun x_3 => kem₁.encaps x.1 >>= fun _ =>
+            kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)]
+        = 𝒟[(kem₂.keygen >>= fun x_1 => kem₂.keygen >>= fun x_3 =>
+            kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)] := by
+    intro x
+    refine evalDist_bind_congr' (mx := kem₂.keygen)
+      (f := fun (x_1 : PK₂ × SK₂) => kem₁.keygen >>= fun _ =>
+        kem₂.keygen >>= fun x_3 => kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)
+      (g := fun (x_1 : PK₂ × SK₂) => kem₂.keygen >>= fun x_3 =>
+        kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1) ?_
+    intro x_1
+    rw [OracleComp.evalDist_bind_const]
+    refine evalDist_bind_congr' (mx := kem₂.keygen)
+      (f := fun (x_3 : PK₂ × SK₂) => kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)
+      (g := fun (x_3 : PK₂ × SK₂) =>
+        kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1) ?_
+    intro x_3
+    exact OracleComp.evalDist_bind_const (kem₁.encaps x.1)
+      (kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)
+  exact (evalDist_bind_congr' (mx := kem₁.keygen)
+    (f := fun (x : PK₁ × SK₁) => kem₂.keygen >>= fun x_1 =>
+      kem₁.keygen >>= fun _ => kem₂.keygen >>= fun x_3 =>
+      kem₁.encaps x.1 >>= fun _ => kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck =>
+      g x_1.1 x_3.1 ck.1)
+    (g := fun (_ : PK₁ × SK₁) => kem₂.keygen >>= fun x_1 =>
+      kem₂.keygen >>= fun x_3 =>
+      kem₂.encaps (sel x_1.1 x_3.1) >>= fun ck => g x_1.1 x_3.1 ck.1)
+    htail).trans (OracleComp.evalDist_bind_const kem₁.keygen _)
+
+set_option maxHeartbeats 2400000 in
+theorem branch_true_inner
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv₂ : StealthScheme.UnlinkAdv PK₂ C₂) :
+    𝒟[(parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>=
+        (parallel kem₁ kem₂ pub₁ pub₂ combine).anonBranch
+          (fun pk0 pk1 c => adv₂ pk0.2 pk1.2 c.2) true]
+      = 𝒟[kem₂.anonSetup >>= kem₂.anonBranch adv₂ true] := by
+  simp only [ite_true, KEM.anonSetup, KEM.anonBranch, parallel,
+    bind_assoc, pure_bind]
+  -- goal: kg₁; kg₂; kg₁'; kg₂'; enc₁'; enc₂; adv₂  =  kg₂; kg₂; enc₂; adv₂
+  -- (drops are: kg₁ and kg₁' and enc₁')
+  refine (evalDist_bind_congr'
+    (f := fun (_ : PK₁ × SK₁) => kem₂.keygen >>= fun x =>
+      kem₁.keygen >>= fun x_1 => kem₂.keygen >>= fun x_2 =>
+      kem₁.encaps x_1.1 >>= fun _ => kem₂.encaps x_2.1 >>= fun ck =>
+      adv₂ x.1 x_2.1 ck.1)
+    (g := fun (_ : PK₁ × SK₁) => kem₂.keygen >>= fun x =>
+      kem₂.keygen >>= fun x_2 =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1)
+    (mx := kem₁.keygen) ?_).trans (OracleComp.evalDist_bind_const kem₁.keygen _)
+  intro _
+  -- kg₂(x); kg₁'(dead); kg₂(x_2); enc₁'(x_1); enc₂(x_2); adv₂
+  --          =   kg₂(x); kg₂(x_2); enc₂(x_2); adv₂
+  refine evalDist_bind_congr' (mx := kem₂.keygen)
+    (f := fun (x : PK₂ × SK₂) => kem₁.keygen >>= fun x_1 =>
+      kem₂.keygen >>= fun x_2 => kem₁.encaps x_1.1 >>= fun _ =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1)
+    (g := fun (x : PK₂ × SK₂) => kem₂.keygen >>= fun x_2 =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1) ?_
+  intro x
+  -- goal LHS after intro: kg₁'(x_1); kg₂(x_2); enc₁'(x_1); enc₂(x_2); adv₂
+  refine (evalDist_bind_congr' (mx := kem₁.keygen)
+    (f := fun (x_1 : PK₁ × SK₁) => kem₂.keygen >>= fun x_2 =>
+      kem₁.encaps x_1.1 >>= fun _ => kem₂.encaps x_2.1 >>= fun ck =>
+      adv₂ x.1 x_2.1 ck.1)
+    (g := fun (_ : PK₁ × SK₁) => kem₂.keygen >>= fun x_2 =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1) ?_).trans
+    (OracleComp.evalDist_bind_const kem₁.keygen _)
+  intro x_1
+  refine evalDist_bind_congr' (mx := kem₂.keygen)
+    (f := fun (x_2 : PK₂ × SK₂) => kem₁.encaps x_1.1 >>= fun _ =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1)
+    (g := fun (x_2 : PK₂ × SK₂) =>
+      kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1) ?_
+  intro x_2
+  exact OracleComp.evalDist_bind_const (kem₁.encaps x_1.1)
+    (kem₂.encaps x_2.1 >>= fun ck => adv₂ x.1 x_2.1 ck.1)
+
+/-- Project a hybrid unlinkability adversary onto leg 2: ignore the first
+ciphertext and read only the second component of each item. -/
+def projAdv₂ (adv₂ : StealthScheme.UnlinkAdv PK₂ C₂) :
+    StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂) :=
+  fun pk0 pk1 c => adv₂ pk0.2 pk1.2 c.2
+
+set_option maxHeartbeats 2400000 in
+theorem branch₂_marginal
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv₂ : StealthScheme.UnlinkAdv PK₂ C₂) (b : Bool) :
+    𝒟[(parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>=
+        (parallel kem₁ kem₂ pub₁ pub₂ combine).anonBranch (projAdv₂ adv₂) b]
+      = 𝒟[kem₂.anonSetup >>= kem₂.anonBranch adv₂ b] := by
+  cases b
+  · simp only [Bool.false_eq_true, ite_false, KEM.anonSetup, KEM.anonBranch,
+      parallel, projAdv₂, bind_assoc, pure_bind]
+    exact branch_shape kem₁ kem₂ (fun q₀ _ => q₀) (fun q₀ q ck => adv₂ q₀ q ck)
+  · exact branch_true_inner kem₁ kem₂ pub₁ pub₂ combine adv₂
+
+set_option maxHeartbeats 2400000 in
+/-- **The AND lower bound.** Leg 2's anonymity is at most the hybrid's:
+ignoring the first ciphertext is a legal strategy. -/
+theorem anonAdvantage_parallel_ge₂
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv₂ : StealthScheme.UnlinkAdv PK₂ C₂) :
+    anonAdvantage kem₂ adv₂ ≤
+      anonAdvantage (parallel kem₁ kem₂ pub₁ pub₂ combine) (projAdv₂ adv₂) := by
+  rw [anonAdvantage_eq_branchDistAdvantage, anonAdvantage_eq_branchDistAdvantage]
+  simp only [PFunctor.FreeM.boolDistAdvantage]
+  rw [branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ true,
+      branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ false]
+
 end KEM
 
 end PqStealth
