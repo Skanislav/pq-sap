@@ -469,6 +469,51 @@ theorem anonAdvantage_parallel_eq₂
   rw [branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ true,
       branch₂_marginal kem₁ kem₂ pub₁ pub₂ combine adv₂ false]
 
+/-! ## Reduction adversaries for the parallel-hybrid sum bound
+
+The upper bound `anon(par) ≤ anon(leg₁) + anon(leg₂)` is a three-hybrid argument
+over H₀ = (enc₁ pk¹₀, enc₂ pk²₀), H₁ = (enc₁ pk¹¹, enc₂ pk²⁰) and
+H₂ = (enc₁ pk¹¹, enc₂ pk²¹). `redAdv₁`'s two branches are H₀ and H₁;
+`redAdv₂`'s are H₁ and H₂.
+
+Both reductions must generate the *other* leg's **two** keypairs: the hybrid's
+`unlinkSetup` draws one keypair per recipient per leg, so a reduction drawing a
+single key for the other leg would not be a legal hybrid adversary. (An earlier
+draft did exactly that and was wrong.)
+
+What remains: the two branch relations
+`𝒟[redAdvᵢ branch b] = 𝒟[hybrid Hᵢ measure]`. Both sides are the same multiset
+of independent draws in a different order, so the gap is commutation, not new
+mathematics. -/
+
+/-- **Reduction B₁** for the sum bound: leg-1 unlinkability adversary built from a
+hybrid one. Leg 2 is held fixed at recipient 0, so its two keypairs are sampled
+here; the received leg-1 ciphertext varies between branches H₀ and H₁. -/
+def redAdv₁
+    {PK₁ C₁ PK₂ SK₂ C₂ K₂ : Type}
+    (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    StealthScheme.UnlinkAdv PK₁ C₁ :=
+  fun pk1₀ pk1₁ c₁ => do
+    let a ← kem₂.keygen
+    let b ← kem₂.keygen
+    let ck ← kem₂.encaps a.1
+    adv (pk1₀, a.1) (pk1₁, b.1) (c₁, ck.1)
+
+/-- **Reduction B₂** for the sum bound: symmetric, with leg 1 held fixed at
+recipient 1 (its two keypairs sampled here) and the leg-2 ciphertext varying
+between branches H₁ and H₂. -/
+def redAdv₂
+    {PK₁ SK₁ C₁ K₁ PK₂ C₂ : Type}
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    StealthScheme.UnlinkAdv PK₂ C₂ :=
+  fun pk2₀ pk2₁ c₂ => do
+    let a ← kem₁.keygen
+    let b ← kem₁.keygen
+    let ck ← kem₁.encaps b.1
+    adv (a.1, pk2₀) (b.1, pk2₁) (ck.1, c₂)
+
 end KEM
 
 end PqStealth
