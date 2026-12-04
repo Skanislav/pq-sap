@@ -50,6 +50,13 @@ What is proved vs assumed vs open:
   (`hybrid768_anonAdvantage_le_assumed`), which the capstone may consume by
   taking it as a further hypothesis, and which a later milestone replaces with
   a proof.
+
+  The Lemma-4 recipient-independence is no longer implicit prose: it is the
+  named `CiphertextFreeRider` predicate, and the assumed implication takes it
+  as an explicit premise. Without it the arrow is false for legs whose
+  `encaps pk` embeds `pk` in the ciphertext. The AND direction itself is
+  proved in `HybridKEM` (`anonAdvantage_parallel_ge₂`), which is what makes the
+  requirement sharp rather than cosmetic.
 -/
 
 open OracleComp OracleSpec

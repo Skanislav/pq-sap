@@ -295,7 +295,9 @@ Same four-term decomposition as `scheme3_unlinkAdvantage_le`, but the hybrid
 anonymity term is replaced by `epsilonAnon` whenever the hybrid KEM's anonymity
 is bounded. `hybridKem_anonBounded` is the abstract slot the concrete
 ERC-8441 assumption (`ANOAssumption.hybrid768_anonAdvantage_le_assumed`) plugs
-into; keeping it abstract here lets the capstone stay combiner-agnostic. -/
+into; that assumption carries a `CiphertextFreeRider` premise for the classical
+leg, so whoever fills this slot must discharge it. Keeping the slot abstract
+here lets the capstone stay combiner-agnostic. -/
 theorem scheme3_unlinkAdvantage_le_of_anonAdvantage_le
     {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
       HybridSecret ViewTag Address : Type}
