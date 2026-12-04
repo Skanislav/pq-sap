@@ -59,10 +59,10 @@ What is proved vs assumed vs open:
   `encaps pk` embeds `pk` in the ciphertext.
 
   What is proved and what is not, in this bullet: the **AND direction** is a
-  theorem — `HybridKEM.anonAdvantage_parallel_ge₂` shows a parallel hybrid's
-  anonymity is at least that of its *second* leg, by the projection adversary
-  (the result is stated for leg 2 only; the leg-1 analogue is not written
-  down). What remains assumed is the **collapse** to ML-KEM's own bound (the
+  theorem — `HybridKEM.anonAdvantage_parallel_eq₂` shows a parallel hybrid's
+  anonymity is *exactly* that of its second leg under the projection adversary,
+  by the projection adversary (the result is stated for leg 2 only; the leg-1
+  analogue is not written down). What remains assumed is the **collapse** to ML-KEM's own bound (the
   `≤ εANO + εBad` arrow) and the CCA-level FO/ROM lift; neither is proved
   here.
 -/
@@ -206,8 +206,10 @@ wrong:
   which is the Bao–Pan Lemma 4 condition.
 
 Stated as a hypothesis (not proved) so the scheme-3 capstone's dependency is
-visible. The AND lower bound in `HybridKEM` (`anonAdvantage_parallel_ge₂`)
-is what makes the `hfree` requirement sharp rather than cosmetic. -/
+visible. The AND *equality* in `HybridKEM` (`anonAdvantage_parallel_eq₂`) is
+what makes the `hfree` requirement sharp rather than cosmetic: the classical
+leg contributes exactly nothing, so it must at minimum not contribute
+*negatively*. -/
 def hybrid768_anonAdvantage_le_assumed
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)

@@ -724,9 +724,6 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.branch₂_marginal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.branch₂_marginal
 
-/-- info: 'PqStealth.KEM.anonAdvantage_parallel_ge₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_ge₂
-
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_eq₂' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_eq₂
 
