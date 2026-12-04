@@ -314,6 +314,47 @@ theorem parallel_twoKeygen_snd
   exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
     (kem₂.encaps (sel q₀.1 q.1) >>= fun ck => g q₀.1 q.1 ck.1)
 
+/-- **The keypair-indexed two-keygen marginal.** Same shape as
+`parallel_twoKeygen_snd`, but the continuation receives each leg-2 keypair whole
+rather than only its public half. This is the form a branch of the anonymity
+game has: `anonBranch` passes the adversary both meta-addresses as pairs.
+
+The proof is identical; only the argument plumbing differs. -/
+theorem parallel_twoKeygen_snd'
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    {β : Type} [MeasurableSpace β]
+    (sel : (PK₂ × SK₂) → (PK₂ × SK₂) → PK₂)
+    (g : (PK₂ × SK₂) → (PK₂ × SK₂) → C₂ → ProbComp β) :
+    𝒟[kem₂.keygen >>= fun q₀ =>
+        kem₁.keygen >>= fun x =>
+        kem₂.keygen >>= fun q =>
+        kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel q₀ q) >>= fun ck =>
+        g q₀ q ck.1]
+      = 𝒟[kem₂.keygen >>= fun q₀ =>
+          kem₂.keygen >>= fun q =>
+          kem₂.encaps (sel q₀ q) >>= fun ck =>
+          g q₀ q ck.1] := by
+  refine evalDist_bind_congr'
+    (f := fun q₀ => kem₁.keygen >>= fun x => kem₂.keygen >>= fun q =>
+        kem₁.encaps x.1 >>= fun _ => kem₂.encaps (sel q₀ q) >>= fun ck =>
+        g q₀ q ck.1)
+    (g := fun q₀ => kem₂.keygen >>= fun q =>
+        kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)
+    kem₂.keygen ?_
+  intro q₀
+  rw [evalDist_bind_bind_swap kem₁.keygen kem₂.keygen
+    (fun x q => kem₁.encaps x.1 >>= fun _ =>
+      kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)]
+  refine evalDist_bind_congr'
+    (f := fun q => kem₁.keygen >>= fun x => kem₁.encaps x.1 >>= fun _ =>
+        kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)
+    (g := fun q => kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)
+    kem₂.keygen ?_
+  intro q
+  exact discard_dependent kem₁.keygen (fun x => kem₁.encaps x.1)
+    (kem₂.encaps (sel q₀ q) >>= fun ck => g q₀ q ck.1)
+
 end KEM
 
 end PqStealth
