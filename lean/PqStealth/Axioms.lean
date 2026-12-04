@@ -743,3 +743,6 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.CiphertextFreeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.CiphertextFreeRider
+
+/-- info: 'PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider

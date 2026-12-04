@@ -756,6 +756,43 @@ theorem anonAdvantage_parallel_le_sum
     _ = anonAdvantage kem₁ (redAdv₁ kem₂ adv) + anonAdvantage kem₂ (redAdv₂ kem₁ adv) := by
           rw [add_comm]
 
+set_option maxHeartbeats 2400000 in
+/-- **A free-riding leg contributes nothing to anonymity.** If a KEM's ciphertext
+marginal does not depend on the recipient's public key, its anonymity advantage
+is exactly zero: the two branches of the anonymity game are the same measure.
+
+For the classical leg of a parallel hybrid this is Bao--Pan Lemma 4's payoff —
+the leg can be ignored, so the hybrid's anonymity collapses to the PQ leg's.
+Note the proof pins the measurable structure on the ciphertext to `⊤` and uses
+the free-rider hypothesis at that instance, which is why `CiphertextFreeRider`
+quantifies its instance *inside*. -/
+theorem anonAdvantage_eq_zero_of_freeRider {PK SK C K : Type} (kem : KEM PK SK C K)
+    (adv : StealthScheme.UnlinkAdv PK C)
+    (h : ∀ [MeasurableSpace C] (pk pk' : PK),
+      𝒟[Prod.fst <$> kem.encaps pk] = 𝒟[Prod.fst <$> kem.encaps pk']) :
+    anonAdvantage kem adv = 0 := by
+  let : MeasurableSpace C := ⊤
+  rw [anonAdvantage_eq_branchDistAdvantage]
+  have hbr : ∀ (pk0 pk1 : PK),
+      𝒟[kem.encaps pk1 >>= fun ck => adv pk0 pk1 ck.1]
+        = 𝒟[kem.encaps pk0 >>= fun ck => adv pk0 pk1 ck.1] := by
+    intro pk0 pk1
+    have e : ∀ (p : PK),
+        𝒟[(Prod.fst <$> kem.encaps p) >>= (fun c => adv pk0 pk1 c)]
+          = 𝒟[kem.encaps p >>= fun ck => adv pk0 pk1 ck.1] := fun p => by
+      rw [map_eq_bind_pure_comp, bind_assoc]; simp only [Function.comp_def, pure_bind]
+    rw [← e pk1, ← e pk0]
+    exact evalDist_bind_congr_left_of_forall (h pk1 pk0) (fun c => adv pk0 pk1 c)
+  have hmeq : 𝒟[kem.anonSetup >>= kem.anonBranch adv true]
+      = 𝒟[kem.anonSetup >>= kem.anonBranch adv false] := by
+    refine evalDist_bind_congr' (β := Bool) kem.anonSetup ?_
+    intro ⟨pk0, pk1⟩
+    simp only [KEM.anonBranch, Bool.false_eq_true, ite_false, ite_true]
+    exact hbr pk0 pk1
+  unfold PFunctor.FreeM.boolDistAdvantage
+  rw [hmeq, MeasureTheory.Measure.boolDist_self]
+  simp
+
 end KEM
 
 end PqStealth
