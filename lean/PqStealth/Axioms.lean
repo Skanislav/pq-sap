@@ -746,3 +746,21 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider
+
+/-- info: 'PqStealth.KEM.b2_branch_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.b2_branch_false
+
+/-- info: 'PqStealth.KEM.hybridBranch_true_true_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybridBranch_true_true_eq
+
+/-- info: 'PqStealth.KEM.hybridBranch_freeRider₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybridBranch_freeRider₁
+
+/-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁
+
+/-- info: 'PqStealth.hybrid768_anonAdvantage_le_epsANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_epsANO
+
+/-- info: 'PqStealth.hybrid768_anonAdvantage_le_assumed_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_assumed_zero

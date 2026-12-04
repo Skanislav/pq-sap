@@ -300,8 +300,8 @@ proven `q`-fold offset-subtraction reduction), the ROM bad-query bound had no qu
 adversary, and the ML-DSA point-mass bound was unprovable for an opaque `Prims`. See
 `docs/construction-a-security.md` for the current statements and their hypotheses.
 
-**Current guard count (2026-12-03).** `Axioms.lean` freezes **208**
-`#guard_msgs … in #print axioms …` blocks (counted: 207 lines; the file's 208th
+**Current guard count (2026-12-03).** `Axioms.lean` freezes **214**
+`#guard_msgs … in #print axioms …` blocks (counted: 213 lines; the file's 214th
 `#guard_msgs` is the module-docstring mention). The counts in the dated updates above
 are the totals at that date; the file is the ground truth and `lake build` is the
 check that they all still pass.
@@ -1582,6 +1582,18 @@ branch — `check_sizes.py` reports 6 rows, 0 mismatches, and
 which is line drift from this branch's own additions, not a spec change. The
 `ui/package-lock.json` lockfile churn is pre-existing workspace state,
 untouched by this work.
+
+**Update (2026-12-04, `erc8441/vcvio-port`) — the hybrid arrow is proved.**
+`hybrid768_anonAdvantage_le_assumed` now holds at `epsilonBad = 0`
+(`ANOAssumption.hybrid768_anonAdvantage_le_assumed_zero`), via
+`hybrid768_anonAdvantage_le_epsANO`: `CiphertextFreeRider ecdhKem` and
+`mlkem768ANOCCA_assumed εANO` give hybrid `anonAdvantage ≤ εANO`. The route is
+the three-hybrid sum bound (`HybridKEM.anonAdvantage_parallel_le_sum`) with
+the free-riding leg-1 term zero, collapsed in
+`HybridKEM.anonAdvantage_parallel_le_of_freeRider₁`, then the CPA → CCA bridge
+`KEMProfile.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`. No hybrid-to-leg
+projection is used. The bound is on the CPA hybrid game the scheme-3 capstone
+consumes; `mlkem768ANOCCA_assumed` itself is still an assumption.
 
 ## D-034 — Scheme-3 wire-format and fail-closed-scanning invariants machine-checked unconditionally; agreement/completeness ride the existing correctness theorems — **Lean (2026-10-17)**
 

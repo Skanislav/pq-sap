@@ -1,5 +1,6 @@
 import PqStealth.Scheme3
 import PqStealth.MLKEM
+import PqStealth.KEMProfile
 
 /-!
 # ERC-8441's ANO-CCA assumption, stated as an assumption
@@ -40,31 +41,35 @@ What is proved vs assumed vs open:
   Carried as abstract `Prop` fields so a future proof (VCVio's ML-KEM security
   lemmas) discharges them against the concrete FIPS-203 instance without
   changing consumers.
-* **Open (named, not silently discharged):** the hybrid-anonymity reduction.
+* **Proved (ciphertext level):** the hybrid-anonymity collapse.
   `KEM.parallel` composes the ECDH leg with the ML-KEM leg via `combine`.
   Bao–Pan (PKC 2026, eprint 2026/396) Remark 1 shows parallel-hybrid anonymity
   is an *AND*, and Lemma 4 shows the ephemeral classical leg is
-  recipient-independent, so the AND collapses to ML-KEM anonymity **at the
-  confidentiality game**. The CCA-level lift additionally needs the
-  decap-oracle simulation (the ROM-programming hop of
-  `docs/fo-anonymity-lift.md`). That hop is the remaining research piece; this
-  module records the *target* theorem as an assumed implication
-  (`hybrid768_anonAdvantage_le_assumed`), which the capstone may consume by
-  taking it as a further hypothesis, and which a later milestone replaces with
-  a proof.
+  recipient-independent, so the AND collapses to ML-KEM anonymity at the
+  ciphertext-only (CPA) game `anonAdvantage`. That collapse is
+  `hybrid768_anonAdvantage_le_epsANO`: under `CiphertextFreeRider ecdhKem`
+  and `mlkem768ANOCCA_assumed epsilonANO`, the hybrid's `anonAdvantage` is at
+  most `epsilonANO`, so the assumed implication
+  `hybrid768_anonAdvantage_le_assumed` holds at `epsilonBad = 0`
+  (`hybrid768_anonAdvantage_le_assumed_zero`).
 
-  The Lemma-4 recipient-independence is no longer implicit prose: it is the
-  named `CiphertextFreeRider` predicate, and the assumed implication takes it
-  as an explicit premise. Without it the arrow is false for legs whose
-  `encaps pk` embeds `pk` in the ciphertext.
+  The proof is the three-hybrid sum bound of `HybridKEM`
+  (`anonAdvantage_parallel_le_sum`): the leg-1 term is zero for a free rider
+  (`anonAdvantage_eq_zero_of_freeRider`), and the leg-2 term is the CPA
+  advantage of the simulating reduction `redAdv₂`, which the CPA → CCA bridge
+  (`KEMProfile.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`) turns into an
+  ANO-CCA advantage against `mlkem768KEM`, bounded by the assumption. No
+  projection of the hybrid adversary onto a leg is involved.
 
-  What is proved and what is not, in this bullet: the **AND direction** is a
-  theorem — `HybridKEM.anonAdvantage_parallel_eq₂` shows a parallel hybrid's
-  anonymity is *exactly* that of its second leg under the projection adversary,
-  by the projection adversary (the result is stated for leg 2 only; the leg-1
-  analogue is not written down). What remains assumed is the **collapse** to ML-KEM's own bound (the
-  `≤ εANO + εBad` arrow) and the CCA-level FO/ROM lift; neither is proved
-  here.
+  The Lemma-4 recipient-independence is the named `CiphertextFreeRider`
+  predicate, taken as an explicit premise. Without it the bound is false for
+  legs whose `encaps pk` embeds `pk` in the ciphertext.
+
+  What this does **not** cover: a CCA-level hybrid game (a decapsulation
+  oracle for the *hybrid*), which would need the decap-oracle simulation of
+  `docs/fo-anonymity-lift.md`. The game bounded here is the one the scheme-3
+  capstone consumes (`hybridKem.anonAdvantage`), and `mlkem768ANOCCA_assumed`
+  itself remains an assumption.
 -/
 
 open OracleComp OracleSpec
@@ -189,27 +194,18 @@ def CiphertextFreeRider
   ∀ [MeasurableSpace EphemeralPub] (pk pk' : ViewingPub),
     𝒟[Prod.fst <$> ecdhKem.encaps pk] = 𝒟[Prod.fst <$> ecdhKem.encaps pk']
 
-/-- **The hybrid-anonymity reduction, as an explicitly assumed implication.**
-
-Two caveats a consumer must know, both of which the previous docstring got
-wrong:
+/-- **The hybrid-anonymity reduction, as an implication.** Proved at
+`epsilonBad = 0` by `hybrid768_anonAdvantage_le_assumed_zero`; the `epsilonBad`
+slot is kept so a consumer can state a looser bound.
 
 * The quantity bounded here is `anonAdvantage`, the **ciphertext-only CPA**
   anonymity game of `KEMAnonymity.AnonExp` — it has no decapsulation oracle.
-  So the `epsilonBad` slot is the *free-rider / simulation* slack of the
-  classical leg, not a CCA decapsulation bad event.
 
 * The `hfree : CiphertextFreeRider ecdhKem` hypothesis is load-bearing, not
   decoration: without it the statement is false for instantiations whose
   `encaps pk` embeds `pk` in the ciphertext, since such a leg leaks the
   recipient outright. With it the classical leg is an anonymity free-rider,
-  which is the Bao–Pan Lemma 4 condition.
-
-Stated as a hypothesis (not proved) so the scheme-3 capstone's dependency is
-visible. The AND *equality* in `HybridKEM` (`anonAdvantage_parallel_eq₂`) is
-what makes the `hfree` requirement sharp rather than cosmetic: the classical
-leg contributes exactly nothing, so it must at minimum not contribute
-*negatively*. -/
+  which is the Bao–Pan Lemma 4 condition. -/
 def hybrid768_anonAdvantage_le_assumed
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
@@ -225,5 +221,61 @@ def hybrid768_anonAdvantage_le_assumed
     mlkem768ANOCCA_assumed epsilonANO →
       hybrid768AnonAdvantage ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret combine adv
         ≤ epsilonANO + epsilonBad
+
+/-- **The hybrid collapse: a free-riding ECDH leg adds no anonymity loss.**
+If the ECDH leg's ciphertext marginal is recipient-independent and ML-KEM-768 is
+ANO-CCA to `epsilonANO`, the parallel hybrid's (CPA) anonymity advantage is at
+most `epsilonANO`.
+
+Three steps: the parallel sum bound restricted to a free-riding first leg
+(`KEM.anonAdvantage_parallel_le_of_freeRider₁`) bounds the hybrid by the
+ML-KEM leg's anonymity under the simulating reduction `KEM.redAdv₂`; the
+CPA → CCA bridge (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`) rewrites
+that as an ANO-CCA advantage of the oracle-ignoring embedding; the assumption
+bounds it. -/
+theorem hybrid768_anonAdvantage_le_epsANO
+    {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret :
+      DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
+    (combine : ViewingPub → EncapsulationKey mlkem768 mlkem768Encoding → EphemeralPub →
+      Ciphertext mlkem768 mlkem768Encoding → EcdhSecret → SharedSecret → SharedSecret)
+    (epsilonANO : ℝ)
+    (hfree : CiphertextFreeRider ecdhKem)
+    (hANO : mlkem768ANOCCA_assumed epsilonANO)
+    (adv : StealthScheme.UnlinkAdv
+      (ViewingPub × EncapsulationKey mlkem768 mlkem768Encoding)
+      (EphemeralPub × Ciphertext mlkem768 mlkem768Encoding)) :
+    hybrid768AnonAdvantage ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+      combine adv ≤ epsilonANO :=
+  calc hybrid768AnonAdvantage ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+        combine adv
+      ≤ KEM.anonAdvantage mlkem768KEM (KEM.redAdv₂ ecdhKem adv) :=
+        KEM.anonAdvantage_parallel_le_of_freeRider₁ ecdhKem mlkem768KEM viewingPublicOfSecret
+          encapsulationPublicOfSecret combine adv hfree
+    _ = KEM.ANO_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp
+          ((KEM.unlinkToANO (KEM.redAdv₂ ecdhKem adv)).toANO_CCA (K := SharedSecret)) :=
+        KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO mlkem768KEM _
+    _ ≤ epsilonANO := hANO _
+
+/-- **The assumed implication holds at `epsilonBad = 0`.** The named arrow
+`hybrid768_anonAdvantage_le_assumed` is no longer an assumption: it is
+`hybrid768_anonAdvantage_le_epsANO` with the slack slot set to zero. -/
+theorem hybrid768_anonAdvantage_le_assumed_zero
+    {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret :
+      DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
+    (combine : ViewingPub → EncapsulationKey mlkem768 mlkem768Encoding → EphemeralPub →
+      Ciphertext mlkem768 mlkem768Encoding → EcdhSecret → SharedSecret → SharedSecret)
+    (epsilonANO : ℝ) :
+    hybrid768_anonAdvantage_le_assumed ecdhKem viewingPublicOfSecret
+      encapsulationPublicOfSecret combine epsilonANO 0 := by
+  intro hfree adv hANO
+  rw [add_zero]
+  exact hybrid768_anonAdvantage_le_epsANO ecdhKem viewingPublicOfSecret
+    encapsulationPublicOfSecret combine epsilonANO hfree hANO adv
 
 end PqStealth
