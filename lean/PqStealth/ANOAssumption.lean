@@ -146,6 +146,17 @@ noncomputable def hybrid768AnonAdvantage
   (scheme3ParallelHybrid768 ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
     combine).anonAdvantage adv
 
+/-- **The free-rider property of the classical leg (Bao–Pan Lemma 4), as a
+named hypothesis.** The leg's ciphertext marginal must not depend on the
+recipient's public key. Without it the anonymity bound below is false for
+legs whose `encaps pk` embeds `pk` in the ciphertext; with it, the leg is an
+anonymity free-rider and contributes nothing to the hybrid's linkability. -/
+def CiphertextFreeRider
+    {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
+    [MeasurableSpace EphemeralPub] [MeasurableSpace EcdhSecret]
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret) : Prop :=
+  ∀ pk pk' : ViewingPub, 𝒟[ecdhKem.encaps pk] = 𝒟[ecdhKem.encaps pk']
+
 /-- **The hybrid-anonymity reduction, as an explicitly assumed implication.**
 
 Two caveats a consumer must know, both of which the previous docstring got
@@ -156,19 +167,15 @@ wrong:
   So the `epsilonBad` slot is the *free-rider / simulation* slack of the
   classical leg, not a CCA decapsulation bad event.
 
-* `ecdhKem` is quantified over **arbitrarily**, with no hypothesis restricting
-  its ciphertext. That makes the statement false for concrete instantiations
-  whose `encaps pk` embeds `pk` in the ciphertext: such a leg leaks the
-  recipient outright, and no bound of this shape can hold. The missing
-  hypothesis is the free-rider property of Bao–Pan Lemma 4 — the leg-1
-  ciphertext marginal must not depend on the recipient's public key. Adding it
-  as an explicit `hfree : ∀ pk pk', 𝒟[Prod.fst <$> ecdhKem.encaps pk] =
-  𝒟[Prod.fst <$> ecdhKem.encaps pk']` (or a `PublicKeyBound`-style condition on
-  the ciphertext) is what would make the arrow true; that is the remaining
-  work, tracked as item 1 of the parallel-anonymity plan.
+* The `hfree : CiphertextFreeRider ecdhKem` hypothesis is load-bearing, not
+  decoration: without it the statement is false for instantiations whose
+  `encaps pk` embeds `pk` in the ciphertext, since such a leg leaks the
+  recipient outright. With it the classical leg is an anonymity free-rider,
+  which is the Bao–Pan Lemma 4 condition.
 
 Stated as a hypothesis (not proved) so the scheme-3 capstone's dependency is
-visible. -/
+visible. The AND lower bound in `HybridKEM` (`anonAdvantage_parallel_ge₂`)
+is what makes the `hfree` requirement sharp rather than cosmetic. -/
 def hybrid768_anonAdvantage_le_assumed
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
@@ -177,7 +184,9 @@ def hybrid768_anonAdvantage_le_assumed
       DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
     (combine : ViewingPub → EncapsulationKey mlkem768 mlkem768Encoding → EphemeralPub →
       Ciphertext mlkem768 mlkem768Encoding → EcdhSecret → SharedSecret → SharedSecret)
+    [MeasurableSpace EphemeralPub] [MeasurableSpace EcdhSecret]
     (epsilonANO epsilonBad : ℝ) : Prop :=
+  CiphertextFreeRider ecdhKem →
   ∀ (adv : StealthScheme.UnlinkAdv (ViewingPub × EncapsulationKey mlkem768 mlkem768Encoding)
       (EphemeralPub × Ciphertext mlkem768 mlkem768Encoding)),
     mlkem768ANOCCA_assumed epsilonANO →
