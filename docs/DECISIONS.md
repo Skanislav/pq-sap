@@ -1523,7 +1523,11 @@ hypothesis plus a named bad event, which is precisely milestone 1 of
 `lean/docs/fo-anonymity-lift.md`.
 
 What landed in `lean/PqStealth/ANOAssumption.lean` (no `sorry`; the assumption
-travels as a hypothesis the axiom audit displays):
+travels as a hypothesis — and note the axiom audit does **not** display
+hypotheses: `#print axioms` lists only axioms in the proof term's dependency
+cone, so a `Prop` taken as a binder is invisible to it. `ANOAssumption.lean`'s
+module docstring says this correctly; an earlier revision of this entry did
+not):
 
 - `mlkem768ANOCCA_assumed epsilonANO : Prop` — every ANO-CCA adversary against
   the concrete `mlkem768KEM` (the two-key, Bool-keyed decap oracle of
@@ -1571,11 +1575,16 @@ assumption `mlkem768ANOCCA_assumed` stays a *named* term, but the proved chain
 reaching it is now complete end to end; the residual is exactly the SPR terms
 in the CCA context (Maram–Xagawa Theorem 2), not the ANO-CCA game itself.
 
+**Superseded by the 2026-12-04 update below:** the hybrid reduction is no longer
+assumed. What remains assumed is `mlkem768ANOCCA_assumed`, and — importantly —
+that predicate quantifies over adversaries with no computational resource bound,
+so it cannot be satisfied by any useful `epsilonANO`; every theorem taking it as
+a hypothesis is consequently vacuous. The meaningful result is the
+per-adversary reduction `KEM.anonAdvantage_parallel_le_of_freeRider₁`.
+
 **Deliberately not done:** the three CRYPTREC conditions are named, not proved
-(their concrete FIPS-203 forms belong with VCVio's ML-KEM security lemmas); the
-hybrid reduction is assumed-through-`hybrid768_anonAdvantage_le_assumed`, not
-proved (the CCA decap-simulation hop is the genuine research piece, tracked in
-`lean/docs/fo-anonymity-lift.md`); both Python checkers were run on the
+(their concrete FIPS-203 forms belong with VCVio's ML-KEM security lemmas); both
+Python checkers were run on the
 branch — `check_sizes.py` reports 6 rows, 0 mismatches, and
 `check_citations.py` needed two stale `improvements.md` rows
 (`KEMAnonymity.lean:226-230`, `:123-126`) refreshed to `733-737` / `629-632`,
@@ -1609,8 +1618,13 @@ KEM legs decapsulate to the component secrets the sender encapsulated, so the
 combiner sees identical inputs on both sides; "same `ss` ⇒ same stealth
 address" and "`stealth_sk` controls the address" are the detection-completeness
 theorems `perfectlyComplete_ofKEMFull` / `scheme3_perfectlyComplete`, each
-*conditional* on `PerfectlyCorrect` of the underlying KEM (for ML-KEM that
-correctness lemma is an upstream VCVio placeholder — named, not smuggled).
+*conditional* on `PerfectlyCorrect` of the underlying KEM. **That hypothesis is
+false at ML-KEM, not merely unproved**: `decapsInternal` re-encrypts the
+recovered message and Kyber's compression is lossy, so decapsulation of an
+honest encapsulation can fail with probability ≈2^-164.8, whereas
+`PerfectlyCorrect` demands probability 1. No upstream lemma will ever fill it —
+a δ-correctness restatement is the fix. Completeness theorems stated under
+`PerfectlyCorrect` are therefore vacuous at the concrete instance.
 
 **Newly proved (`lean/PqStealth/Scheme3Wire.lean`, all `sorry`-free, axiom
 audit `[propext, Classical.choice, Quot.sound]`, no `sorryAx`):**

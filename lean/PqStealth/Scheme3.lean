@@ -293,11 +293,17 @@ theorem scheme3_unlinkAdvantage_le
 /-- **Scheme-3 unlinkability with the anonymity term discharged by a bound.**
 Same four-term decomposition as `scheme3_unlinkAdvantage_le`, but the hybrid
 anonymity term is replaced by `epsilonAnon` whenever the hybrid KEM's anonymity
-is bounded. `hAnon` is the abstract slot the concrete ERC-8441 bound
-(`ANOAssumption.hybrid768_anonAdvantage_le_epsANO`, proved from
-`mlkem768ANOCCA_assumed`) plugs into; that bound carries a
-`CiphertextFreeRider` premise for the classical leg, so whoever fills this slot
-must discharge it. Keeping the slot abstract here lets the capstone stay
+is bounded. `hAnon` is the abstract slot a concrete bound would fill.
+
+**No in-tree lemma fills this slot yet.** The nearby result
+(`ANOAssumption.hybrid768_anonAdvantage_le_epsANO`) is about
+`scheme3ParallelHybrid768`, whereas this slot's `hybridKem` is the
+`Scheme3MetaAddress`-shaped wrapper produced by `scheme3HybridKEM`, which
+additionally samples an independent spending public key. Reconciling the two is
+a separate lemma, not yet written — so treat this slot as open. It also carries a
+`CiphertextFreeRider` premise for the classical leg, and the `epsilonANO` it
+would consume is only as meaningful as `mlkem768ANOCCA_assumed` (see that
+docstring). Keeping the slot abstract lets the capstone stay
 combiner-agnostic. -/
 theorem scheme3_unlinkAdvantage_le_of_anonAdvantage_le
     {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext

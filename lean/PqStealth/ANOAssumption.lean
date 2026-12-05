@@ -79,14 +79,28 @@ namespace PqStealth
 
 /-! ## The named assumption -/
 
-/-- ERC-8441's stated ANO-CCA assumption on ML-KEM-768, as a `Prop`: every
-ANO-CCA adversary's advantage against the concrete FIPS-203 ML-KEM-768 scheme
-(`mlkem768KEM`) is at most `epsilonANO`. This is the two-key, Bool-keyed
-decapsulation-oracle game of `KEMAnonymity.OracleGames` (`ANO_CCA_Advantage`)
-over the base uniform oracle spec and the standard `ProbComp` runtime. The
-`Prop` is parametric in `epsilonANO` so the chain carries whatever concrete
-bound the assumption is instantiated with (a concrete epsilon at n=256, the
-parameter ERC-8441 fixes — the assumption is not asymptotic). -/
+/-- ERC-8441's stated ANO-CCA assumption on ML-KEM-768, as a `Prop`.
+
+**Read the quantification carefully — as stated this is not the ERC's
+assumption.** It quantifies over *every* `ANO_CCA_Adversary`, and
+`ProbCompRuntime.probComp` is the identity runtime with no cost model, so an
+adversary here is any Lean function with unbounded computational power. Under
+that reading an adversary can decide membership in `encaps pk₀`'s image and win
+with advantage near 1, so no useful `epsilonANO` satisfies the predicate, and
+any theorem taking it as a hypothesis is vacuous.
+
+That gap is real and unfixed: a faithful version must bound the adversary's
+resources, e.g. by a query budget in the style of
+`VCVio.HashSig.SLHDSA.countAllHashes` (a `WriterT` cost oracle) or by an
+explicit `IsTotalQueryBound`-style hypothesis. Until then, prefer the
+**per-adversary reductions** (e.g.
+`KEM.anonAdvantage_parallel_le_of_freeRider₁`), which compare adversaries to
+adversaries and are tight without any such assumption — see
+`KEM.hybrid768_anonAdvantage_le_epsANO`'s docstring for the same caveat.
+
+The game itself is the two-key, Bool-keyed decapsulation-oracle game of
+`KEMAnonymity.OracleGames` (`ANO_CCA_Advantage`) over the base uniform oracle
+spec. -/
 def mlkem768ANOCCA_assumed (epsilonANO : ℝ) : Prop :=
   ∀ adv : KEM.ANO_CCA_Adversary unifSpec
       (EncapsulationKey mlkem768 mlkem768Encoding)
@@ -223,6 +237,7 @@ def hybrid768_anonAdvantage_le_assumed
         ≤ epsilonANO + epsilonBad
 
 /-- **The hybrid collapse: a free-riding ECDH leg adds no anonymity loss.**
+
 If the ECDH leg's ciphertext marginal is recipient-independent and ML-KEM-768 is
 ANO-CCA to `epsilonANO`, the parallel hybrid's (CPA) anonymity advantage is at
 most `epsilonANO`.
@@ -232,7 +247,20 @@ Three steps: the parallel sum bound restricted to a free-riding first leg
 ML-KEM leg's anonymity under the simulating reduction `KEM.redAdv₂`; the
 CPA → CCA bridge (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`) rewrites
 that as an ANO-CCA advantage of the oracle-ignoring embedding; the assumption
-bounds it. -/
+bounds it.
+
+**The interesting content is step one, not this theorem.** Step one is a tight
+per-adversary reduction: it exhibits, for each hybrid adversary, a concrete
+leg-2 adversary with at least that advantage. This theorem wraps it in
+`epsilonANO`, which is only as meaningful as `mlkem768ANOCCA_assumed` — and that
+predicate, as stated, quantifies over adversaries with no resource bound (see
+its docstring), so no useful `epsilonANO` satisfies it and this inequality is
+in practice vacuous. Quote
+`KEM.anonAdvantage_parallel_le_of_freeRider₁` when the claim has to hold up;
+quote this one only with the caveat attached.
+
+Scope: this is the CPA, ciphertext-only game. A hybrid game with a live
+decapsulation oracle is not covered. -/
 theorem hybrid768_anonAdvantage_le_epsANO
     {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
     (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
