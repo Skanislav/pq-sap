@@ -180,6 +180,12 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_sprTerms' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_sprTerms
 
+/-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_lift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_lift
+
+/-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_reduce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_reduce
+
 /-! ## Scheme-3 wire-format and fail-closed-scanning invariants (`Scheme3Wire`) -/
 
 /-- info: 'PqStealth.scheme3EphemeralPubKey_roundtrips' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -764,3 +770,6 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.hybrid768_anonAdvantage_le_assumed_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_assumed_zero
+
+/-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768

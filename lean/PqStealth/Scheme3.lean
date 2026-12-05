@@ -204,6 +204,146 @@ theorem scheme3HybridKEMOfComponents_perfectlyCorrect
     KEM.parallel_perfectlyCorrect ecdhKem mlkem viewingPublicOfSecret
       encapsulationPublicOfSecret combine hviewing hencapsulation hecdh hmlkem
 
+/-! ## Anonymity through the spending-key wrapper -/
+
+/-- Lift a hybrid-KEM anonymity adversary to scheme-3 meta-addresses by
+projecting out the viewing/encapsulation keys and the `(epk, ct)` pair; the
+lifted adversary ignores both spending public keys. -/
+def scheme3AdvLift {SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext : Type}
+    (adv : StealthScheme.UnlinkAdv (ViewingPub × EncapsulationKey) (EphemeralPub × KemCiphertext)) :
+    StealthScheme.UnlinkAdv (Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey)
+      (Scheme3Ciphertext EphemeralPub KemCiphertext) :=
+  fun m0 m1 c => adv (m0.viewingPub, m0.encapsulationKey) (m1.viewingPub, m1.encapsulationKey)
+    (c.ephemeralPub, c.kemCiphertext)
+
+/-- **The spending-key wrapper is anonymity-neutral for a lifted adversary.**
+`scheme3HybridKEM`'s encapsulation ignores the spending public key, so for an
+adversary that also ignores it, both `spendingPubGen` draws in the setup are
+dead and the scheme-3 game has exactly the hybrid KEM's output measure. -/
+theorem scheme3HybridKEM_anonAdvantage_lift
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub
+      KemCiphertext HybridSecret : Type}
+    (spendingPubGen : ProbComp SpendingPub)
+    (hybridKem : KEM (ViewingPub × EncapsulationKey) (ViewingSecret × DecapsulationKey)
+      (EphemeralPub × KemCiphertext) HybridSecret)
+    (adv : StealthScheme.UnlinkAdv (ViewingPub × EncapsulationKey) (EphemeralPub × KemCiphertext)) :
+    (scheme3HybridKEM spendingPubGen hybridKem).anonAdvantage (scheme3AdvLift adv)
+      = hybridKem.anonAdvantage adv := by
+  have hbranch : ∀ (b : Bool)
+      (a : Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey ×
+        Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey),
+      (scheme3HybridKEM spendingPubGen hybridKem).anonBranch (scheme3AdvLift adv) b a =
+        hybridKem.anonBranch adv b ((a.1.viewingPub, a.1.encapsulationKey),
+          (a.2.viewingPub, a.2.encapsulationKey)) := by
+    intro b a
+    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM, scheme3AdvLift]
+  have h : 𝒟[(scheme3HybridKEM spendingPubGen hybridKem).AnonExp (scheme3AdvLift adv)] =
+      𝒟[hybridKem.AnonExp adv] := by
+    simp only [KEM.AnonExp, hbranch]
+    simp only [KEM.anonSetup, scheme3HybridKEM, bind_assoc, pure_bind, Prod.mk.eta]
+    rw [OracleComp.evalDist_bind_const]
+    refine evalDist_bind_congr' hybridKem.keygen
+      (f := fun x => spendingPubGen >>= fun _ => hybridKem.keygen >>= fun x₂ =>
+        $ᵗ Bool >>= fun b => hybridKem.anonBranch adv b (x.1, x₂.1) >>= fun z => pure (b == z))
+      (g := fun x => hybridKem.keygen >>= fun x₂ =>
+        $ᵗ Bool >>= fun b => hybridKem.anonBranch adv b (x.1, x₂.1) >>= fun z => pure (b == z))
+      fun x => OracleComp.evalDist_bind_const spendingPubGen _
+  simp only [KEM.anonAdvantage, PFunctor.FreeM.boolBiasAdvantage, h]
+
+/-- Reduce an arbitrary scheme-3 anonymity adversary to a hybrid-KEM one: the
+reduction samples both spending public keys itself with `spendingPubGen` and
+rebuilds the meta-addresses and the `(epk, ct)` ciphertext. -/
+def scheme3AdvReduce {SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext : Type}
+    (spendingPubGen : ProbComp SpendingPub)
+    (adv : StealthScheme.UnlinkAdv (Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey)
+      (Scheme3Ciphertext EphemeralPub KemCiphertext)) :
+    StealthScheme.UnlinkAdv (ViewingPub × EncapsulationKey) (EphemeralPub × KemCiphertext) :=
+  fun k0 k1 c => do
+    let s0 ← spendingPubGen
+    let s1 ← spendingPubGen
+    adv { spendingPub := s0, viewingPub := k0.1, encapsulationKey := k0.2 }
+      { spendingPub := s1, viewingPub := k1.1, encapsulationKey := k1.2 }
+      { ephemeralPub := c.1, kemCiphertext := c.2 }
+
+/-- **The spending-key wrapper is anonymity-neutral for every adversary.**
+Unlike `scheme3HybridKEM_anonAdvantage_lift`, the adversary may read both
+spending public keys (as `StealthScheme.UnlinkAdv.cipherOf` does through
+`scheme3Aux`). Since `spendingPubGen` is independent of the hybrid keys, the
+hidden bit, and the challenge encapsulation, the spending-key draws commute to
+the end of the game, where `scheme3AdvReduce` performs them; the advantages are
+equal. This is what lets any bound on `hybridKem.anonAdvantage` that holds for
+all adversaries fill the `hAnon` slot of
+`scheme3_unlinkAdvantage_le_of_anonAdvantage_le`. -/
+theorem scheme3HybridKEM_anonAdvantage_reduce
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub
+      KemCiphertext HybridSecret : Type}
+    (spendingPubGen : ProbComp SpendingPub)
+    (hybridKem : KEM (ViewingPub × EncapsulationKey) (ViewingSecret × DecapsulationKey)
+      (EphemeralPub × KemCiphertext) HybridSecret)
+    (adv : StealthScheme.UnlinkAdv (Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey)
+      (Scheme3Ciphertext EphemeralPub KemCiphertext)) :
+    (scheme3HybridKEM spendingPubGen hybridKem).anonAdvantage adv
+      = hybridKem.anonAdvantage (scheme3AdvReduce spendingPubGen adv) := by
+  have hbranch : ∀ (b : Bool)
+      (a : Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey ×
+        Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey),
+      (scheme3HybridKEM spendingPubGen hybridKem).anonBranch adv b a =
+        hybridKem.encaps (if b then (a.2.viewingPub, a.2.encapsulationKey)
+          else (a.1.viewingPub, a.1.encapsulationKey)) >>= fun ck =>
+        adv a.1 a.2 { ephemeralPub := ck.1.1, kemCiphertext := ck.1.2 } := by
+    intro b a
+    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM]
+  -- The two spending-key draws commute past everything the hybrid game samples.
+  have swap : ∀ F : SpendingPub → SpendingPub →
+      (ViewingPub × EncapsulationKey) × (ViewingSecret × DecapsulationKey) →
+      (ViewingPub × EncapsulationKey) × (ViewingSecret × DecapsulationKey) → Bool →
+      (EphemeralPub × KemCiphertext) × HybridSecret → ProbComp Bool,
+      𝒟[spendingPubGen >>= fun s0 => hybridKem.keygen >>= fun k0 =>
+        spendingPubGen >>= fun s1 => hybridKem.keygen >>= fun k1 =>
+        $ᵗ Bool >>= fun b => hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck =>
+        F s0 s1 k0 k1 b ck] =
+      𝒟[hybridKem.keygen >>= fun k0 => hybridKem.keygen >>= fun k1 =>
+        $ᵗ Bool >>= fun b => hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck =>
+        spendingPubGen >>= fun s0 => spendingPubGen >>= fun s1 =>
+        F s0 s1 k0 k1 b ck] := by
+    intro F
+    calc _ = 𝒟[spendingPubGen >>= fun s0 => spendingPubGen >>= fun s1 =>
+            hybridKem.keygen >>= fun k0 => hybridKem.keygen >>= fun k1 =>
+            $ᵗ Bool >>= fun b => hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck =>
+            F s0 s1 k0 k1 b ck] := by
+          refine evalDist_bind_congr' spendingPubGen
+            (f := fun s0 => hybridKem.keygen >>= fun k0 => spendingPubGen >>= fun s1 =>
+              hybridKem.keygen >>= fun k1 => $ᵗ Bool >>= fun b =>
+              hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck => F s0 s1 k0 k1 b ck)
+            (g := fun s0 => spendingPubGen >>= fun s1 => hybridKem.keygen >>= fun k0 =>
+              hybridKem.keygen >>= fun k1 => $ᵗ Bool >>= fun b =>
+              hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck => F s0 s1 k0 k1 b ck)
+            fun s0 => evalDist_bind_bind_swap _ _ _
+      _ = 𝒟[(spendingPubGen >>= fun s0 => spendingPubGen >>= fun s1 => pure (s0, s1)) >>=
+            fun s => (hybridKem.keygen >>= fun k0 => hybridKem.keygen >>= fun k1 =>
+              $ᵗ Bool >>= fun b => hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck =>
+              pure (k0, k1, b, ck)) >>= fun q =>
+            F s.1 s.2 q.1 q.2.1 q.2.2.1 q.2.2.2] := by
+          simp only [bind_assoc, pure_bind]
+      _ = 𝒟[(hybridKem.keygen >>= fun k0 => hybridKem.keygen >>= fun k1 =>
+              $ᵗ Bool >>= fun b => hybridKem.encaps (if b then k1.1 else k0.1) >>= fun ck =>
+              pure (k0, k1, b, ck)) >>=
+            fun q => (spendingPubGen >>= fun s0 => spendingPubGen >>= fun s1 =>
+              pure (s0, s1)) >>= fun s =>
+            F s.1 s.2 q.1 q.2.1 q.2.2.1 q.2.2.2] := evalDist_bind_bind_swap _ _ _
+      _ = _ := by
+          simp only [bind_assoc, pure_bind]
+  have h : 𝒟[(scheme3HybridKEM spendingPubGen hybridKem).AnonExp adv] =
+      𝒟[hybridKem.AnonExp (scheme3AdvReduce spendingPubGen adv)] := by
+    simp only [KEM.AnonExp, hbranch]
+    simp only [KEM.anonSetup, KEM.anonBranch, scheme3HybridKEM, scheme3AdvReduce,
+      bind_assoc, pure_bind]
+    exact swap fun s0 s1 k0 k1 b ck =>
+      adv { spendingPub := s0, viewingPub := k0.1.1, encapsulationKey := k0.1.2 }
+          { spendingPub := s1, viewingPub := k1.1.1, encapsulationKey := k1.1.2 }
+          { ephemeralPub := ck.1.1, kemCiphertext := ck.1.2 } >>= fun z => pure (b == z)
+  simp only [KEM.anonAdvantage, PFunctor.FreeM.boolBiasAdvantage, h]
+
 /-- ERC-8441 scheme 3, parameterized by its hybrid ECDH/ML-KEM KEM. The KEM's
 public key is the registered meta-address, its private key is the tracking key,
 its ciphertext is the typed `(epk, ct)` pair, and its shared key is the output
@@ -295,15 +435,16 @@ Same four-term decomposition as `scheme3_unlinkAdvantage_le`, but the hybrid
 anonymity term is replaced by `epsilonAnon` whenever the hybrid KEM's anonymity
 is bounded. `hAnon` is the abstract slot a concrete bound would fill.
 
-**No in-tree lemma fills this slot yet.** The nearby result
-(`ANOAssumption.hybrid768_anonAdvantage_le_epsANO`) is about
-`scheme3ParallelHybrid768`, whereas this slot's `hybridKem` is the
-`Scheme3MetaAddress`-shaped wrapper produced by `scheme3HybridKEM`, which
-additionally samples an independent spending public key. Reconciling the two is
-a separate lemma, not yet written — so treat this slot as open. It also carries a
-`CiphertextFreeRider` premise for the classical leg, and the `epsilonANO` it
-would consume is only as meaningful as `mlkem768ANOCCA_assumed` (see that
-docstring). Keeping the slot abstract lets the capstone stay
+**Filling this slot.** For `hybridKem := scheme3HybridKEM spendingPubGen hk`,
+`scheme3HybridKEM_anonAdvantage_reduce` rewrites the slot's quantity to
+`hk.anonAdvantage (scheme3AdvReduce spendingPubGen _)`, so any bound on `hk`'s
+anonymity that holds for all adversaries discharges `hAnon`. For
+`hk := scheme3ParallelHybrid768 …` this is done:
+`PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768` (in `ANOAssumption`) fills
+the slot with `epsilonANO` via `hybrid768_anonAdvantage_le_epsANO`. That bound
+carries a `CiphertextFreeRider` premise for the classical leg, and its
+`epsilonANO` is only as meaningful as `mlkem768ANOCCA_assumed` (see that
+docstring). This statement keeps the slot abstract so it stays
 combiner-agnostic. -/
 theorem scheme3_unlinkAdvantage_le_of_anonAdvantage_le
     {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext

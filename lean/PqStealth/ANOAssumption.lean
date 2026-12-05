@@ -70,6 +70,12 @@ What is proved vs assumed vs open:
   `docs/fo-anonymity-lift.md`. The game bounded here is the one the scheme-3
   capstone consumes (`hybridKem.anonAdvantage`), and `mlkem768ANOCCA_assumed`
   itself remains an assumption.
+* **Proved (scheme-3 capstone, instantiated):**
+  `scheme3_unlinkAdvantage_le_of_hybrid768` fills the capstone's anonymity slot
+  for `scheme3HybridKEM spendingPubGen (scheme3ParallelHybrid768 …)`. The
+  spending-key wrapper is anonymity-neutral
+  (`scheme3HybridKEM_anonAdvantage_reduce`), so the slot reduces to the hybrid
+  collapse above. It inherits that collapse's `epsilonANO` caveat.
 -/
 
 open OracleComp OracleSpec
@@ -96,7 +102,7 @@ explicit `IsTotalQueryBound`-style hypothesis. Until then, prefer the
 **per-adversary reductions** (e.g.
 `KEM.anonAdvantage_parallel_le_of_freeRider₁`), which compare adversaries to
 adversaries and are tight without any such assumption — see
-`KEM.hybrid768_anonAdvantage_le_epsANO`'s docstring for the same caveat.
+`hybrid768_anonAdvantage_le_epsANO`'s docstring for the same caveat.
 
 The game itself is the two-key, Bool-keyed decapsulation-oracle game of
 `KEMAnonymity.OracleGames` (`ANO_CCA_Advantage`) over the base uniform oracle
@@ -305,5 +311,74 @@ theorem hybrid768_anonAdvantage_le_assumed_zero
   rw [add_zero]
   exact hybrid768_anonAdvantage_le_epsANO ecdhKem viewingPublicOfSecret
     encapsulationPublicOfSecret combine epsilonANO hfree hANO adv
+
+/-! ## The scheme-3 capstone, instantiated -/
+
+/-- **Scheme-3 unlinkability over the ML-KEM-768 parallel hybrid.**
+
+The four-term capstone `scheme3_unlinkAdvantage_le_of_anonAdvantage_le` at
+`hybridKem := scheme3HybridKEM spendingPubGen (scheme3ParallelHybrid768 …)`,
+with its anonymity slot discharged to `epsilonANO`: the spending-key wrapper is
+anonymity-neutral for every adversary (`scheme3HybridKEM_anonAdvantage_reduce`,
+an exact equality), and the bare hybrid's anonymity is at most `epsilonANO`
+(`hybrid768_anonAdvantage_le_epsANO`) under the free-rider premise on the ECDH
+leg and the ANO-CCA assumption on ML-KEM-768.
+
+The two shared-secret hiding terms and the key-independence term are left as
+they are; this theorem fills only the anonymity slot.
+
+**Same caveat as `hybrid768_anonAdvantage_le_epsANO`.** `mlkem768ANOCCA_assumed`
+quantifies over adversaries with no resource bound (see its docstring), so no
+useful `epsilonANO` satisfies it and this bound inherits that vacuity. The
+non-vacuous content is the chain of per-adversary steps: the scheme-3
+adversary's `cipherOf` projection maps through `scheme3AdvReduce` and
+`KEM.redAdv₂` to a concrete ML-KEM-768 anonymity adversary
+(`KEM.anonAdvantage_parallel_le_of_freeRider₁`). The anonymity game is the CPA,
+ciphertext-only one; no hybrid decapsulation oracle is modelled. -/
+theorem scheme3_unlinkAdvantage_le_of_hybrid768
+    {SpendingPub ViewingPub ViewingSecret EphemeralPub EcdhSecret ViewTag Address : Type}
+    [DecidableEq ViewTag] [DecidableEq Address]
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret :
+      DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
+    (combine : ViewingPub → EncapsulationKey mlkem768 mlkem768Encoding → EphemeralPub →
+      Ciphertext mlkem768 mlkem768Encoding → EcdhSecret → SharedSecret → SharedSecret)
+    (viewTag : SharedSecret → ViewTag)
+    (stealthAddress : SpendingPub → SharedSecret → Address)
+    (epsilonANO : ℝ)
+    (hfree : CiphertextFreeRider ecdhKem)
+    (hANO : mlkem768ANOCCA_assumed epsilonANO)
+    (adv : StealthScheme.UnlinkAdv
+      (Scheme3MetaAddress SpendingPub ViewingPub (EncapsulationKey mlkem768 mlkem768Encoding))
+      (Scheme3Announcement EphemeralPub (Ciphertext mlkem768 mlkem768Encoding) ViewTag
+        Address)) :
+    (StealthScheme.scheme3
+        (scheme3HybridKEM spendingPubGen
+          (scheme3ParallelHybrid768 ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+            combine))
+        viewTag stealthAddress).unlinkAdvantage adv ≤
+      sharedSecretHiding
+          (scheme3HybridKEM spendingPubGen
+            (scheme3ParallelHybrid768 ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+              combine))
+          (scheme3Aux viewTag stealthAddress) adv true
+        + auxKeyIndependence
+          (scheme3HybridKEM spendingPubGen
+            (scheme3ParallelHybrid768 ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+              combine))
+          (scheme3Aux viewTag stealthAddress) adv
+        + epsilonANO
+        + sharedSecretHiding
+          (scheme3HybridKEM spendingPubGen
+            (scheme3ParallelHybrid768 ecdhKem viewingPublicOfSecret encapsulationPublicOfSecret
+              combine))
+          (scheme3Aux viewTag stealthAddress) adv false := by
+  refine scheme3_unlinkAdvantage_le_of_anonAdvantage_le _ viewTag stealthAddress adv
+    epsilonANO ?_
+  rw [scheme3HybridKEM_anonAdvantage_reduce]
+  exact hybrid768_anonAdvantage_le_epsANO ecdhKem viewingPublicOfSecret
+    encapsulationPublicOfSecret combine epsilonANO hfree hANO _
 
 end PqStealth

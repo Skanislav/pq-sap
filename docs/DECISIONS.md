@@ -300,8 +300,8 @@ proven `q`-fold offset-subtraction reduction), the ROM bad-query bound had no qu
 adversary, and the ML-DSA point-mass bound was unprovable for an opaque `Prims`. See
 `docs/construction-a-security.md` for the current statements and their hypotheses.
 
-**Current guard count (2026-12-03).** `Axioms.lean` freezes **214**
-`#guard_msgs … in #print axioms …` blocks (counted: 213 lines; the file's 214th
+**Current guard count (2026-12-03).** `Axioms.lean` freezes **217**
+`#guard_msgs … in #print axioms …` blocks (counted: 216 lines; the file's 217th
 `#guard_msgs` is the module-docstring mention). The counts in the dated updates above
 are the totals at that date; the file is the ground truth and `lake build` is the
 check that they all still pass.
@@ -1636,9 +1636,15 @@ would put a query cap on the `Profile` layer's `indCcaAssumed` /
 port, not a doc change.
 
 **Also corrected here.** `Scheme3.lean` no longer claims the collapse "plugs
-into" the capstone's `hAnon` slot — no lemma connects
-`scheme3ParallelHybrid768` to `scheme3HybridKEM` (which additionally samples a
-spending public key), so that slot is open. And the claim that ML-KEM
+into" the capstone's `hAnon` slot by itself: `scheme3HybridKEM` additionally
+samples a spending public key, so a lemma connecting it to
+`scheme3ParallelHybrid768` was needed. *(That lemma has since landed, same day:
+`Scheme3.scheme3HybridKEM_anonAdvantage_reduce` is an exact equality
+`(scheme3HybridKEM spendingPubGen hk).anonAdvantage adv =
+hk.anonAdvantage (scheme3AdvReduce spendingPubGen adv)` for every adversary,
+and `ANOAssumption.scheme3_unlinkAdvantage_le_of_hybrid768` uses it to fill
+the slot with `epsilonANO`. The slot is closed; the result inherits the
+vacuity of `mlkem768ANOCCA_assumed` described above.)* And the claim that ML-KEM
 correctness is an "upstream VCVio placeholder" is withdrawn: `PerfectlyCorrect`
 is *false* at ML-KEM, since `decapsInternal` re-encrypts and Kyber's compression
 is lossy (failure ≈2^-164.8, not 0), so no lemma will ever fill it and
