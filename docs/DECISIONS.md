@@ -1593,6 +1593,13 @@ which is line drift from this branch's own additions, not a spec change. The
 untouched by this work.
 
 **Update (2026-12-04, `erc8441/vcvio-port`) — the hybrid arrow is proved.**
+*(Caveat added 2026-12-05: the arrow is proved, but its `epsilonANO` is only as
+meaningful as `mlkem768ANOCCA_assumed`, which quantifies over adversaries with
+no resource bound and therefore cannot hold for any useful ε — so this
+inequality is vacuous in practice. The tight statement is the per-adversary
+reduction `HybridKEM.anonAdvantage_parallel_le_of_freeRider₁`; see the
+2026-12-05 entry and that predicate's docstring.)*
+
 `hybrid768_anonAdvantage_le_assumed` now holds at `epsilonBad = 0`
 (`ANOAssumption.hybrid768_anonAdvantage_le_assumed_zero`), via
 `hybrid768_anonAdvantage_le_epsANO`: `CiphertextFreeRider ecdhKem` and
@@ -1978,3 +1985,36 @@ splice-resolved against main's log), D-036 keeps its number and its meaning as t
 boundary record, and this entry is the dated marker that the boundary moved. Nothing
 renumbers D-036 itself; `check_scope.py` keeps red-failing every PR that would carry
 scheme-3 identifiers to `main` — including this branch, until the merge it gates.
+
+**Update (2026-12-05) — the ANO-CCA assumption is vacuous as stated.**
+
+The 2026-12-04 arrow above is correct but its `epsilonANO` has no content.
+`mlkem768ANOCCA_assumed ε` quantifies over *every* `ANO_CCA_Adversary`, and
+`ProbCompRuntime.probComp` is the identity runtime with no cost model
+(`VCVio/OracleComp/ProbCompLift.lean:126` sets `evalDist = 𝒟` definitionally), so
+an "adversary" is any Lean function of unbounded power. Such an adversary can
+decide membership in `encaps pk₀`'s image and win with advantage near 1, so no
+useful `ε` satisfies the predicate and every theorem taking it as a hypothesis
+is empty. The earlier defence that the fixed-ε form "is not asymptotic" was
+itself the error: a concrete assumption must bound resources.
+
+**What remains meaningful.** `KEM.anonAdvantage_parallel_le_of_freeRider₁` is a
+per-adversary reduction — for every hybrid adversary it exhibits a concrete
+leg-2 adversary with at least that advantage. It needs no `ε` and is tight.
+Quote that one when the claim has to hold up.
+
+**The fix, scoped as its own item.** Restate the anonymity assumptions with an
+adversary budget. The in-tree idiom is a `WriterT` cost oracle
+(`VCVio.HashSig.SLHDSA.countAllHashes`, `.../Statement/Game.lean:122`), which
+would put a query cap on the `Profile` layer's `indCcaAssumed` /
+`anoCcaAssumed` / `mlkem768ANOCCA_assumed` uniformly. That is a research-sized
+port, not a doc change.
+
+**Also corrected here.** `Scheme3.lean` no longer claims the collapse "plugs
+into" the capstone's `hAnon` slot — no lemma connects
+`scheme3ParallelHybrid768` to `scheme3HybridKEM` (which additionally samples a
+spending public key), so that slot is open. And the claim that ML-KEM
+correctness is an "upstream VCVio placeholder" is withdrawn: `PerfectlyCorrect`
+is *false* at ML-KEM, since `decapsInternal` re-encrypts and Kyber's compression
+is lossy (failure ≈2^-164.8, not 0), so no lemma will ever fill it and
+completeness theorems stated under that hypothesis are vacuous at the instance.
