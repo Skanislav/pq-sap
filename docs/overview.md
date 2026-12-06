@@ -24,6 +24,14 @@ the derived address. D-024 leaves final normative format selection open.
 5. [Submission roadmap](research/erc-submission-gap-analysis.md): portable
    checker and asset-package work.
 
+Two notes bear on how far the KEM choice can vary. The
+[flexible-KEM schema](flexible-kem-schema.md) states, in plain English, what a
+stealth-address scheme actually needs from a KEM — and what it does not — so
+that swapping ML-KEM for another KEM is a matter of supplying four answers
+rather than redoing the argument. [KEM agility](research/kem-agility.md)
+answers the practical question: a break is retroactive, so a swap protects only
+future announcements, and for this scheme the KEM is privacy-only.
+
 [Python](../python/README.md) is the byte-level source of truth;
 [TypeScript](../js-client/README.md) independently replays its vectors.
 Generic KEM proofs provide conditional support. They do not yet supply a
