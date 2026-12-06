@@ -97,50 +97,26 @@ The generic results themselves — `anonAdvantage_eq_zero_of_freeRider`,
 `anonAdvantage_parallel_le_sum` — belong in VCVio's
 `CryptoFoundations/KeyEncapMech/`, where `ANO.lean` already lives, not in EthLib.
 
-## 5. The upstream contribution that does fit
+## 5. What we do not do: contribute upstream
 
-One small, curve-only lemma, in `EthLib/Cryptography/Proofs/Secp256k1/Order.lean`:
+**No contribution to EthLib is planned.** This section records the reasoning so
+it is not re-litigated.
 
-```lean
-theorem mul_generator_injective : Function.Injective (fun k : Fn => mul k generator)
-theorem existsUnique_eq_mul_generator {p : Point} (hp : p.isOnCurve = true) :
-    ∃! k : Fn, p = mul k generator
-```
+A curve-only lemma would fit — uniqueness of the private key for a public key,
+i.e. injectivity of `k ↦ k • G`, filling a gap between the docstring of
+`exists_eq_mul_generator` ("for one scalar `k`") and its statement (existence
+only). It would need no new imports and no VCVio. We are still not sending it:
 
-It closes a gap EthLib's own text admits: the docstring of
-`exists_eq_mul_generator` says "for one scalar `k`", but the statement gives only
-existence, not uniqueness. Nothing in `Proofs/Secp256k1/` states uniqueness for
-the concrete `mul`/`generator`. The proof uses no new imports and no VCVio.
+- The action item is about *our* assumptions, not about EthLib's backlog. Adding
+  a lemma we happen to want is a favour to us, and it costs EthLib's maintainers
+  review time for something no protocol rule needs.
+- EthLib accepts a specification contribution when a rule the protocol uses is
+  missing. Nothing in the protocol uses this.
+- It is not a prerequisite for anything here. Section 7 items 2 and 4 depend on
+  EthLib's *existing* lemmas; none of them needs one we would add.
 
-**A first sketch of the proof failed, and the reason is worth recording
-accurately.** It proposed `Module.smul_left_injective`
-(`Module/Torsion/Free.lean:204`) to split `k • P = 0`. That lemma requires
-`[Module.IsTorsionFree R M]`.
-
-An earlier version of this note justified the failure by claiming the group is
-not torsion-free — with the "counterexample" that a point of order `d ∣ n` gives
-`(n/d) • P = 0` with `n/d ≠ 0`. **That is wrong.** `n` is prime (EthLib's
-`Field.lean` establishes it by Pratt certificate), so the only point orders are
-`1` and `n`, and `ZMod n` acting on a cyclic group of order `n` *is* torsion-free.
-There is no such counterexample.
-
-The real obstruction is mechanical: Mathlib carries no `IsTorsionFree (ZMod n)
-curve.Point` instance, and building one needs the order facts — `card_point`,
-`addOrderOf_generator` — that the uniqueness lemma is itself meant to provide.
-It is circular, not false.
-
-The route below avoids the instance entirely and stands on its own. If
-`mul k generator = 0` then `toPoint (mul k generator) = 0`, so by `toPoint_mul'`
-we get `Fn.toZMod k • toPoint generator = 0`; writing `j : ZMod Fn.modulus` for
-`Fn.toZMod k`, `smul_eq_val_nsmul` turns this into `j.val • toPoint generator = 0`,
-and `addOrderOf_dvd_iff_nsmul_eq_zero` with `addOrderOf_generator` gives
-`Fn.modulus ∣ j.val`, hence `j = 0` by `ZMod.val_eq_zero`, hence `k = 0` by
-`Fn.toZMod.injective`. Injectivity of `mul · generator` then follows from
-subtraction, and uniqueness from the existing existence lemma.
-
-We need the result for the uniformity argument ("uniform scalar implies uniform
-point"), which belongs in the PR description, not in the tree. Every upstream
-title and diff stays curve-only: no ERC-8441, no ML-KEM, no "stealth".
+If this changes, the note will say so explicitly. Until then, treat any mention
+of an EthLib pull request in this repository as stale.
 
 ## 6. Dependency direction, and the pins
 
@@ -206,11 +182,11 @@ Immediately worthwhile, in order:
    `Axioms.lean` guards unchanged.
 2. Add a pinned `require EthLib` and prove a scratch file imports
    `EthLib.Cryptography.Proofs.Secp256k1.Order` from our non-module package.
-3. Open the `Order.lean` uniqueness PR.
-4. Instantiate `DKSAP` at `curve.Point` / `ZMod Fn.modulus` in a new module, with
+3. Instantiate `DKSAP` at `curve.Point` / `ZMod Fn.modulus` in a new module, with
    axiom guards.
-5. Report back to the working group: quote the scope rule, link the PR and the
-   instantiation, and state that the KEM assumptions' home is VCVio.
+4. Report back to the working group: quote the scope rule, cite the
+   instantiation, and state that the KEM assumptions' home is VCVio. No upstream
+   PR is offered.
 
 On the gated scheme-3 branch, later, move `Erc8441Concrete` onto EthLib's `Fn`,
 `Fn.ofBytes?`, `ByteOrder` and `encodeCompressed`, delete the fold lemmas, keep
