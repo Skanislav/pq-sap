@@ -159,6 +159,17 @@ as VCVio + PolyFun together, in a single build, with no stale `.olean` in play
 here as `failed to load header ... unexpected end of input`). Budget a full VCVio
 rebuild.
 
+**Done and verified.** `lean/lakefile.toml` and `lean/lake-manifest.json` now pin
+VCVio `de1c84d6` with PolyFun `7f64d8b2`; `lake build` completes 7003 jobs with
+zero errors, zero sorries, and the 230 `#print axioms` guards unchanged.
+
+One operational note that costs more time than the change itself: **build with
+bounded parallelism.** At the default this tree exhausts file descriptors and
+then reports failures that are not code errors — `Too many open files`,
+`failed to load header ... unexpected end of input`, and even transient git
+failures on an unmodified `.git/info/exclude`. `LEAN_NUM_THREADS=3 lake build`
+completes the whole tree in about 170 s.
+
 Of the directly imported modules, the four that changed were:
 
 | Module | Δ |
