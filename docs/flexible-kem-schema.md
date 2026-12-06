@@ -11,11 +11,13 @@ NewHope, Kyber. The stealth-key formula `P = A·XOF(S) + e₁` and the security
 argument are identical across the three. That is the schema this document
 describes, and it is the shape `lean/PqStealth/KEMProfile.lean` implements.
 
-## 1. The four questions a KEM must answer
+## 1. The four questions a KEM must answer to receive
 
-A stealth-address scheme uses its KEM for exactly four things. Each is a
-question with a precise answer, and each answer can be *supplied* by any KEM
-meeting the corresponding condition.
+A stealth-address scheme uses its KEM for exactly four things in order to
+*receive*. Each is a question with a precise answer, and each answer can be
+*supplied* by any KEM meeting the corresponding condition. (A fifth question
+arises on the spend side for schemes that derive a lattice key — see the scope
+caveat at the end of §2.)
 
 | Question | Answer | Why it is needed |
 |---|---|---|
@@ -34,13 +36,36 @@ Worth stating explicitly, because it is what makes the schema portable:
 - **No specific hardness assumption.** The schema asks for IND-CCA and ANO-CCA
   as *outcomes*. Whether a given KEM reaches them via module-LWE, plain LWE,
   ring-LWE, or a classical/quantum hybrid is the KEM's business.
-- **No algebraic structure at the scheme layer.** LWE over `ℤ_q^n`, RLWE over
-  `R_q`, MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps`
-  interface. (`Blinding.blinded_key_correctness` is stated over an arbitrary
-  commutative ring for the related derivation, but the *schema* needs none of
-  that.)
+- **No algebraic structure *for receiving*.** LWE over `ℤ_q^n`, RLWE over `R_q`,
+  MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps` interface,
+  and detection works for all three.
 - **No curve.** A classical ECDH leg is a KEM too; it just happens to satisfy
   the anonymity condition for free (see §4).
+
+### Scope caveat: receiving versus spending
+
+The four-obligation interface above is the **receiving** half — agreement,
+correctness, confidentiality, anonymity. A KEM that meets all four still may
+not support the *spend* side, and the difference is algebraic.
+
+Construction A derives the stealth key by masking a lattice public key:
+`expandBlind : K → (Fin l → R) × (Fin k → R)` (`ConstructionA.Prims`), and the
+blinded-key identity is stated over an arbitrary **commutative ring**
+(`Blinding.blinded_key_correctness`). So the shared secret must yield `η`-short
+ring elements — a KEM whose secret is an opaque hash output meets the four
+receiving obligations and still cannot instantiate Construction A.
+
+The commitment format (`0x02`, D-024) is different: `opener = SHA-256(OPEN ‖ ss)`
+and `commitment = keccak256(COMMIT ‖ spend_key ‖ opener)` need only hashes, no
+ring. That is why the format question and the spending question are separate —
+and why "KEM-agnostic" should be read as *agnostic for detection and
+addressing*, not as "any KEM works with any derived account".
+
+Adding a fifth obligation row is the honest generalisation:
+
+| # | Obligation | Statement | Applies to |
+|---|---|---|---|
+| 5 | **Spend compatibility** | the shared secret must yield ring-shaped material for the blinded-key derivation | only schemes whose account derives a lattice key (Construction A); **not** the hash-only commitment format |
 
 ## 3. The five obligations, and which are already generic
 
@@ -134,7 +159,9 @@ That is the sentence this document would like to end on, and does not yet.
 
 A stealth-address scheme is KEM-agnostic exactly to the extent that it depends
 on the KEM only through: a working `decaps`, an IND-CCA bound, and an ANO-CCA
-bound — plus, for hybrids, the free-riding condition. Everything else in this
+bound — plus, for hybrids, the free-riding condition, and, if the account
+derives a lattice key rather than a hash commitment, ring-shaped shared-secret
+material (§2's scope caveat). Everything else in this
 repository's scheme layer is either proved unconditionally or parameterised over
 an arbitrary ring. Swapping the KEM therefore means answering four questions
 afresh and re-using the entire argument; the one thing that must *not* be
