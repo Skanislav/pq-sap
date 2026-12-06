@@ -21,4 +21,4 @@ name = "PqStealth"
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
-rev = "1f43ff5b4908d5e145654cddca303f8edf7b13f8"
+rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"

@@ -110,13 +110,27 @@ theorem existsUnique_eq_mul_generator {p : Point} (hp : p.isOnCurve = true) :
 It closes a gap EthLib's own text admits: the docstring of
 `exists_eq_mul_generator` says "for one scalar `k`", but the statement gives only
 existence, not uniqueness. Nothing in `Proofs/Secp256k1/` states uniqueness for
-the concrete `mul`/`generator`. The proof should be short — `toPoint_mul'`,
-`toPoint_inj`, injectivity of scalar multiplication by a nonzero element of the
-group, then `Fn.toZMod.injective` — and uses no new imports and no VCVio.
+the concrete `mul`/`generator`. The proof uses no new imports and no VCVio.
 
-We need it for the uniformity argument ("uniform scalar implies uniform point"),
-which belongs in the PR description, not in the tree. Every upstream title and
-diff stays curve-only: no ERC-8441, no ML-KEM, no "stealth".
+**A first sketch of the proof was wrong, and the error is instructive.** It
+proposed `Module.smul_left_injective` (`Module/Torsion/Free.lean:204`) to split
+`k • P = 0`. That lemma requires `[Module.IsTorsionFree R M]`, and a group of
+order `n` is the opposite: a point of order `d ∣ n` gives `(n/d) • P = 0` with
+`n/d ≠ 0`. Torsion-freeness is exactly what a cyclic group of order `n` does not
+have, so the approach cannot work however it is arranged.
+
+The route that does work needs no torsion-freeness. If `mul k generator = 0` then
+`toPoint (mul k generator) = 0`, so by `toPoint_mul'` we get
+`Fn.toZMod k • toPoint generator = 0`; writing `j : ZMod Fn.modulus` for
+`Fn.toZMod k`, `smul_eq_val_nsmul` turns this into `j.val • toPoint generator = 0`,
+and `addOrderOf_dvd_iff_nsmul_eq_zero` with `addOrderOf_generator` gives
+`Fn.modulus ∣ j.val`, hence `j = 0` by `ZMod.val_eq_zero`, hence `k = 0` by
+`Fn.toZMod.injective`. Injectivity of `mul · generator` then follows from
+subtraction, and uniqueness from the existing existence lemma.
+
+We need the result for the uniformity argument ("uniform scalar implies uniform
+point"), which belongs in the PR description, not in the tree. Every upstream
+title and diff stays curve-only: no ERC-8441, no ML-KEM, no "stealth".
 
 ## 6. Dependency direction, and the pins
 
