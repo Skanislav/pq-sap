@@ -1,0 +1,167 @@
+# EthLib: what it is, what it does not cover, and how this repo relates to it
+
+*2026-12-06. Answers the working-group action item from the 2026-11-16 call
+("rewrite the stealth address specification assumptions from scratch into the
+EthLib library"). The short answer is that the item cannot be done as written,
+and that the part which can be done is worth more than the part which cannot.
+Companions: `flexible-kem-schema.md` (what a scheme needs from a KEM),
+`kem-agility.md` (what a swap can and cannot buy), `vcvio-mlkem-gap-analysis.md`
+(the shipping-side gap analysis).*
+
+## 1. The short answer
+
+**EthLib does not accept this work, by its own rule, and that rule is about
+scope rather than about Lean.** Three facts settle it:
+
+- **An Ethereum application ERC is out of scope.** `ARCHITECTURE.md` decides
+  where a specification lives by the EIP-7723 upgrade stages: "An EIP that no
+  upgrade has yet considered stays outside EthLib", and such work should either
+  live in a fork or be done by "another project [that] can also import a pinned
+  revision of EthLib and build on it". ERC-5564 and ERC-8441 are application-layer
+  standards with no upgrade slot, so no version of this material enters `master`.
+- **The exception route is closed.** A standard outside the EIP process can enter
+  only as an exception the maintainers pick and record in an issue, and "No
+  component is on the list today."
+- **The KEM layer would not fit even as a model.** EthLib's models cover
+  questions about primitives the protocol already uses (signature unforgeability,
+  commitment binding). A KEM-anonymity game for an unreferenced application ERC
+  has neither a specification to attach to nor a layer to sit in.
+
+So the correct response to the action item is not a partial rewrite. It is a
+stated reason plus a delivered contribution along the route EthLib itself names:
+**be the downstream project that pins EthLib.**
+
+## 2. What EthLib has that this repo lacks
+
+EthLib is `ethereum/EthLib`, "formally verified Ethereum primitives, written in
+Lean", CC0, default branch `master`. The foundations match ours exactly — Lean
+`v4.36.0`, Mathlib `fc4f59e5` — so there is no toolchain migration.
+
+Its `EthLib/Cryptography/Secp256k1/` specification covers the curve to a depth
+this repo does not attempt: `Field`, `Montgomery`, `Inverse`, `Sqrt`, `Curve`
+(the SEC 1 §2.2.1 group law), `MulAdd`, `Encoding`, `Ecdsa`, `Recovery`, `Sign`
+(RFC 6979), `Ecdh`, `Address`. The proofs cover the fields by Pratt certificate,
+the group order (`card_point`), that every on-curve point is a multiple of the
+generator, encoding round-trips, ECDSA correctness and low-s malleability,
+recovery both ways, and, for ECDH, `ecdh_comm` plus `exists_ecdh_eq_ok` for two
+nonzero keys.
+
+Two consequences for us are concrete:
+
+- **`DKSAP.lean` is generic** over `[Field F] [AddCommGroup G] [Module F G]`
+  (`DKSAP.lean:41`). EthLib
+  supplies exactly such a `Module (ZMod Fn.modulus) curve.Point` (`Order.lean:126`,
+  over `card_point`), so ERC-5564 scheme 1 can be stated on the real curve as an
+  instantiation rather than as an abstract model.
+- **The byte layer shrinks.** `Fn.ofBytes?` rejects out-of-range values rather
+  than reducing them, matching ERC-8441's `offsetScalar` rule; `ByteOrder`'s
+  `ofBE_toBE_of_lt` covers what our `natOfBE_bytesBE_32` re-proves by hand.
+
+## 3. What EthLib does not have, and we must keep
+
+| Needed by us | Status in EthLib |
+|---|---|
+| SHA3-256 | **Absent.** `Hash/Keccak.lean` defines `keccak256`/`keccak512` only. SHA3-256 appears solely as a padding contrast at line 455. The ERC-8441 combiner needs it, so it stays ours. |
+| ML-KEM / any PQ primitive | Absent entirely. No KEM module, no PQ content. |
+| Stealth-address offset derivation | Absent. EthLib has SEC 1 ECDH, which returns the x-coordinate; the offset construction is not in it. |
+| Constant-time guarantee | **Explicitly disclaimed.** `SOUNDNESS.md` gap A3: "no constant-time claim". Fine for a Lean model; not fine as a path for real spending or viewing secrets. Those keep the libsecp256k1 FFI route. |
+| `native_decide` | Rejected outright (`check-decls` fails on any new use). Our eight hash KATs could not move upstream as they stand. |
+
+## 4. Correcting the free-rider intuition
+
+An earlier draft of this note proposed sending EthLib a lemma to the effect that
+a KEM whose ciphertext embeds the recipient public key makes anonymity free to
+win, treating EthLib's ECDH as such a KEM. **That is backwards, and the mistake
+is worth recording because it is easy to make.**
+
+`CiphertextFreeRider` (`ANOAssumption.lean:211`) requires the leg's *ciphertext
+marginal* to be **independent** of the recipient public key:
+
+```
+∀ pk pk', 𝒟[Prod.fst <$> ecdhKem.encaps pk] = 𝒟[Prod.fst <$> ecdhKem.encaps pk']
+```
+
+A KEM that embeds the public key in its ciphertext is the **counterexample** to
+this hypothesis, not an instance of it. The free rider is the good case: a leg
+whose ciphertext reveals nothing about the recipient contributes exactly zero
+anonymity advantage (`anonAdvantage_eq_zero_of_freeRider`). ECDH with
+`R = r·G` as the ciphertext is a free rider; ECDH with `pk` inside the
+ciphertext is not.
+
+Two further points follow. EthLib has no "secp256k1 offset construction" to
+criticise — it has SEC 1 ECDH and nothing stealth-shaped. And a KEM framing of
+it would have no published source, failing EthLib's rule that every definition
+names the document it implements. **No free-rider lemma goes upstream.**
+
+The generic results themselves — `anonAdvantage_eq_zero_of_freeRider`,
+`anonAdvantage_parallel_le_sum` — belong in VCVio's
+`CryptoFoundations/KeyEncapMech/`, where `ANO.lean` already lives, not in EthLib.
+
+## 5. The upstream contribution that does fit
+
+One small, curve-only lemma, in `EthLib/Cryptography/Proofs/Secp256k1/Order.lean`:
+
+```lean
+theorem mul_generator_injective : Function.Injective (fun k : Fn => mul k generator)
+theorem existsUnique_eq_mul_generator {p : Point} (hp : p.isOnCurve = true) :
+    ∃! k : Fn, p = mul k generator
+```
+
+It closes a gap EthLib's own text admits: the docstring of
+`exists_eq_mul_generator` says "for one scalar `k`", but the statement gives only
+existence, not uniqueness. Nothing in `Proofs/Secp256k1/` states uniqueness for
+the concrete `mul`/`generator`. The proof should be short — `toPoint_mul'`,
+`toPoint_inj`, injectivity of scalar multiplication by a nonzero element of the
+group, then `Fn.toZMod.injective` — and uses no new imports and no VCVio.
+
+We need it for the uniformity argument ("uniform scalar implies uniform point"),
+which belongs in the PR description, not in the tree. Every upstream title and
+diff stays curve-only: no ERC-8441, no ML-KEM, no "stealth".
+
+## 6. Dependency direction, and the pins
+
+Becoming a downstream consumer is the supported route: `ARCHITECTURE.md` names it,
+`tests/downstream/Consumer.lean` exercises it, and CC0 places no obligations on
+this repo.
+
+EthLib pins VCVio at `de1c84d6` (2026-11-29). This repo pins `1f43ff5b`
+(2026-11-24, VCVio #1187, the ANO-CCA merge). The earlier pin **is an ancestor**
+of the later one — 38 commits, 841 files touched overall — but of the 22 VCVio
+modules this repo imports, only four changed, and every change is additive:
+
+| Module | Δ |
+|---|---|
+| `OracleComp/QueryTracking/LoggingOracle/Core.lean` | +113 / −31 (proof rewrites, one `universe` line) |
+| `OracleComp/EvalDist/Measure.lean` | +63 / −0 |
+| `OracleComp/Constructions/SampleableType/Measure.lean` | +15 / −2 |
+| `OracleComp/ProbComp.lean` | +10 / −2 (docstring only) |
+
+No declaration this repo uses is removed or re-typed, and `KeyEncapMech/` is
+untouched. One addition is directly useful:
+`evalDist_bind_and_le_add_of_not_bad`, a bad-event bound of exactly the shape our
+proofs hand-roll.
+
+Treat EthLib, VCVio and Mathlib as **one pin**. Pin EthLib by commit, never by
+`master`, and take VCVio from whatever that commit pins. Do not run a split pin
+even though only the `Security/` files import VCVio.
+
+## 7. Sequence
+
+Immediately worthwhile, in order:
+
+1. Bump VCVio `1f43ff5b` → `de1c84d6` as its own change; keep the 230
+   `Axioms.lean` guards unchanged.
+2. Add a pinned `require EthLib` and prove a scratch file imports
+   `EthLib.Cryptography.Proofs.Secp256k1.Order` from our non-module package.
+3. Open the `Order.lean` uniqueness PR.
+4. Instantiate `DKSAP` at `curve.Point` / `ZMod Fn.modulus` in a new module, with
+   axiom guards.
+5. Report back to the working group: quote the scope rule, link the PR and the
+   instantiation, and state that the KEM assumptions' home is VCVio.
+
+On the gated scheme-3 branch, later, move `Erc8441Concrete` onto EthLib's `Fn`,
+`Fn.ofBytes?`, `ByteOrder` and `encodeCompressed`, delete the fold lemmas, keep
+our SHA3-256, and then state the refinement from concrete `ecdh` to the scheme-3
+EC leg. That refinement is the real missing link: `Erc8441Concrete` is imported
+only by `Axioms.lean`, so nothing currently connects the byte layer to
+`Scheme3`'s abstract model.

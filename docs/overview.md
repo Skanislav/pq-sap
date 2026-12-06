@@ -31,6 +31,10 @@ that swapping ML-KEM for another KEM is a matter of supplying four answers
 rather than redoing the argument. [KEM agility](research/kem-agility.md)
 answers the practical question: a break is retroactive, so a swap protects only
 future announcements, and for this scheme the KEM is privacy-only.
+[EthLib](research/ethlib-downstream.md) records where the group's formal-primitive
+work actually lives: EthLib excludes an application ERC by its own scope rule, so
+this repo is the downstream consumer it names — pinning its proved secp256k1
+rather than re-deriving the curve.
 
 [Python](../python/README.md) is the byte-level source of truth;
 [TypeScript](../js-client/README.md) independently replays its vectors.
