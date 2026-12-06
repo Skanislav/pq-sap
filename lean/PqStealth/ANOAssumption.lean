@@ -393,23 +393,26 @@ formulation change trips over them.
 This mirrors the negative-control discipline of `Controls.lean`.
 -/
 
-/-- A Diffie–Hellman-shaped KEM: `encaps pk = (r, dh r pk)`. The published
-ciphertext is the ephemeral public key `r`, drawn with no reference to `pk`; the
-shared secret `dh r pk` emphatically does depend on it. This is the structural
-shape every ECDH leg has. -/
-def dhShapeKEM (G : Type) (draw : ProbComp G) (dh : G → PUnit → G) : KEM PUnit PUnit G G where
-  keygen := pure (PUnit.unit, PUnit.unit)
+/-- A Diffie–Hellman-shaped KEM with a genuine key type: `encaps pk = (r, dh r pk)`.
+The published ciphertext is the ephemeral public key `r`, drawn with no reference
+to `pk`; the shared secret is an arbitrary `dh r pk`, so it is free to depend on
+the recipient in any way. That asymmetry is the whole point — and it is what an
+earlier version of this file got wrong, by giving `dh` a singleton key type, which
+made the "the secret does depend on `pk`" claim inexpressible. -/
+def dhShapeKEM (G PK : Type) [Inhabited PK] (draw : ProbComp G) (dh : G → PK → G) :
+    KEM PK PK G G where
+  keygen := pure (default, default)
   encaps := fun pk => do let r ← draw; pure (r, dh r pk)
   decaps := fun _ _ => pure none
 
 /-- **The free-rider property is inhabited.** For a `dhShapeKEM`, the ciphertext
-marginal is `draw` regardless of the recipient, so the predicate holds — and it
-holds for the *ciphertext*, not because the shared secret is also
-recipient-independent (it is not). -/
-theorem dhShapeKEM_freeRider (G : Type) (draw : ProbComp G) (dh : G → PUnit → G) :
-    CiphertextFreeRider (dhShapeKEM G draw dh) := by
+marginal is `draw` regardless of the recipient, while the shared secret may be
+any function of both — the predicate constrains only the ciphertext. -/
+theorem dhShapeKEM_freeRider (G PK : Type) [Inhabited PK] (draw : ProbComp G)
+    (dh : G → PK → G) : CiphertextFreeRider (dhShapeKEM G PK draw dh) := by
   intro _ pk pk'
-  rfl
+  simp only [dhShapeKEM, map_eq_bind_pure_comp, Function.comp_def, bind_assoc,
+    pure_bind]
 
 /-- A KEM that embeds the recipient in its ciphertext: `encaps pk = ((r, pk), r)`.
 Its ciphertext marginal plainly does depend on `pk`. -/
