@@ -800,10 +800,21 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-! ## The concrete ERC-8441 constant layer (`Erc8441Concrete`)
 
-These are numeral and byte-length identities. They were `native_decide`, which
-adds a per-theorem `_native.native_decide.ax` axiom — invisible to this audit
-because the module was not imported here. They are now kernel `decide`, which
-is why the expected lists are empty.
+**Six** lemmas from that module are guarded here — the numeral and byte-length
+identities. They were `native_decide`, which adds a per-theorem
+`_native.native_decide.ax` axiom, invisible to this audit because the module was
+not imported here; they are now kernel `decide`, hence the empty lists.
+
+This is **not** an audit of the whole module. `Erc8441Concrete` carries ~50
+declarations, including SHA-3/SHA-256 constructions and their round-trip and
+length theorems; those are not guarded here. Spot-checked, the digest-length and
+`natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
+that is a check, not a guard — a regression there would not fail the build.
+
+The genuinely un-auditable part is `Crypto/KAT`: its eight KAT theorems are
+`native_decide` over SHA-256/SHA3-256 computations, which `decide` cannot reduce.
+A guard there would assert kernel backing the kernel cannot give, so there is
+none, by design.
 -/
 
 /-- info: 'PqStealth.Erc8441.Secp256k1.n_lt_p' does not depend on any axioms -/
