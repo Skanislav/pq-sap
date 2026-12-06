@@ -15,10 +15,10 @@ by the Python harness in `python/erc8441_ref/`), expressed at the VCVio pin
 **Status.** Fully typechecked with Lean v4.32.0 at the pinned VCVio
 (compile exit 0, zero errors, zero warnings, zero sorries; digest-size and
 round-trip theorems proved — see `natOfBE_bytesBE_32`, `sha3_256_length`,
-`sha256_length`, `viewTag_length`). Not yet imported by `PqStealth.lean`,
-so it does not join the default build until the import wire-up. Numeric
-constants (p, n, DS, byte lengths) are checked by `native_decide` / the
-proved theorems below.
+`sha256_length`, `viewTag_length`). Imported by `PqStealth.lean`, so it is in
+the default build. Numeric constants (p, n, DS, byte lengths) are checked by
+kernel `decide` — no `native_decide`, so no per-theorem axioms; the six such
+lemmas are guarded in `Axioms.lean` at "no axioms".
 
 Constructions (ERC §1.1–§1.3, §2): combiner
 `hybrid_combine = SHA3-256(DS ‖ ss_ec ‖ ss_pq ‖ epk ‖ ct ‖ viewing_pk_ec ‖ ek)`
@@ -43,9 +43,9 @@ def Secp256k1.p : ℕ := 1157920892373161954235709850086879078532699846656405640
 uses is only `0 < n` and `n < p`, plus rejection sampling against it. -/
 def Secp256k1.n : ℕ := 115792089237316195423570985008687907852837564279074904382605163141518161494337
 
-/-- `n < p` (numeral comparison, native_decide — safe: both sides are
-closed numerals). -/
-theorem Secp256k1.n_lt_p : Secp256k1.n < Secp256k1.p := by native_decide
+/-- `n < p`: a comparison of two closed numerals, kernel-checked by `decide`
+(no `native_decide`, so no per-theorem axiom). -/
+theorem Secp256k1.n_lt_p : Secp256k1.n < Secp256k1.p := by decide
 
 /-- Generative secp256k1 scalars, rejection-sampled into `[0, n)`. -/
 abbrev Scalar := Fin Secp256k1.n
@@ -66,7 +66,7 @@ def asciiBytes (s : String) : ByteArray := s.toUTF8
 
 /-- The DS constant encodes to exactly 28 bytes. -/
 theorem domainSeparator_bytes_length : (asciiBytes domainSeparator).size = 28 := by
-  native_decide
+  decide
 
 /-! ## Byte helpers -/
 
@@ -469,17 +469,17 @@ def offsetScalar (ss : ByteArray) : Option Scalar :=
 abbrev Point33 : Type := ByteArray
 
 /-- ML-KEM-768 encapsulation key: 1184 B (FIPS 203 §7.1: 3·384 + 32). -/
-theorem ek_length : 1184 = 3 * 384 + 32 := by native_decide
+theorem ek_length : 1184 = 3 * 384 + 32 := by decide
 
 /-- The meta-address length budget: 33 + 33 + 1184 = 1250 B (ERC §2.2). -/
-theorem meta_length : 1250 = 33 + 33 + 1184 := by native_decide
+theorem meta_length : 1250 = 33 + 33 + 1184 := by decide
 
 /-- The announcement payload budget: `epk ‖ ct` = 33 + 1088 = 1121 B
 (ERC §2.3; 1088 = ML-KEM-768 ciphertext per FIPS 203 §7.2). -/
-theorem announcement_payload_length : 1121 = 33 + 1088 := by native_decide
+theorem announcement_payload_length : 1121 = 33 + 1088 := by decide
 
 /-- The seed envelope: 32+32+64 = 128 B (§2.1: spending_seed ‖ viewing_ec_seed
 ‖ (d ‖ z)). -/
-theorem seed_envelope_length : 128 = 32 + 32 + 64 := by native_decide
+theorem seed_envelope_length : 128 = 32 + 32 + 64 := by decide
 
 end PqStealth.Erc8441

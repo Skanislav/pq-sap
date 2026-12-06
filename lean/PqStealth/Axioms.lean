@@ -28,6 +28,7 @@ import PqStealth.BlindingEntropy
 import PqStealth.SpendSecurity
 import PqStealth.ConstructionASecurity
 import PqStealth.KEMProfile
+import PqStealth.Erc8441Concrete
 import PqStealth.MLKEMProfile
 
 /-!
@@ -796,3 +797,29 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond
+
+/-! ## The concrete ERC-8441 constant layer (`Erc8441Concrete`)
+
+These are numeral and byte-length identities. They were `native_decide`, which
+adds a per-theorem `_native.native_decide.ax` axiom — invisible to this audit
+because the module was not imported here. They are now kernel `decide`, which
+is why the expected lists are empty.
+-/
+
+/-- info: 'PqStealth.Erc8441.Secp256k1.n_lt_p' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.n_lt_p
+
+/-- info: 'PqStealth.Erc8441.domainSeparator_bytes_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.domainSeparator_bytes_length
+
+/-- info: 'PqStealth.Erc8441.ek_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ek_length
+
+/-- info: 'PqStealth.Erc8441.meta_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.meta_length
+
+/-- info: 'PqStealth.Erc8441.announcement_payload_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.announcement_payload_length
+
+/-- info: 'PqStealth.Erc8441.seed_envelope_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seed_envelope_length
