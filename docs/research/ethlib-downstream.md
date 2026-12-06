@@ -112,16 +112,26 @@ It closes a gap EthLib's own text admits: the docstring of
 existence, not uniqueness. Nothing in `Proofs/Secp256k1/` states uniqueness for
 the concrete `mul`/`generator`. The proof uses no new imports and no VCVio.
 
-**A first sketch of the proof was wrong, and the error is instructive.** It
-proposed `Module.smul_left_injective` (`Module/Torsion/Free.lean:204`) to split
-`k • P = 0`. That lemma requires `[Module.IsTorsionFree R M]`, and a group of
-order `n` is the opposite: a point of order `d ∣ n` gives `(n/d) • P = 0` with
-`n/d ≠ 0`. Torsion-freeness is exactly what a cyclic group of order `n` does not
-have, so the approach cannot work however it is arranged.
+**A first sketch of the proof failed, and the reason is worth recording
+accurately.** It proposed `Module.smul_left_injective`
+(`Module/Torsion/Free.lean:204`) to split `k • P = 0`. That lemma requires
+`[Module.IsTorsionFree R M]`.
 
-The route that does work needs no torsion-freeness. If `mul k generator = 0` then
-`toPoint (mul k generator) = 0`, so by `toPoint_mul'` we get
-`Fn.toZMod k • toPoint generator = 0`; writing `j : ZMod Fn.modulus` for
+An earlier version of this note justified the failure by claiming the group is
+not torsion-free — with the "counterexample" that a point of order `d ∣ n` gives
+`(n/d) • P = 0` with `n/d ≠ 0`. **That is wrong.** `n` is prime (EthLib's
+`Field.lean` establishes it by Pratt certificate), so the only point orders are
+`1` and `n`, and `ZMod n` acting on a cyclic group of order `n` *is* torsion-free.
+There is no such counterexample.
+
+The real obstruction is mechanical: Mathlib carries no `IsTorsionFree (ZMod n)
+curve.Point` instance, and building one needs the order facts — `card_point`,
+`addOrderOf_generator` — that the uniqueness lemma is itself meant to provide.
+It is circular, not false.
+
+The route below avoids the instance entirely and stands on its own. If
+`mul k generator = 0` then `toPoint (mul k generator) = 0`, so by `toPoint_mul'`
+we get `Fn.toZMod k • toPoint generator = 0`; writing `j : ZMod Fn.modulus` for
 `Fn.toZMod k`, `smul_eq_val_nsmul` turns this into `j.val • toPoint generator = 0`,
 and `addOrderOf_dvd_iff_nsmul_eq_zero` with `addOrderOf_generator` gives
 `Fn.modulus ∣ j.val`, hence `j = 0` by `ZMod.val_eq_zero`, hence `k = 0` by
