@@ -736,11 +736,23 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.b1_branch_false' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.b1_branch_false
 
+/-- info: 'PqStealth.KEM.b1_branch_true' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.b1_branch_true
+
 /-- info: 'PqStealth.KEM.keygen_commute_encaps_block' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.keygen_commute_encaps_block
 
 /-- info: 'PqStealth.KEM.b2_branch_true' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.b2_branch_true
+
+/-- info: 'PqStealth.KEM.hybridBranch_true_false_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybridBranch_true_false_eq
+
+/-- info: 'PqStealth.KEM.hybridBranch_false_false_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybridBranch_false_false_eq
+
+/-- info: 'PqStealth.KEM.h₁_of_branch_relations' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.h₁_of_branch_relations
 
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum
@@ -781,3 +793,6 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.pkEmbeddingKEM_not_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.pkEmbeddingKEM_not_freeRider
+
+/-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond

@@ -575,6 +575,90 @@ theorem b1_branch_false
     (fun __x b => kem₂.encaps a.1 >>= fun ck =>
       adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))]
 
+set_option maxHeartbeats 2400000 in
+/-- **Reduction B₁'s true branch** matches the hybrid H₁ measure: leg 1
+encapsulates to recipient 1 (the *second* leg-1 keygen), while `redAdv₁` keeps
+leg 2 pinned to its first keypair (recipient 0). The draw order is the `false`
+branch's — `kg₁; kg₁'; enc₁; kg₂; kg₂'; enc₂` against
+`kg₁; kg₂; kg₁'; kg₂'; enc₁; enc₂` — so the peel-and-slide proof transfers with
+`enc₁` retargeted from `x.1` to `x_1.1`.
+
+The right-hand side is the H₁ hybrid, i.e. `hybridBranch … true false`, written
+as an explicit computation to avoid a forward reference to `hybridBranch`. Note
+it is **not** `parallel.encaps a.2`, which encapsulates *both* legs to recipient
+1 (that is H₂, `redAdv₂`'s domain), whereas `redAdv₁`'s true branch varies only
+leg 1. -/
+theorem b1_branch_true
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    𝒟[kem₁.anonSetup >>= kem₁.anonBranch (redAdv₁ kem₂ adv) true]
+      = 𝒟[((parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>= fun a => do
+            let ck₁ ← kem₁.encaps a.2.1
+            let ck₂ ← kem₂.encaps a.1.2
+            adv a.1 a.2 (ck₁.1, ck₂.1))] := by
+  simp only [ite_true, KEM.anonSetup, KEM.anonBranch,
+    redAdv₁, parallel, bind_assoc, pure_bind]
+  -- goal: kg₁; kg₁'; enc₁(x_1); kg₂; kg₂'; enc₂  =  kg₁; kg₂; kg₁'; kg₂'; enc₁; enc₂
+  refine evalDist_bind_congr' (mx := kem₁.keygen)
+    (f := fun (x : PK₁ × SK₁) =>
+      kem₁.keygen >>= fun x_1 =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.keygen >>= fun a =>
+      kem₂.keygen >>= fun b =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))
+    (g := fun (x : PK₁ × SK₁) =>
+      kem₂.keygen >>= fun a =>
+      kem₁.keygen >>= fun x_1 =>
+      kem₂.keygen >>= fun b =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1)) ?_
+  intro x
+  -- bring kg₂ to the front of the RHS so both sides start with kg₁'.
+  rw [evalDist_bind_bind_swap kem₂.keygen kem₁.keygen
+    (fun a x_1 => kem₂.keygen >>= fun b =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))]
+  refine evalDist_bind_congr' (mx := kem₁.keygen)
+    (f := fun (x_1 : PK₁ × SK₁) =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.keygen >>= fun a =>
+      kem₂.keygen >>= fun b =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))
+    (g := fun (x_1 : PK₁ × SK₁) =>
+      kem₂.keygen >>= fun a =>
+      kem₂.keygen >>= fun b =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1)) ?_
+  intro x_1
+  -- enc₁; kg₂; kg₂'; enc₂; adv  =  kg₂; kg₂'; enc₁; enc₂; adv
+  rw [evalDist_bind_bind_swap (kem₁.encaps x_1.1) kem₂.keygen
+    (fun __x a => kem₂.keygen >>= fun b =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))]
+  refine evalDist_bind_congr' (mx := kem₂.keygen)
+    (f := fun (a : PK₂ × SK₂) =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.keygen >>= fun b =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))
+    (g := fun (a : PK₂ × SK₂) =>
+      kem₂.keygen >>= fun b =>
+      kem₁.encaps x_1.1 >>= fun __x =>
+      kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1)) ?_
+  intro a
+  -- enc₁; kg₂'; enc₂; adv  =  kg₂'; enc₁; enc₂; adv
+  rw [evalDist_bind_bind_swap (kem₁.encaps x_1.1) kem₂.keygen
+    (fun __x b => kem₂.encaps a.1 >>= fun ck =>
+      adv (x.1, a.1) (x_1.1, b.1) (__x.1, ck.1))]
+
 /-- **Reduction B₂** for the sum bound: symmetric, with leg 1 held fixed at
 recipient 1 (its two keypairs sampled here) and the leg-2 ciphertext varying
 between branches H₁ and H₂. -/
@@ -887,6 +971,53 @@ theorem hybridBranch_true_true_eq
       = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv true true := by
   simp only [hybridBranch, parallel, ite_true, bind_assoc, pure_bind]
 
+/-- The right-hand side of `b1_branch_true` is the hybrid H₁
+(`hybridBranch … true false`): leg 1 to recipient 1, leg 2 to recipient 0. -/
+theorem hybridBranch_true_false_eq
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    ((parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>= fun a => do
+        let ck₁ ← kem₁.encaps a.2.1
+        let ck₂ ← kem₂.encaps a.1.2
+        adv a.1 a.2 (ck₁.1, ck₂.1))
+      = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv true false := by
+  simp only [hybridBranch, Bool.false_eq_true, ite_true, ite_false]
+
+/-- The right-hand side of `b1_branch_false` is the hybrid H₀
+(`hybridBranch … false false`): both legs to recipient 0. -/
+theorem hybridBranch_false_false_eq
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    ((parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>= fun a =>
+        (parallel kem₁ kem₂ pub₁ pub₂ combine).encaps a.1 >>= fun ck =>
+        adv a.1 a.2 ck.1)
+      = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv false false := by
+  simp only [hybridBranch, parallel, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
+
+/-- **`h₁` of `anonAdvantage_parallel_le_sum` holds unconditionally.** Combining
+`b1_branch_true` (the `true` branch is H₁) and `b1_branch_false` (the `false`
+branch is H₀) with `anonAdvantage_eq_branchDistAdvantage` identifies the
+reduction's advantage with the H₁/H₀ distributional distance, discharging the
+hypothesis. -/
+theorem h₁_of_branch_relations
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    anonAdvantage kem₁ (redAdv₁ kem₂ adv)
+      = (hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv true false).boolDistAdvantage
+          (hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv false false) := by
+  rw [anonAdvantage_eq_branchDistAdvantage]
+  unfold PFunctor.FreeM.boolDistAdvantage
+  rw [b1_branch_true kem₁ kem₂ pub₁ pub₂ combine adv,
+    b1_branch_false kem₁ kem₂ pub₁ pub₂ combine adv,
+    hybridBranch_true_false_eq kem₁ kem₂ pub₁ pub₂ combine adv,
+    hybridBranch_false_false_eq kem₁ kem₂ pub₁ pub₂ combine adv]
+
 /-- **Leg 1's recipient is invisible in the hybrid.** If leg 1's ciphertext
 marginal does not depend on the public key, the mixed hybrid's measure does not
 depend on which recipient leg 1 encapsulates to. Only `ck₁.1` reaches the
@@ -958,6 +1089,24 @@ theorem anonAdvantage_parallel_le_of_freeRider₁
       hybridBranch_true_true_eq kem₁ kem₂ pub₁ pub₂ combine adv]
   have hsum := anonAdvantage_parallel_le_sum kem₁ kem₂ pub₁ pub₂ combine adv h₁ h₂
   rwa [h0, zero_add] at hsum
+
+set_option maxHeartbeats 2400000 in
+/-- **The sum bound, unconditional.** Both branch-relation hypotheses of
+`anonAdvantage_parallel_le_sum` are now discharged. -/
+theorem anonAdvantage_parallel_le_sum_uncond
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+    (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
+    (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K)
+    (adv : StealthScheme.UnlinkAdv (PK₁ × PK₂) (C₁ × C₂)) :
+    anonAdvantage (parallel kem₁ kem₂ pub₁ pub₂ combine) adv
+      ≤ anonAdvantage kem₁ (redAdv₁ kem₂ adv) + anonAdvantage kem₂ (redAdv₂ kem₁ adv) := by
+  refine anonAdvantage_parallel_le_sum kem₁ kem₂ pub₁ pub₂ combine adv ?_ ?_
+  · exact h₁_of_branch_relations kem₁ kem₂ pub₁ pub₂ combine adv
+  · rw [anonAdvantage_eq_branchDistAdvantage]
+    unfold PFunctor.FreeM.boolDistAdvantage
+    rw [b2_branch_true kem₁ kem₂ pub₁ pub₂ combine adv,
+      b2_branch_false kem₁ kem₂ pub₁ pub₂ combine adv,
+      hybridBranch_true_true_eq kem₁ kem₂ pub₁ pub₂ combine adv]
 
 end KEM
 
