@@ -138,10 +138,28 @@ Becoming a downstream consumer is the supported route: `ARCHITECTURE.md` names i
 `tests/downstream/Consumer.lean` exercises it, and CC0 places no obligations on
 this repo.
 
-EthLib pins VCVio at `de1c84d6` (2026-11-29). This repo pins `1f43ff5b`
+EthLib pins VCVio at `de1c84d6` (2026-11-29). This repo pinned `1f43ff5b`
 (2026-11-24, VCVio #1187, the ANO-CCA merge). The earlier pin **is an ancestor**
-of the later one — 38 commits, 841 files touched overall — but of the 22 VCVio
-modules this repo imports, only four changed, and every change is additive:
+of the later one: 38 commits, 249 files under `VCVio/`.
+
+**My first characterisation of this bump was too optimistic and is corrected
+here.** Comparing only the 22 modules this repo *imports directly* showed four
+changed and all additively — which is true, and irrelevant, because Lean rebuilds
+transitively. The bump pulls PolyFun from `713d8857` to `7f64d8b2` as well, and
+the VCVio tree we do not import directly is where the churn is. One instance that
+matters: `OracleComp/Coercions/SubSpec/Basic.lean:140` changed a
+`lemma ... : h.toLens.IsCartesian := fun t => ...` into a `where`-structure
+literal, which only compiles against the newer PolyFun. A stale PolyFun therefore
+produces `invalid {...} notation, expected type is not of the form (C ...)` — a
+failure that looks like corruption but is a real cross-pin coupling.
+
+So the bump is **a dependency-coherent move, not a trivial one**: it must be done
+as VCVio + PolyFun together, in a single build, with no stale `.olean` in play
+(concurrent `lake build` invocations in the same tree corrupt artifacts; observed
+here as `failed to load header ... unexpected end of input`). Budget a full VCVio
+rebuild.
+
+Of the directly imported modules, the four that changed were:
 
 | Module | Δ |
 |---|---|
