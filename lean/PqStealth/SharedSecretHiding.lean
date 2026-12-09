@@ -48,7 +48,7 @@ section Bridges
 
 /-- An independent draw may be pulled to the front of a two-step prefix (the
 dependent-prefix form of `Reorder.evalDist_pull₃`). -/
-theorem evalDist_bind_pull_front {α β δ ζ : Type}
+theorem evalDist_bind_pull_front {α β δ ζ : Type} [MeasurableSpace ζ]
     (oa : ProbComp α) (ob : α → ProbComp β) (od : ProbComp δ)
     (k : α → β → δ → ProbComp ζ) :
     𝒟[(do let a ← oa; let b ← ob a; let d ← od; k a b d)] =
@@ -63,7 +63,7 @@ theorem evalDist_bind_pull_front {α β δ ζ : Type}
 /-- Boolean games with the same output distribution have the same bias. -/
 theorem boolBiasAdvantage_congr {p q : ProbComp Bool} (h : 𝒟[p] = 𝒟[q]) :
     p.boolBiasAdvantage = q.boolBiasAdvantage := by
-  simp only [ProbComp.boolBiasAdvantage, probOutput_def, h]
+  simp only [PFunctor.FreeM.boolBiasAdvantage, h]
 
 end Bridges
 
@@ -87,14 +87,15 @@ noncomputable def rorNormalForm (b : Bool) : ProbComp Bool := do
 
 /-- VCVio's IND-CPA game for the branch-`b` reduction adversary IS the normal
 form: the hidden bit commutes to the front, and on `b = true` the two keypair
-draws are swapped as well. -/
-theorem indCpaGame_eq_evalDist_normalForm (b : Bool) :
-    KEMScheme.IND_CPA_Game ProbCompRuntime.probComp (indCpaAdv kem auxGen adv b) =
+draws are swapped as well. Stated at the level of output measures: the game and
+the normal form are computations, and only their distributions agree. -/
+theorem indCpaGame_evalDist_eq_normalForm (b : Bool) :
+    𝒟[KEMScheme.IND_CPA_Game ProbCompRuntime.probComp (indCpaAdv kem auxGen adv b)] =
       𝒟[rorNormalForm kem auxGen adv b] := by
   cases b with
   | true =>
-    have hgame : KEMScheme.IND_CPA_Game ProbCompRuntime.probComp
-        (indCpaAdv kem auxGen adv true) =
+    have hgame : 𝒟[KEMScheme.IND_CPA_Game ProbCompRuntime.probComp
+        (indCpaAdv kem auxGen adv true)] =
         𝒟[(do
           let pk1 ← kem.keygen
           let pk0 ← kem.keygen
@@ -120,8 +121,8 @@ theorem indCpaGame_eq_evalDist_normalForm (b : Bool) :
         let z ← adv pk0.1 pk1.1 (ck.1, auxGen (if hb then ck.2 else kRand) pk1.1)
         pure (hb == z))
   | false =>
-    have hgame : KEMScheme.IND_CPA_Game ProbCompRuntime.probComp
-        (indCpaAdv kem auxGen adv false) =
+    have hgame : 𝒟[KEMScheme.IND_CPA_Game ProbCompRuntime.probComp
+        (indCpaAdv kem auxGen adv false)] =
         𝒟[(do
           let pk0 ← kem.keygen
           let pk1 ← kem.keygen
@@ -158,12 +159,13 @@ noncomputable def rorGame (b : Bool) : ProbComp Bool := do
         randAuxBranch kem auxGen adv b
   pure (hb == z)
 
+set_option maxHeartbeats 1000000 in
 /-- **Sorry-free.** Each shared-secret-hiding term equals the bias of its
 real-or-random guessing game -- i.e. it is a KEM IND-CPA advantage. -/
 theorem sharedSecretHiding_eq_rorBias (b : Bool) :
     sharedSecretHiding kem auxGen adv b = (rorGame kem auxGen adv b).boolBiasAdvantage := by
   unfold sharedSecretHiding rorGame
-  exact (ProbComp.boolBiasAdvantage_eq_boolDistAdvantage_uniformBool_branch _ _).symm
+  exact (boolBiasAdvantage_coinBranch _ _).symm
 
 /-- The real-or-random game has the normal form's output distribution: on the
 real branch the idealized secret is drawn and ignored. -/
@@ -174,21 +176,23 @@ theorem evalDist_rorGame_eq_normalForm (b : Bool) :
   cases hb with
   | true =>
     simp only [StealthScheme.unlinkSetup, StealthScheme.unlinkBranch,
-      StealthScheme.ofKEMFull, bind_assoc, pure_bind, if_true]
+      StealthScheme.ofKEMFull, bind_assoc, pure_bind, ite_true]
     refine evalDist_bind_congr' _ fun pk0 => evalDist_bind_congr' _ fun pk1 =>
       evalDist_bind_congr' _ fun ck => ?_
     exact (evalDist_uniformSample_bind_const _).symm
   | false =>
     simp only [StealthScheme.unlinkSetup, randAuxBranch,
-      StealthScheme.ofKEMFull, bind_assoc, pure_bind, Bool.false_eq_true, if_false]
+      StealthScheme.ofKEMFull, bind_assoc, pure_bind, Bool.false_eq_true, ite_false]
 
 /-- **The glue, proved.** Each shared-secret-hiding term is exactly the VCVio
 KEM IND-CPA advantage of the reduction adversary `indCpaAdv … b`. -/
 theorem sharedSecretHiding_eq_indCpaAdvantage (b : Bool) :
     sharedSecretHiding kem auxGen adv b =
-      KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp (indCpaAdv kem auxGen adv b) := by
+      (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv kem auxGen adv b)).toReal := by
   rw [sharedSecretHiding_eq_rorBias, KEMScheme.IND_CPA_Advantage,
-    indCpaGame_eq_evalDist_normalForm,
+    ProbCompRuntime.probComp_evalDist,
+    indCpaGame_evalDist_eq_normalForm,
     boolBiasAdvantage_congr (evalDist_rorGame_eq_normalForm kem auxGen adv b)]
   rfl
 
@@ -197,11 +201,12 @@ terms are now KEM IND-CPA advantages in VCVio's own formulation; what is left is
 the blinding term and the KEM's anonymity. -/
 theorem unlinkAdvantage_ofKEMFull_le_indCpa :
     (StealthScheme.ofKEMFull kem auxGen).unlinkAdvantage adv ≤
-      KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp (indCpaAdv kem auxGen adv true)
+      (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv kem auxGen adv true)).toReal
       + auxKeyIndependence kem auxGen adv
       + kem.anonAdvantage (adv.cipherOf auxGen)
-      + KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
-        (indCpaAdv kem auxGen adv false) := by
+      + (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv kem auxGen adv false)).toReal := by
   rw [← sharedSecretHiding_eq_indCpaAdvantage, ← sharedSecretHiding_eq_indCpaAdvantage]
   exact unlinkAdvantage_ofKEMFull_le kem auxGen adv
 

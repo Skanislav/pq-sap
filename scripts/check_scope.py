@@ -31,11 +31,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # Code identifiers that only exist in the scheme-3 work tree.
+# `HybridKEM` is deliberately absent: it is a generic parallel-composition
+# module (no scheme-3 dependency) that now lives on `main` as the KEM-swap
+# evidence. Its former scheme-3 neighbours below remain banned.
 PATTERNS = [
     re.compile(r"Scheme3Wire"),
     re.compile(r"ANOAssumption"),
     re.compile(r"ClosedUnlinkability"),
-    re.compile(r"HybridKEM"),
     re.compile(r"fo-rom"),
     re.compile(r"\bscheme3[-_A-Za-z]"),
     re.compile(r"\bscheme-3[-_A-Za-z]"),

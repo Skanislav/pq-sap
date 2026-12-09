@@ -27,25 +27,6 @@ open OracleComp OracleSpec MLKEM MLKEM.Concrete ENNReal
 
 namespace PqStealth
 
-/-! ## Uniform sampling on the ML-KEM ring
-
-VCVio leaves these to the caller (`MLDSA` takes them as hypotheses); they are
-what the uniform side of each MLWE problem needs. -/
-
-/-- The FIPS 203 modulus is nonzero -- needed to see `ZMod modulus` as
-`FinEnum`, which `modulus` being a `def` hides from instance search. -/
-instance instNeZeroMlkemModulus : NeZero MLKEM.modulus := ⟨by decide⟩
-
-/-- Uniform sampling on `R_q`, through the `Vector Coeff 256` representation
-that `LatticeCrypto.Poly` is a plain `def` for. -/
-instance instSampleableTypeRq : SampleableType MLKEM.Rq :=
-  inferInstanceAs (SampleableType (Vector MLKEM.Coeff MLKEM.ringDegree))
-
-/-- Uniform sampling on `T_q`, transported along the `TransformPoly` newtype. -/
-instance instSampleableTypeTq : SampleableType MLKEM.Tq :=
-  SampleableType.ofEquiv (α := MLKEM.Rq)
-    ⟨fun f => ⟨f⟩, fun t => t.coeffs, fun _ => rfl, fun _ => rfl⟩
-
 /-! ## VCVio's LWE advantage as a game distance -/
 
 /-- The decision-LWE advantage is the distance between the two named games, so
@@ -54,36 +35,17 @@ it composes with the game-hopping triangle inequalities. (Scoped under
 theorem LearningWithErrors.advantage_eq_boolDistAdvantage {Sample Secret Output : Type}
     [Add Output] (problem : LearningWithErrors.Problem Sample Secret Output)
     (adv : LearningWithErrors.Adversary problem) :
-    LearningWithErrors.advantage problem adv =
-      (LearningWithErrors.game0 problem adv).boolDistAdvantage
-        (LearningWithErrors.game1 problem adv) := by
-  have key := ProbComp.boolBiasAdvantage_bind_uniformBool_eq_boolDistAdvantage
-    (pure () : ProbComp Unit) (fun _ => LearningWithErrors.game0 problem adv)
-    (fun _ => LearningWithErrors.game1 problem adv)
-  simp only [pure_bind] at key
-  rw [LearningWithErrors.advantage, ← key]
-  refine congrArg ProbComp.boolBiasAdvantage ?_
-  simp only [LearningWithErrors.experiment]
-  refine bind_congr fun b => ?_
-  cases b <;>
-    simp only [if_true, LearningWithErrors.game0, LearningWithErrors.game1, bind_assoc]
+    (LearningWithErrors.advantage problem adv).toReal =
+      (LearningWithErrors.realExperiment problem adv).boolDistAdvantage
+        (LearningWithErrors.randomExperiment problem adv) := by
+  rw [NoisyLearning.advantage_eq_boolDist, ← PFunctor.FreeM.boolDistAdvantage]
 
 variable {params : Params} (ring : NTTRingOps) (encoding : Encoding params)
   (prims : Primitives params encoding)
 
-/-! ## Semantic constructors and the idealized samplers
+/-! ## The idealized samplers
 
-`pkOf`/`ctOf` name the two places FIPS 203 leaves the algebra: a public key is a
-seed plus an encoded `t̂`, a ciphertext an encoded compressed `(u, v)`. -/
-
-/-- The K-PKE public key carrying `rho` and the encoding of `t̂`. -/
-def pkOf (rho : Seed32) (tHat : TqVec params.k) : EncapsulationKey params encoding :=
-  { tHatEncoded := encoding.byteEncode12Vec tHat, rho := rho }
-
-/-- The K-PKE ciphertext carrying the compressed encodings of `u` and `v`. -/
-def ctOf (u : RqVec params.k) (v : Rq) : Ciphertext params encoding :=
-  { uEncoded := encoding.byteEncodeDUVec (encoding.compressDU u)
-    vEncoded := encoding.byteEncodeDV (encoding.compressDV v) }
+`pkOf`/`ctOf`/`uniformKeygen`/`randCt` live in `MLKEM`, beside the simulators. -/
 
 /-- The `PRF_η₁` vector at a fresh seed, moved to the NTT domain: the
 distribution K-PKE gives `s`, `e` and the encryption randomness `y`, with the
@@ -117,21 +79,6 @@ def idealEncrypt (ek : EncapsulationKey params encoding) :
     (ring.invNTTVec (ring.matTransposeVecMul (prims.publicMatrix ek.rho) y) + ne.1)
     (ring.invNTT (ring.dot (encoding.byteDecode12Vec ek.tHatEncoded) y) + ne.2
       + encoding.decompress1 (encoding.byteDecode1 m)))
-
-/-- Key generation with `t̂` uniform: the right-hand side of the key hop. -/
-def uniformKeygen : ProbComp (EncapsulationKey params encoding) := do
-  let rho ← $ᵗ Seed32
-  let t ← $ᵗ (TqVec params.k)
-  pure (pkOf encoding rho t)
-
-/-- A ciphertext built from uniform ring elements: the right-hand side of the
-ciphertext hop. Still an encoding of compressed uniform `(u, v)`, not uniform
-bytes. -/
-def randCt : ProbComp (Ciphertext params encoding) := do
-  let u ← $ᵗ (RqVec params.k)
-  let v ← $ᵗ Rq
-  let m ← $ᵗ Message
-  pure (ctOf encoding u (v + encoding.decompress1 (encoding.byteDecode1 m)))
 
 /-! ## The game chain
 
@@ -228,40 +175,40 @@ theorem idealEncrypt_pkOf (rho : Seed32) (t : TqVec params.k) :
 
 /-- **The key hop IS the reduction's real game.** -/
 theorem game0_keyHopProblem (b : Bool) :
-    LearningWithErrors.game0 (keyHopProblem ring encoding prims)
+    LearningWithErrors.realExperiment (keyHopProblem ring encoding prims)
       (keyHopAdv ring encoding prims adv b) =
       idealBranch ring encoding prims adv (idealKeygen ring encoding prims)
         (idealEncrypt ring encoding prims) b := by
-  simp only [LearningWithErrors.game0, LearningWithErrors.distr, keyHopProblem, keyHopAdv,
+  simp only [LearningWithErrors.realExperiment, LearningWithErrors.distr, keyHopProblem, keyHopAdv,
     idealBranch, idealKeygen, bind_assoc, pure_bind]
 
 /-- **The key hop's ideal game IS the reduction's uniform game.** -/
 theorem game1_keyHopProblem (b : Bool) :
-    LearningWithErrors.game1 (keyHopProblem ring encoding prims)
+    LearningWithErrors.randomExperiment (keyHopProblem ring encoding prims)
       (keyHopAdv ring encoding prims adv b) =
       idealBranch ring encoding prims adv (uniformKeygen encoding)
         (idealEncrypt ring encoding prims) b := by
-  simp only [LearningWithErrors.game1, LearningWithErrors.uniformDistr, keyHopProblem, keyHopAdv,
-    idealBranch, uniformKeygen, bind_assoc, pure_bind]
+  simp only [LearningWithErrors.randomExperiment, LearningWithErrors.uniformDistr, keyHopProblem,
+    keyHopAdv, idealBranch, uniformKeygen, bind_assoc, pure_bind]
 
 /-- **The ciphertext hop IS the reduction's real game.** -/
 theorem game0_ctHopProblem (b : Bool) :
-    LearningWithErrors.game0 (ctHopProblem ring encoding prims)
+    LearningWithErrors.realExperiment (ctHopProblem ring encoding prims)
       (ctHopAdv ring encoding prims adv b) =
       idealBranch ring encoding prims adv (uniformKeygen encoding)
         (idealEncrypt ring encoding prims) b := by
-  simp only [LearningWithErrors.game0, LearningWithErrors.distr, ctHopProblem, ctHopAdv,
+  simp only [LearningWithErrors.realExperiment, LearningWithErrors.distr, ctHopProblem, ctHopAdv,
     idealBranch, uniformKeygen, idealEncrypt_pkOf, bind_assoc, pure_bind, Prod.fst_add,
     Prod.snd_add]
 
 /-- **The ciphertext hop's ideal game IS the reduction's uniform game.** -/
 theorem game1_ctHopProblem (b : Bool) :
-    LearningWithErrors.game1 (ctHopProblem ring encoding prims)
+    LearningWithErrors.randomExperiment (ctHopProblem ring encoding prims)
       (ctHopAdv ring encoding prims adv b) =
       idealBranch ring encoding prims adv (uniformKeygen encoding)
         (fun _ => randCt encoding) b := by
-  simp only [LearningWithErrors.game1, LearningWithErrors.uniformDistr, ctHopProblem, ctHopAdv,
-    idealBranch, uniformKeygen, randCt, bind_assoc, pure_bind]
+  simp only [LearningWithErrors.randomExperiment, LearningWithErrors.uniformDistr, ctHopProblem,
+    ctHopAdv, idealBranch, uniformKeygen, randCt, bind_assoc, pure_bind]
 
 /-! ## The real branch, reordered
 
@@ -286,7 +233,7 @@ theorem KEM.evalDist_anonSetup_bind_anonBranch (b : Bool) :
     𝒟[kem.anonSetup >>= kem.anonBranch adv b] = 𝒟[kem.anonBranchReordered adv b] := by
   cases b
   · simp only [KEM.anonSetup, KEM.anonBranch, KEM.anonBranchReordered, bind_assoc, pure_bind,
-      map_eq_bind_pure_comp, Function.comp_def, Bool.false_eq_true, if_false]
+      map_eq_bind_pure_comp, Function.comp_def, Bool.false_eq_true, ite_false]
     by_equiv
     rvcstep
     intro a b hab
@@ -294,7 +241,7 @@ theorem KEM.evalDist_anonSetup_bind_anonBranch (b : Bool) :
     rvcstep swap left
     rvcgen
   · simp only [KEM.anonSetup, KEM.anonBranch, KEM.anonBranchReordered, bind_assoc, pure_bind,
-      map_eq_bind_pure_comp, Function.comp_def, if_true]
+      map_eq_bind_pure_comp, Function.comp_def, ite_true]
     by_equiv
     rvcstep swap left
     rvcstep
@@ -307,8 +254,8 @@ theorem KEM.evalDist_anonSetup_bind_anonBranch (b : Bool) :
 theorem KEM.boolDistAdvantage_anonBranch_anonBranchReordered (b : Bool) :
     (kem.anonSetup >>= kem.anonBranch adv b).boolDistAdvantage
       (kem.anonBranchReordered adv b) = 0 := by
-  rw [ProbComp.boolDistAdvantage, probOutput_congr rfl (kem.evalDist_anonSetup_bind_anonBranch adv b),
-    sub_self, abs_zero]
+  rw [PFunctor.FreeM.boolDistAdvantage, kem.evalDist_anonSetup_bind_anonBranch adv b]
+  simp
 
 end Reorder
 
@@ -350,6 +297,7 @@ noncomputable def keyRestoration (b : Bool) : ℝ :=
   (idealBranch ring encoding prims adv (uniformKeygen encoding) (fun _ => sim) b).boolDistAdvantage
     (KEM.anonSetup (MLKEM.asKEMScheme ring encoding prims) >>= KEM.simBranch sim adv)
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- `simulatorGap` splits into its encoding half and its key half. -/
 theorem simulatorGap_le (b : Bool) :
     simulatorGap ring encoding prims adv sim b ≤
@@ -359,27 +307,28 @@ theorem simulatorGap_le (b : Bool) :
 
 /-! ## The bound -/
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **SPR of ML-KEM through the two MLWE hops.** The per-branch SPR advantage is
 bounded by the primitive-idealization term, the two decision-MLWE advantages of
 the named reduction adversaries, and the simulator gap. -/
 theorem sprAdv_le_two_hop_decomposition (b : Bool) :
     KEM.sprAdv (MLKEM.asKEMScheme ring encoding prims) sim adv b ≤
       primitiveIdealization ring encoding prims adv b
-        + LearningWithErrors.advantage (keyHopProblem ring encoding prims)
-            (keyHopAdv ring encoding prims adv b)
-        + LearningWithErrors.advantage (ctHopProblem ring encoding prims)
-            (ctHopAdv ring encoding prims adv b)
+        + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+            (keyHopAdv ring encoding prims adv b)).toReal
+        + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+            (ctHopAdv ring encoding prims adv b)).toReal
         + simulatorGap ring encoding prims adv sim b := by
-  have hkey : LearningWithErrors.advantage (keyHopProblem ring encoding prims)
-      (keyHopAdv ring encoding prims adv b) =
+  have hkey : (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+      (keyHopAdv ring encoding prims adv b)).toReal =
       (idealBranch ring encoding prims adv (idealKeygen ring encoding prims)
           (idealEncrypt ring encoding prims) b).boolDistAdvantage
         (idealBranch ring encoding prims adv (uniformKeygen encoding)
           (idealEncrypt ring encoding prims) b) := by
     rw [LearningWithErrors.advantage_eq_boolDistAdvantage, game0_keyHopProblem,
       game1_keyHopProblem]
-  have hct : LearningWithErrors.advantage (ctHopProblem ring encoding prims)
-      (ctHopAdv ring encoding prims adv b) =
+  have hct : (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+      (ctHopAdv ring encoding prims adv b)).toReal =
       (idealBranch ring encoding prims adv (uniformKeygen encoding)
           (idealEncrypt ring encoding prims) b).boolDistAdvantage
         (idealBranch ring encoding prims adv (uniformKeygen encoding)
@@ -402,7 +351,9 @@ theorem sprAdv_le_two_hop_decomposition (b : Bool) :
       ≤ ProbComp.boolDistAdvantage G₀ G₀' + ProbComp.boolDistAdvantage G₀' G₄ :=
         ProbComp.boolDistAdvantage_triangle _ _ _
     _ = ProbComp.boolDistAdvantage G₀' G₄ := by
-        rw [KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b, zero_add]
+        rw [show ProbComp.boolDistAdvantage G₀ G₀' = 0 by
+          simpa [G₀, G₀'] using KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b,
+          zero_add]
     _ ≤ ProbComp.boolDistAdvantage G₀' G₁ + ProbComp.boolDistAdvantage G₁ G₄ :=
         ProbComp.boolDistAdvantage_triangle _ _ _
     _ ≤ ProbComp.boolDistAdvantage G₀' G₁ +
@@ -442,16 +393,16 @@ def mlkem768CtHopProblem :
 Two of the four terms are decision-MLWE advantages of explicit reduction
 adversaries; the other two are named and unbounded here. -/
 theorem mlkem768_sprAdv_le_two_hop_decomposition (b : Bool) :
-    mlkem768KEM.sprAdv mlkem768UniformCiphertext adv768 b ≤
+    mlkem768KEM.sprAdv mlkem768CompressedUniformCiphertext adv768 b ≤
       primitiveIdealization concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b
-        + LearningWithErrors.advantage mlkem768KeyHopProblem
-            (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)
-        + LearningWithErrors.advantage mlkem768CtHopProblem
-            (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)
+        + (LearningWithErrors.advantage mlkem768KeyHopProblem
+            (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
+        + (LearningWithErrors.advantage mlkem768CtHopProblem
+            (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
         + simulatorGap concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
-            mlkem768UniformCiphertext b :=
+            mlkem768CompressedUniformCiphertext b :=
   sprAdv_le_two_hop_decomposition concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
-    mlkem768UniformCiphertext b
+    mlkem768CompressedUniformCiphertext b
 
 end Mlkem768
 
@@ -500,11 +451,11 @@ omit [DecidableEq encoding.EncodedTHat] [DecidableEq encoding.EncodedU]
 key-independent ciphertext.** MLWE game 0 is the real distribution
 `t̂ = Â·ŝ + ê`, which is `idealKeygen`. -/
 theorem game0_keyRestorationAdv (b : Bool) :
-    LearningWithErrors.game0 (keyHopProblem ring encoding prims)
+    LearningWithErrors.realExperiment (keyHopProblem ring encoding prims)
       (keyRestorationAdv ring encoding prims adv sim b) =
       idealBranch ring encoding prims adv (idealKeygen ring encoding prims)
         (fun _ => sim) b := by
-  simp only [LearningWithErrors.game0, LearningWithErrors.distr, keyHopProblem,
+  simp only [LearningWithErrors.realExperiment, LearningWithErrors.distr, keyHopProblem,
     keyRestorationAdv, idealBranch, idealKeygen, bind_assoc, pure_bind]
 
 omit [DecidableEq encoding.EncodedTHat] [DecidableEq encoding.EncodedU]
@@ -512,11 +463,11 @@ omit [DecidableEq encoding.EncodedTHat] [DecidableEq encoding.EncodedU]
 /-- **The uniform branch of `keyRestorationAdv` IS the uniform-key game with a
 key-independent ciphertext.** -/
 theorem game1_keyRestorationAdv (b : Bool) :
-    LearningWithErrors.game1 (keyHopProblem ring encoding prims)
+    LearningWithErrors.randomExperiment (keyHopProblem ring encoding prims)
       (keyRestorationAdv ring encoding prims adv sim b) =
       idealBranch ring encoding prims adv (uniformKeygen encoding)
         (fun _ => sim) b := by
-  simp only [LearningWithErrors.game1, LearningWithErrors.uniformDistr, keyHopProblem,
+  simp only [LearningWithErrors.randomExperiment, LearningWithErrors.uniformDistr, keyHopProblem,
     keyRestorationAdv, idealBranch, uniformKeygen, bind_assoc, pure_bind]
 
 /-- The key-only idealization residue: ideal `(rho, Â·ŝ + ê)` keys for both
@@ -528,14 +479,15 @@ noncomputable def keyIdealization (b : Bool) : ℝ :=
       (fun _ => sim) b).boolDistAdvantage
     (KEM.anonSetup (MLKEM.asKEMScheme ring encoding prims) >>= KEM.simBranch sim adv)
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **`keyRestoration` is a seeded-MLWE advantage plus `keyIdealization`.**
 The uniform-key game hops to the ideal-key game through `keyRestorationAdv`'s
 MLWE experiment, and from there to real key generation through the
 idealization residue. -/
 theorem keyRestoration_le_mlwe_add_keyIdealization (b : Bool) :
     keyRestoration ring encoding prims adv sim b ≤
-      LearningWithErrors.advantage (keyHopProblem ring encoding prims)
-        (keyRestorationAdv ring encoding prims adv sim b)
+      (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+        (keyRestorationAdv ring encoding prims adv sim b)).toReal
         + keyIdealization ring encoding prims adv sim b := by
   rw [keyRestoration, keyIdealization, LearningWithErrors.advantage_eq_boolDistAdvantage,
     game0_keyRestorationAdv, game1_keyRestorationAdv]
@@ -549,7 +501,8 @@ theorem keyRestoration_le_mlwe_add_keyIdealization (b : Bool) :
       ≤ ProbComp.boolDistAdvantage Gu Gi + ProbComp.boolDistAdvantage Gi Gr :=
         ProbComp.boolDistAdvantage_triangle _ _ _
     _ = ProbComp.boolDistAdvantage Gi Gu + ProbComp.boolDistAdvantage Gi Gr := by
-        rw [ProbComp.boolDistAdvantage_comm Gu Gi]
+        rw [show ProbComp.boolDistAdvantage Gu Gi = ProbComp.boolDistAdvantage Gi Gu from
+          PFunctor.FreeM.boolDistAdvantage_comm Gu Gi]
 
 /-- The named bound on the whole key-restoration gap; by
 `keyRestoration_le_mlwe_add_keyIdealization` it is met by any bound on the
@@ -557,6 +510,7 @@ MLWE advantage of `keyRestorationAdv` plus the key-only idealization term. -/
 def keyRestorationMLWE (epsilonRestore : ℝ) : Prop :=
   ∀ b, keyRestoration ring encoding prims adv sim b ≤ epsilonRestore
 
+omit [DecidableEq encoding.EncodedTHat] in
 /-- **SPR bounded by three MLWE advantages plus the two non-MLWE assumptions.** -/
 theorem sprAdv_le_mlwe (b : Bool)
     (epsilonPrim epsilonEnc epsilonRestore : ℝ)
@@ -565,19 +519,19 @@ theorem sprAdv_le_mlwe (b : Bool)
     (hRestore : ∀ b, keyRestoration ring encoding prims adv sim b ≤ epsilonRestore) :
     KEM.sprAdv (MLKEM.asKEMScheme ring encoding prims) sim adv b ≤
       epsilonPrim
-        + LearningWithErrors.advantage (keyHopProblem ring encoding prims)
-            (keyHopAdv ring encoding prims adv b)
-        + LearningWithErrors.advantage (ctHopProblem ring encoding prims)
-            (ctHopAdv ring encoding prims adv b)
+        + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+            (keyHopAdv ring encoding prims adv b)).toReal
+        + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+            (ctHopAdv ring encoding prims adv b)).toReal
         + epsilonEnc
         + epsilonRestore := by
   calc
     KEM.sprAdv (MLKEM.asKEMScheme ring encoding prims) sim adv b
       ≤ primitiveIdealization ring encoding prims adv b
-          + LearningWithErrors.advantage (keyHopProblem ring encoding prims)
-              (keyHopAdv ring encoding prims adv b)
-          + LearningWithErrors.advantage (ctHopProblem ring encoding prims)
-              (ctHopAdv ring encoding prims adv b)
+          + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+              (keyHopAdv ring encoding prims adv b)).toReal
+          + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+              (ctHopAdv ring encoding prims adv b)).toReal
           + simulatorGap ring encoding prims adv sim b :=
         sprAdv_le_two_hop_decomposition ring encoding prims adv sim b
     _ ≤ epsilonPrim + _ + _ + (encodingRegularity ring encoding prims adv sim b
@@ -591,6 +545,99 @@ theorem sprAdv_le_mlwe (b : Bool)
         · exact hRestore b
     _ = _ := by ring
 
+omit [DecidableEq encoding.EncodedTHat] in
+/-- **SPR bounded by three explicit MLWE reductions and three named
+idealizations.** Unlike `sprAdv_le_mlwe`, the key-restoration term is opened:
+its reduction adversary and its remaining key-generation idealization are both
+visible in the statement. -/
+theorem sprAdv_le_three_mlwe (b : Bool)
+    (epsilonPrim epsilonEnc epsilonKeyIdeal : ℝ)
+    (hPrim : ∀ b, primitiveIdealization ring encoding prims adv b ≤ epsilonPrim)
+    (hEnc : ∀ b, encodingRegularity ring encoding prims adv sim b ≤ epsilonEnc)
+    (hKeyIdeal : ∀ b, keyIdealization ring encoding prims adv sim b ≤ epsilonKeyIdeal) :
+    KEM.sprAdv (MLKEM.asKEMScheme ring encoding prims) sim adv b ≤
+      epsilonPrim
+        + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+            (keyHopAdv ring encoding prims adv b)).toReal
+        + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+            (ctHopAdv ring encoding prims adv b)).toReal
+        + epsilonEnc
+        + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+            (keyRestorationAdv ring encoding prims adv sim b)).toReal
+        + epsilonKeyIdeal := by
+  calc
+    KEM.sprAdv (MLKEM.asKEMScheme ring encoding prims) sim adv b
+      ≤ primitiveIdealization ring encoding prims adv b
+          + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+              (keyHopAdv ring encoding prims adv b)).toReal
+          + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+              (ctHopAdv ring encoding prims adv b)).toReal
+          + simulatorGap ring encoding prims adv sim b :=
+        sprAdv_le_two_hop_decomposition ring encoding prims adv sim b
+    _ ≤ primitiveIdealization ring encoding prims adv b
+          + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+              (keyHopAdv ring encoding prims adv b)).toReal
+          + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+              (ctHopAdv ring encoding prims adv b)).toReal
+          + (encodingRegularity ring encoding prims adv sim b
+            + keyRestoration ring encoding prims adv sim b) := by
+        gcongr
+        exact simulatorGap_le ring encoding prims adv sim b
+    _ ≤ primitiveIdealization ring encoding prims adv b
+          + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+              (keyHopAdv ring encoding prims adv b)).toReal
+          + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+              (ctHopAdv ring encoding prims adv b)).toReal
+          + (encodingRegularity ring encoding prims adv sim b
+            + ((LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+                (keyRestorationAdv ring encoding prims adv sim b)).toReal
+              + keyIdealization ring encoding prims adv sim b)) := by
+        gcongr
+        exact keyRestoration_le_mlwe_add_keyIdealization ring encoding prims adv sim b
+    _ ≤ epsilonPrim
+          + (LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+              (keyHopAdv ring encoding prims adv b)).toReal
+          + (LearningWithErrors.advantage (ctHopProblem ring encoding prims)
+              (ctHopAdv ring encoding prims adv b)).toReal
+          + (epsilonEnc
+            + ((LearningWithErrors.advantage (keyHopProblem ring encoding prims)
+                (keyRestorationAdv ring encoding prims adv sim b)).toReal
+              + epsilonKeyIdeal)) := by
+        gcongr
+        · exact hPrim b
+        · exact hEnc b
+        · exact hKeyIdeal b
+    _ = _ := by ring
+
+omit [DecidableEq encoding.EncodedTHat] in
+omit [DecidableEq encoding.EncodedTHat] in
+/-- The three hypotheses of `sprAdv_le_three_mlwe` are jointly inhabitable:
+take the maximum of each residual's two branch values. This prevents the
+conditional bound from being vacuous. -/
+theorem sprAdv_le_three_mlwe_hypotheses_inhabited :
+    ∃ epsilonPrim epsilonEnc epsilonKeyIdeal : ℝ,
+      (∀ b, primitiveIdealization ring encoding prims adv b ≤ epsilonPrim)
+        ∧ (∀ b, encodingRegularity ring encoding prims adv sim b ≤ epsilonEnc)
+        ∧ (∀ b, keyIdealization ring encoding prims adv sim b ≤ epsilonKeyIdeal) := by
+  refine ⟨max (primitiveIdealization ring encoding prims adv false)
+      (primitiveIdealization ring encoding prims adv true),
+    max (encodingRegularity ring encoding prims adv sim false)
+      (encodingRegularity ring encoding prims adv sim true),
+    max (keyIdealization ring encoding prims adv sim false)
+      (keyIdealization ring encoding prims adv sim true), ?_, ?_, ?_⟩
+  · intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  · intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  · intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+
 end Assumptions
 
 
@@ -599,27 +646,93 @@ section Mlkem768Closed
 variable (adv768 : StealthScheme.UnlinkAdv (EncapsulationKey mlkem768 mlkem768Encoding)
   (Ciphertext mlkem768 mlkem768Encoding))
 
-/-- **ML-KEM-768 SPR ≤ named assumptions + three MLWE advantages**, against the
-uniform-ciphertext-bytes simulator `mlkem768UniformCiphertext` (the same
-simulator as `mlkem768_sprAdv_le_two_hop_decomposition`). -/
-theorem mlkem768_sprAdv_le_mlwe (b : Bool)
-    (epsilonPrim epsilonEnc epsilonRestore : ℝ)
-    (hPrim : ∀ b, primitiveIdealization concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b ≤ epsilonPrim)
-    (hEnc : ∀ b, encodingRegularity concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
-      mlkem768UniformCiphertext b ≤ epsilonEnc)
-    (hRestore : ∀ b, keyRestoration concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
-      mlkem768UniformCiphertext b ≤ epsilonRestore) :
-    mlkem768KEM.sprAdv mlkem768UniformCiphertext adv768 b ≤
+/-- Against `mlkem768CompressedUniformCiphertext`, the encoding-regularity
+residual is identically zero because the simulator is the final ideal game's
+own `randCt` distribution. -/
+theorem encodingRegularity_mlkem768CompressedUniformCiphertext (b : Bool) :
+    encodingRegularity concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
+      mlkem768CompressedUniformCiphertext b = 0 := by
+  simp only [encodingRegularity, mlkem768CompressedUniformCiphertext,
+    PFunctor.FreeM.boolDistAdvantage]
+  simp
+
+/-- **ML-KEM-768 SPR against the compressed-uniform simulator.** FIPS 203
+compression makes a uniform-byte simulator observably different, so this exact
+ideal-game simulator removes the encoding residual rather than assuming it
+small. The remaining non-MLWE terms are the two explicit primitive
+idealizations. -/
+theorem mlkem768_sprAdv_le_three_mlwe_compressed (b : Bool)
+    (epsilonPrim epsilonKeyIdeal : ℝ)
+    (hPrim : ∀ b, primitiveIdealization concreteNTTRingOps mlkem768Encoding
+      mlkem768Primitives adv768 b ≤ epsilonPrim)
+    (hKeyIdeal : ∀ b, keyIdealization concreteNTTRingOps mlkem768Encoding
+      mlkem768Primitives adv768 mlkem768CompressedUniformCiphertext b ≤ epsilonKeyIdeal) :
+    mlkem768KEM.sprAdv mlkem768CompressedUniformCiphertext adv768 b ≤
       epsilonPrim
-        + LearningWithErrors.advantage mlkem768KeyHopProblem
-            (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)
-        + LearningWithErrors.advantage mlkem768CtHopProblem
-            (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)
-        + epsilonEnc
-        + epsilonRestore :=
-  sprAdv_le_mlwe concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
-    mlkem768UniformCiphertext b epsilonPrim epsilonEnc epsilonRestore hPrim hEnc hRestore
+        + (LearningWithErrors.advantage
+            (keyHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+            (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
+        + (LearningWithErrors.advantage
+            (ctHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+            (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
+        + (LearningWithErrors.advantage
+            (keyHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+            (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
+              mlkem768CompressedUniformCiphertext b)).toReal
+        + epsilonKeyIdeal := by
+  calc
+    mlkem768KEM.sprAdv mlkem768CompressedUniformCiphertext adv768 b
+      ≤ epsilonPrim
+          + (LearningWithErrors.advantage
+              (keyHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+              (keyHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
+          + (LearningWithErrors.advantage
+              (ctHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+              (ctHopAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768 b)).toReal
+          + 0
+          + (LearningWithErrors.advantage
+              (keyHopProblem concreteNTTRingOps mlkem768Encoding mlkem768Primitives)
+              (keyRestorationAdv concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
+                mlkem768CompressedUniformCiphertext b)).toReal
+          + epsilonKeyIdeal :=
+        sprAdv_le_three_mlwe concreteNTTRingOps mlkem768Encoding mlkem768Primitives adv768
+          mlkem768CompressedUniformCiphertext b epsilonPrim 0 epsilonKeyIdeal hPrim
+          (fun b => le_of_eq (encodingRegularity_mlkem768CompressedUniformCiphertext adv768 b))
+          hKeyIdeal
+    _ = _ := by ring
 
 end Mlkem768Closed
+
+
+/-! ## The deployed-adversary (ANO-CCA) bound at ML-KEM-768
+
+`PqStealth.KEM.ANO_CCA_Advantage_le_of_spr_full` bounds a *decap-querying*
+adversary's ANO-CCA advantage by the two per-branch SPR terms. At the concrete
+ML-KEM-768 instance the runtime-coherence bundle discharges at `probComp`
+(`probComp_heval_*`, `probComp_hnf`), so this is assumption-free wiring: no
+instance hypotheses, no `sorry`. The SPR terms themselves are the
+open-but-named quantities here — bounded for the CPA context by
+`sprAdv_le_three_mlwe_compressed` above; their CCA-context refinement is the
+Maram–Xagawa Theorem-2 residual (ROM/PRF + collision terms), tracked in
+Maram–Xagawa, eprint 2022/1696. -/
+
+/-- **The ML-KEM-768 ANO-CCA bound for the full deployed adversary**: any
+adversary with live Bool-keyed decapsulation oracles has advantage at most
+SPR(true) + SPR(false) against the compressed-uniform simulator — the concrete
+instantiation of `KEM.ANO_CCA_Advantage_le_of_spr_full` with every coherence
+hypothesis discharged. -/
+theorem mlkem768_ANO_CCA_Advantage_le_sprTerms
+    (adv : KEM.ANO_CCA_Adversary unifSpec
+      (EncapsulationKey mlkem768 mlkem768Encoding)
+      (Ciphertext mlkem768 mlkem768Encoding) SharedSecret) :
+    KEM.ANO_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp adv ≤
+      KEM.ANO_SPR_Term mlkem768KEM ProbCompRuntime.probComp adv
+        mlkem768CompressedUniformCiphertext true
+      + KEM.ANO_SPR_Term mlkem768KEM ProbCompRuntime.probComp adv
+        mlkem768CompressedUniformCiphertext false :=
+  KEM.ANO_CCA_Advantage_le_of_spr_full mlkem768KEM ProbCompRuntime.probComp adv
+    mlkem768CompressedUniformCiphertext
+    probComp_heval_pure probComp_heval_bind probComp_heval_liftProbComp probComp_hnf
+    (le_refl _) (le_refl _)
 
 end PqStealth

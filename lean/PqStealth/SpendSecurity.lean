@@ -78,7 +78,10 @@ theorem ownershipValid_subtractOffset
   simp only [subtractOffset, Matrix.mulVec_sub]
   calc key.A *ᵥ w.1 - key.A *ᵥ off.1 + (w.2 - off.2)
       = (key.A *ᵥ w.1 + w.2) - (key.A *ᵥ off.1 + off.2) := by abel
-    _ = key.t := by rw [hw.2]; abel
+    _ = key.t := by
+        have h : key.A *ᵥ w.1 + w.2 = key.t + (key.A *ᵥ off.1 + off.2) := of_decide_eq_true hw.2
+        rw [h]
+        abel
 
 /-! ## 2. The related-key game -/
 
@@ -114,14 +117,14 @@ noncomputable def relatedSpendAdvantage (keyGen : ProbComp (OwnershipKey R k l))
     (offGen : ProbComp (ShortOffset R k l offShort))
     (isShort : ((Fin l → R) × (Fin k → R)) → Bool) (q : ℕ)
     (adv : RelatedSpendAdv R k l offShort q) : ℝ≥0∞ :=
-  Pr[RelatedSpendWins isShort | relatedSpendRun keyGen offGen q adv]
+  Pr{let x ← relatedSpendRun keyGen offGen q adv}[(RelatedSpendWins isShort) x]
 
 /-- The advantage restricted to forgeries against derived key `i`. -/
 noncomputable def relatedSpendAdvantageAt (keyGen : ProbComp (OwnershipKey R k l))
     (offGen : ProbComp (ShortOffset R k l offShort))
     (isShort : ((Fin l → R) × (Fin k → R)) → Bool) (q : ℕ)
     (adv : RelatedSpendAdv R k l offShort q) (i : Fin q) : ℝ≥0∞ :=
-  Pr[fun x => x.2.2.1 = i ∧ RelatedSpendWins isShort x | relatedSpendRun keyGen offGen q adv]
+  Pr{let x ← relatedSpendRun keyGen offGen q adv}[x.2.2.1 = i ∧ RelatedSpendWins isShort x]
 
 /-! ## 3. The union bound over the targeted key -/
 
@@ -133,8 +136,8 @@ theorem relatedSpendAdvantage_le_sum :
     relatedSpendAdvantage keyGen offGen isShort q adv ≤
       ∑ i, relatedSpendAdvantageAt keyGen offGen isShort q adv i := by
   unfold relatedSpendAdvantage relatedSpendAdvantageAt
-  refine (probEvent_mono'' fun x hx => ?_).trans
-    (probEvent_exists_finset_le_sum Finset.univ _
+  refine (prEvent_mono_of_support _ _ _ fun x _ hx => ?_).trans
+    (prEvent_exists_finset_le Finset.univ _
       (fun i x => x.2.2.1 = i ∧ RelatedSpendWins isShort x))
   exact ⟨x.2.2.1, Finset.mem_univ _, rfl, hx⟩
 
@@ -174,8 +177,11 @@ theorem relatedSpendAdvantageAt_le_spendForgery
     simp only [SIS.experiment, ownershipSISProblem, relatedSpendReduction, relatedSpendRun,
       map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
   unfold relatedSpendAdvantageAt spendForgeryAdvantage SIS.advantage
-  rw [hexp, probOutput_map]
-  refine probEvent_mono'' fun x hx => ?_
+  rw [hexp]
+  rw [← prEvent_eq_evalDist_singleton]
+  rw [prEvent_map]
+  refine prEvent_mono_of_support (m := OracleComp unifSpec)
+    (mx := relatedSpendRun keyGen offGen q adv) _ _ fun x _ hx => ?_
   obtain ⟨hi, hwin⟩ := hx
   subst hi
   exact ownershipValid_subtractOffset hshort x.1 (x.2.1 x.2.2.1).1 (x.2.1 x.2.2.1).2 x.2.2.2 hwin
@@ -222,7 +228,9 @@ theorem cInfNorm_sub_le (f g : Rq) : cInfNorm (f - g) ≤ cInfNorm f + cInfNorm 
 theorem mldsaShort_subtractOffset (b eta : ℕ) (w : (Fin l → Rq) × (Fin k → Rq))
     (off : Offset Rq k l) (hw : mldsaShort b w = true) (hoff : mldsaShort eta off = true) :
     mldsaShort (b + eta) (subtractOffset off w) = true := by
-  simp only [mldsaShort, decide_eq_true_eq, subtractOffset, Pi.sub_apply] at hw hoff ⊢
+  rw [mldsaShort] at hw hoff ⊢
+  simp only [decide_eq_true_eq] at hw hoff ⊢
+  simp only [subtractOffset, Pi.sub_apply] at hw hoff ⊢
   exact ⟨fun i => (cInfNorm_sub_le _ _).trans (Nat.add_le_add (hw.1 i) (hoff.1 i)),
     fun i => (cInfNorm_sub_le _ _).trans (Nat.add_le_add (hw.2 i) (hoff.2 i))⟩
 
@@ -270,7 +278,7 @@ noncomputable def CmaToNmaLossNN (qS qH : ℕ) (eps pAbort zetaWide delta : ℝ)
     (h : CmaToNmaAssumption eps pAbort zetaWide delta) : NNReal :=
   ⟨2 * qS * (qH + 1) * eps / (1 - pAbort)
      + qS * eps * (qS + 1) / (2 * (1 - pAbort) ^ 2)
-     + qS * zetaWide + delta, by
+     + qS * zetaWide / (1 - pAbort) + delta, by
     have h1 : 0 < 1 - pAbort := by linarith [h.p_lt_one]
     have := h.eps_nonneg
     have := h.zeta_nonneg
