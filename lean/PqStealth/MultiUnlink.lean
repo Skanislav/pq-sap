@@ -27,8 +27,7 @@ transported along `evalDist` equalities — the form every hybrid hop needs. -/
 theorem ProbComp.boolDistAdvantage_congr {p p' q q' : ProbComp Bool}
     (hp : 𝒟[p] = 𝒟[p']) (hq : 𝒟[q] = 𝒟[q']) :
     p.boolDistAdvantage q = p'.boolDistAdvantage q' := by
-  rw [ProbComp.boolDistAdvantage, ProbComp.boolDistAdvantage, probOutput_congr rfl hp,
-    probOutput_congr rfl hq]
+  rw [PFunctor.FreeM.boolDistAdvantage, PFunctor.FreeM.boolDistAdvantage, hp, hq]
 
 /-- **Telescoping.** The advantage between the ends of a chain of hybrids is at
 most the sum of the advantages of the individual steps. -/
@@ -37,8 +36,9 @@ theorem ProbComp.boolDistAdvantage_le_sum_hybrids (H : ℕ → ProbComp Bool) (n
       ∑ k ∈ Finset.range n, (H (k + 1)).boolDistAdvantage (H k) := by
   induction n with
   | zero =>
-      simp only [Finset.range_zero, Finset.sum_empty, ProbComp.boolDistAdvantage, sub_self,
-        abs_zero, le_refl]
+      show (𝒟[H 0].boolDist 𝒟[H 0]).toReal ≤ 0
+      simp only [MeasureTheory.Measure.boolDist_self, ENNReal.toReal_zero]
+      exact le_refl 0
   | succ n ih =>
       rw [Finset.sum_range_succ]
       calc (H (n + 1)).boolDistAdvantage (H 0)
@@ -89,7 +89,8 @@ theorem length_of_mem_support_announceList (pks : List MetaPub) :
 /-- **The hybrid hop, once and for all.** An announcement at a marked position
 of the list can be pulled to the front, at the cost of one swap of independent
 draws (`evalDist_bind_bind_swap` per element of the prefix). -/
-theorem evalDist_announceList_append_cons {β : Type} (pk : MetaPub) (l₂ : List MetaPub) :
+theorem evalDist_announceList_append_cons {β : Type} [MeasurableSpace β]
+    (pk : MetaPub) (l₂ : List MetaPub) :
     ∀ (l₁ : List MetaPub) (f : List Announcement → ProbComp β),
       𝒟[S.announceList (l₁ ++ pk :: l₂) >>= f] =
         𝒟[do
@@ -166,12 +167,12 @@ def hybridAdv (i j : ℕ) : UnlinkAdv MetaPub Announcement := fun pk0 pk1 c => d
 theorem unlinkHybrid_zero_left (q : ℕ) (a : MetaPub × MetaPub) :
     S.unlinkHybrid advM 0 q a = S.unlinkBranchMulti advM q false a := by
   simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.nil_append,
-    Bool.false_eq_true, if_false]
+    Bool.false_eq_true, ite_false]
 
 /-- Right end of the chain: every announcement goes to recipient 1. -/
 theorem unlinkHybrid_zero_right (q : ℕ) (a : MetaPub × MetaPub) :
     S.unlinkHybrid advM q 0 a = S.unlinkBranchMulti advM q true a := by
-  simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.append_nil, if_true]
+  simp only [unlinkHybrid, unlinkBranchMulti, List.replicate_zero, List.append_nil, ite_true]
 
 /-- **One hybrid step.** The derived adversary's single-challenge branch `b` has
 exactly the distribution of the hybrid it is meant to be: the announcement it
@@ -184,14 +185,14 @@ theorem evalDist_unlinkBranch_hybridAdv (i j : ℕ) (b : Bool) (a : MetaPub × M
       have hlist : List.replicate i a.2 ++ List.replicate (j + 1) a.1 =
           List.replicate i a.2 ++ a.1 :: List.replicate j a.1 := by
         simp only [List.replicate_succ]
-      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, Bool.false_eq_true, if_false]
+      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, Bool.false_eq_true, ite_false]
       exact (S.evalDist_announceList_append_cons a.1 (List.replicate j a.1)
         (List.replicate i a.2) (advM a.1 a.2)).symm
   | true =>
       have hlist : List.replicate (i + 1) a.2 ++ List.replicate j a.1 =
           List.replicate i a.2 ++ a.2 :: List.replicate j a.1 := by
         simp only [List.replicate_succ', List.append_assoc, List.singleton_append]
-      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, if_true]
+      simp only [unlinkBranch, unlinkHybrid, hybridAdv, hlist, ite_true]
       exact (S.evalDist_announceList_append_cons a.2 (List.replicate j a.1)
         (List.replicate i a.2) (advM a.1 a.2)).symm
 

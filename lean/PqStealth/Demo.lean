@@ -138,12 +138,12 @@ example : scheme.PerfectlyComplete := dksap_perfectlyComplete gen hash
 any adversary against this instance. -/
 example (adv : StealthScheme.UnlinkAdv (F × F) (F × F)) :
     scheme.unlinkAdvantage adv ≤
-      (DiffieHellman.ddhDistAdvantage gen (ddhReductionDKSAP hash adv true) +
-          EntropySmoothing.advantage F gen (fun (_ : Fin 1) => hash)
-            (esReductionDKSAP gen adv true)) +
-        (DiffieHellman.ddhDistAdvantage gen (ddhReductionDKSAP hash adv false) +
-          EntropySmoothing.advantage F gen (fun (_ : Fin 1) => hash)
-            (esReductionDKSAP gen adv false)) :=
+      (DiffieHellman.ddhAdvantage gen (ddhReductionDKSAP hash adv true)).toReal +
+          (EntropySmoothing.advantage F gen (fun (_ : Fin 1) => hash)
+            (esReductionDKSAP gen adv true)).toReal +
+        ((DiffieHellman.ddhAdvantage gen (ddhReductionDKSAP hash adv false)).toReal +
+          (EntropySmoothing.advantage F gen (fun (_ : Fin 1) => hash)
+            (esReductionDKSAP gen adv false)).toReal) :=
   dksap_unlinkAdvantage_le_ddh_add_es gen hash adv gen_bijective
 
 -- The scheme's own scanner, run on the announcement above: detection fires.

@@ -1,6 +1,11 @@
 name = "PqStealth"
 defaultTargets = ["PqStealth"]
 
+# `PqStealth` is a plain (non-`module`) package, but `Demo.lean` imports Mathlib
+# directly and Lake warns on that. Opt out explicitly instead of migrating the
+# whole package (`module` is viral and makes unmarked declarations private).
+allowNonModules = true
+
 # Auto-bound implicits turn a mistyped binder into a fresh universe-polymorphic
 # variable; VCVio disables them package-wide and so do we (issue #14).
 [leanOptions]
@@ -12,8 +17,8 @@ linter.missingDocs = true
 name = "PqStealth"
 
 # Pinned per plan.md ("VCVio is young ... we pin a commit and don't float
-# on main"): 2026-07-15, the commit validated by the week-1 gate.
+# on main"): 2026-11-24, the commit merging VCVio #1187 (KEM ANO-CPA/ANO-CCA)
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
-rev = "a5f474fd0e9a26266cc599d100267411690dfeb7"
+rev = "de1c84d6a948a3f7f6b379d94dd4358904188b34"

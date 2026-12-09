@@ -146,8 +146,13 @@ unlinkAdvantage ≤ sharedSecretHiding … true
   a KEM property. This is the term a shared-secret-only model cannot state at
   all.
 * **`KEM.anonAdvantage`** — the ciphertext itself must hide the recipient. KEM
-  anonymity (ANO-CCA), which neither VCVio nor FIPS 203 supplies; see
-  `spr-two-hop.md`.
+  anonymity (ANO-CCA), which neither upstream VCVio nor FIPS 203 supplies; this
+  tree now defines the ANO-CCA game itself (`KEMAnonymity.lean`,
+  `section OracleGames`, upstream ask VCVio#848) and bounds a decap-querying
+  adversary by the per-branch SPR terms (`ANO_CCA_Advantage_le_of_spr_full`;
+  concrete: `mlkem768_ANO_CCA_Advantage_le_sprTerms` in `SPRTwoHop.lean`). The
+  SPR terms remain the named residual — see `spr-two-hop.md` and
+  `fo-anonymity-lift.md`.
 
 The proof is the triangle inequality over the intermediate games. The
 intermediate game on branch `b` is `randAuxBranch kem auxGen adv b`: the
@@ -156,6 +161,37 @@ data is still built from that recipient's own public key, but from a fresh
 random shared secret rather than the real one. That game is exactly what
 separates the two distinct assumptions a shared-secret-only model silently
 merged into one term.
+
+## Parallel hybrid KEM
+
+`HybridKEM.lean` constructs a parallel hybrid KEM rather than merely naming one.
+`KEM.parallel` runs an ECDH KEM as its first component and a post-quantum KEM as
+its second, creates `(epk, ct)`, and passes, in that exact component order:
+
+```text
+viewing_pk_ec, ek, epk, ct, ss_ec, ss_pq
+```
+
+to the caller-supplied domain-separated combiner. Public-key reconstruction
+functions make decapsulation supply the same recipient bindings without
+including them in the ciphertext.
+
+`parallel_perfectlyCorrect` proves that perfect correctness of both components,
+plus public-key reconstruction on honest key generation, gives correctness of
+the hybrid KEM.
+
+The anonymity content is the sum bound and its free-rider collapse.
+`anonAdvantage_parallel_le_sum_uncond` bounds the hybrid by the sum of its two
+legs' advantages, each under a concrete simulating reduction that samples both
+legs; `anonAdvantage_parallel_le_of_freeRider₁` collapses the first leg for a
+`CiphertextFreeRider` (an ephemeral-public-key leg whose ciphertext marginal is
+recipient-independent), so a parallel hybrid's anonymity equals its
+post-quantum leg's. This is an AND, not an OR: a classical leg cannot hide the
+post-quantum ciphertext beside it.
+
+This is not a proof that the hybrid combiner has one-of-two *confidentiality*,
+or that ECDH meets a classical assumption. Those are explicit assumptions in the
+component KEMs and combiner.
 
 ## `cipherOf`: the induced ciphertext-anonymity adversary
 
@@ -417,7 +453,7 @@ the write-up should state the value it picks (taking the whole chain as the
 window costs `log₂ q` bits off the single-payment advantage).
 
 The composition with `unlinkAdvantage_ofKEMFull_le` is **in Lean**, as
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`), which instantiates
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`), which instantiates
 it at each `hybridAdv k (q − k − 1)` — so every term on the right (two
 shared-secret-hiding terms, `auxKeyIndependence`, anonymity) is multiplied by
 the same `q`. `MultiUnlink.lean` imports `KEMAnonymity`; the derived adversary
@@ -540,7 +576,7 @@ exchangeability and wrong-guess steps discharge it inline.)
 with `MultiUnlink`'s `q`-challenge hybrid (the joint `n`-recipient,
 `q`-announcement game, loss `n·(n−1)·q`). The two single-direction
 compositions with `unlinkAdvantage_ofKEMFull_le` are in Lean —
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`) and
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`) and
 `unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`) — both legitimate
 instantiations of theorems that hold for every adversary.
 

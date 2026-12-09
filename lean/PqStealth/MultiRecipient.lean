@@ -1,5 +1,6 @@
 import PqStealth.MultiUnlink
 import VCVio.OracleComp.QueryTracking.RandomOracle.DeferredSampling
+import VCVio.OracleComp.EvalDist.Sum
 
 /-!
 # `n`-recipient unlinkability (pair guessing)
@@ -59,7 +60,7 @@ variable (S : StealthScheme MetaPub MetaPriv Announcement)
 /-- **Exchangeability, one slot.** Overwriting one slot of the `n` independent
 meta-addresses with a freshly generated one leaves the distribution unchanged;
 the displaced draw disappears because a `ProbComp` never fails. -/
-theorem evalDist_pubKeysN_update {β : Type} :
+theorem evalDist_pubKeysN_update {β : Type} [MeasurableSpace β] :
     ∀ (n : ℕ) (j : Fin n) (k : (Fin n → MetaPub) → ProbComp β),
       𝒟[do let f ← S.pubKeysN n
             let x ← S.keygen
@@ -78,8 +79,7 @@ theorem evalDist_pubKeysN_update {β : Type} :
                 let x ← S.keygen
                 k (Fin.cons x.1 f)) := by
           simp only [pubKeysN, bind_assoc, pure_bind, Fin.update_cons_zero]
-        rw [hL, OracleComp.DeferredSampling.evalDist_bind_const_neverFails S.keygen
-          (probFailure_of_liftM_PMF _)]
+        rw [hL, evalDist_bind_const S.keygen]
         simp only [pubKeysN, bind_assoc, pure_bind]
         exact evalDist_bind_bind_swap (S.pubKeysN n) S.keygen fun f x => k (Fin.cons x.1 f)
       · intro i k
@@ -99,7 +99,7 @@ theorem evalDist_pubKeysN_update {β : Type} :
 /-- **Exchangeability, the challenge pair.** The two recipients of the
 two-recipient game may be spliced into any two slots of `n` independently
 generated meta-addresses without changing the distribution. -/
-theorem evalDist_pubKeysN_embedPair {β : Type} {n : ℕ}
+theorem evalDist_pubKeysN_embedPair {β : Type} [MeasurableSpace β] {n : ℕ}
     (j : Fin n × Fin n) (k : (Fin n → MetaPub) → ProbComp β) :
     𝒟[do let a ← S.unlinkSetup
           let f ← S.pubKeysN n
@@ -251,8 +251,8 @@ theorem evalDist_unlinkBranch_pairGuessAdv
         let i ← pick pks
         if i.1 = j then guess i.2 pks i.1 c else pure false)
     cases b with
-    | false => simp only [Bool.false_eq_true, if_false, embedPair_fst hj]
-    | true => simp only [if_true, embedPair_snd]
+    | false => simp only [Bool.false_eq_true, ite_false, embedPair_fst hj]
+    | true => simp only [ite_true, embedPair_snd]
   rw [hL, hswap, hstep]
   refine evalDist_bind_congr' (S.pubKeysN n) fun pks => ?_
   rw [evalDist_bind_bind_swap (S.announce (pks (if b then j.2 else j.1))) (pick pks)
@@ -262,11 +262,7 @@ theorem evalDist_unlinkBranch_pairGuessAdv
   by_cases hij : i.1 = j
   · subst hij
     rfl
-  · simp only [if_neg hij]
-    rw [OracleComp.DeferredSampling.evalDist_bind_const_neverFails _
-        (probFailure_of_liftM_PMF _) (pure false),
-      OracleComp.DeferredSampling.evalDist_bind_const_neverFails _
-        (probFailure_of_liftM_PMF _) (pure false)]
+  · simp only [ite_eq_right hij, OracleComp.evalDist_bind_const]
 
 /-! ## Summing the gated games -/
 
@@ -275,19 +271,19 @@ pairs of DISTINCT indices they recover it exactly. -/
 theorem sum_probOutput_unlinkBranchNAt
     (hpick : ∀ (pks : Fin n → MetaPub), ∀ i ∈ support (pick pks), i.1.1 ≠ i.1.2) (b : Bool) :
     ∑ j ∈ Finset.univ.offDiag,
-        Pr[= true | S.pubKeysN n >>= S.unlinkBranchNAt pick guess j b] =
-      Pr[= true | S.pubKeysN n >>= S.unlinkBranchN pick guess b] := by
+        Pr{let x ← S.pubKeysN n >>= S.unlinkBranchNAt pick guess j b}[x = true] =
+      Pr{let x ← S.pubKeysN n >>= S.unlinkBranchN pick guess b}[x = true] := by
   have hinner : ∀ pks : Fin n → MetaPub,
-      ∑ j ∈ Finset.univ.offDiag, Pr[= true | S.unlinkBranchNAt pick guess j b pks] =
-        Pr[= true | S.unlinkBranchN pick guess b pks] := by
+      ∑ j ∈ Finset.univ.offDiag, Pr{let x ← S.unlinkBranchNAt pick guess j b pks}[x = true] =
+        Pr{let x ← S.unlinkBranchN pick guess b pks}[x = true] := by
     intro pks
-    simp only [unlinkBranchNAt, unlinkBranchN, probOutput_bind_eq_tsum]
-    rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+    simp only [unlinkBranchNAt, unlinkBranchN, OracleComp.prEvent_bind_eq_tsum]
+    rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
     refine tsum_congr fun i => ?_
     rw [← Finset.mul_sum]
     by_cases hi : i.1.1 = i.1.2
-    · have hzero : Pr[= i | pick pks] = 0 :=
-        probOutput_eq_zero_of_not_mem_support fun hmem => hpick pks i hmem hi
+    · have hzero : Pr{let x ← pick pks}[x = i] = 0 :=
+        (prEvent_eq_zero_of_not_mem_support _) fun hmem => hpick pks i hmem hi
       simp only [hzero, zero_mul]
     · have hmem : i.1 ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)) := by
         simp only [Finset.mem_offDiag, Finset.mem_univ, true_and]
@@ -295,11 +291,11 @@ theorem sum_probOutput_unlinkBranchNAt
       congr 1
       refine Finset.sum_eq_single_of_mem i.1 hmem ?_ |>.trans ?_
       · intro j _ hji
-        simp only [if_neg (Ne.symm hji), probOutput_pure, Bool.true_eq_false, ↓reduceIte,
+        simp only [ite_eq_right (Ne.symm hji), prEvent_pure, Bool.false_eq_true, ↓reduceIte,
           mul_zero, tsum_zero]
-      · exact tsum_congr fun x => by rw [if_pos rfl]
-  simp only [probOutput_bind_eq_tsum]
-  rw [← Summable.tsum_finsetSum fun _ _ => ENNReal.summable]
+      · exact tsum_congr fun x => by rw [ite_eq_left rfl]
+  simp only [OracleComp.prEvent_bind_eq_tsum]
+  rw [← Summable.tsum_finsetSum fun _ _ => CompleteLattice.summable]
   exact tsum_congr fun pks => by rw [← Finset.mul_sum, hinner pks]
 
 /-! ## The bound -/
@@ -313,22 +309,26 @@ theorem unlinkAdvantageN_le_sum
       ∑ j ∈ Finset.univ.offDiag, S.unlinkAdvantage (S.pairGuessAdv pick guess j) := by
   have hterm : ∀ j ∈ (Finset.univ.offDiag : Finset (Fin n × Fin n)),
       S.unlinkAdvantage (S.pairGuessAdv pick guess j) =
-        |(Pr[= true | S.pubKeysN n >>= S.unlinkBranchNAt pick guess j true]).toReal
-          - (Pr[= true | S.pubKeysN n >>= S.unlinkBranchNAt pick guess j false]).toReal| := by
+        |(Pr{let x ← S.pubKeysN n >>= S.unlinkBranchNAt pick guess j true}[x = true]).toReal
+          - (Pr{let x ← S.pubKeysN n >>= S.unlinkBranchNAt pick guess j false}[x = true]).toReal| := by
     intro j hj
     rw [Finset.mem_offDiag] at hj
-    rw [S.unlinkAdvantage_eq_branchDistAdvantage, ProbComp.boolDistAdvantage,
-      probOutput_congr rfl (S.evalDist_unlinkBranch_pairGuessAdv pick guess hj.2.2 true),
-      probOutput_congr rfl (S.evalDist_unlinkBranch_pairGuessAdv pick guess hj.2.2 false)]
+    rw [S.unlinkAdvantage_eq_branchDistAdvantage, PFunctor.FreeM.boolDistAdvantage,
+      S.evalDist_unlinkBranch_pairGuessAdv pick guess hj.2.2 true,
+      S.evalDist_unlinkBranch_pairGuessAdv pick guess hj.2.2 false,
+      MeasureTheory.Measure.toReal_boolDist]
+    simp only [prEvent_eq_evalDist_singleton]
   have hsum : ∀ b : Bool,
-      (Pr[= true | S.pubKeysN n >>= S.unlinkBranchN pick guess b]).toReal =
+      (Pr{let x ← S.pubKeysN n >>= S.unlinkBranchN pick guess b}[x = true]).toReal =
         ∑ j ∈ Finset.univ.offDiag,
-          (Pr[= true | S.pubKeysN n >>= S.unlinkBranchNAt pick guess j b]).toReal := by
+          (Pr{let x ← S.pubKeysN n >>= S.unlinkBranchNAt pick guess j b}[x = true]).toReal := by
     intro b
     rw [← S.sum_probOutput_unlinkBranchNAt pick guess hpick b,
-      ENNReal.toReal_sum fun j _ => probOutput_ne_top]
-  rw [S.unlinkAdvantageN_eq_branchDistAdvantage, ProbComp.boolDistAdvantage,
-    hsum true, hsum false, ← Finset.sum_sub_distrib, Finset.sum_congr rfl hterm]
+      ENNReal.toReal_sum fun j _ => (prEvent_ne_top _)]
+  rw [S.unlinkAdvantageN_eq_branchDistAdvantage, PFunctor.FreeM.boolDistAdvantage,
+    MeasureTheory.Measure.toReal_boolDist]
+  simp_rw [← prEvent_eq_evalDist_singleton]
+  rw [hsum true, hsum false, ← Finset.sum_sub_distrib, Finset.sum_congr rfl hterm]
   exact Finset.abs_sum_le_sum_abs _ _
 
 /-- **`n`-recipient unlinkability, `n·(n−1)` loss.** If every pair-guessing
