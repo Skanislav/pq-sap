@@ -28,9 +28,24 @@ import time
 
 from pq_stealth import DEFAULT, derive_stealth_pk, gen_meta_address
 
+HASH_BYTES = hashlib.sha256().digest_size  # widest tag that can exist (32)
 
-def tag_of(ss: bytes, b: int) -> bytes:
-    return hashlib.sha256(ss).digest()[:b]
+
+def validate_tag_widths(widths: list[int]) -> None:
+    """Reject widths that cannot be stored or compared against a SHA-256 digest.
+
+    A 4-byte storage ceiling silently makes every wider width unable to match;
+    an out-of-range width must be an argument error, not a reported measurement.
+    """
+    bad = [b for b in widths if not 1 <= b <= HASH_BYTES]
+    if bad:
+        raise ValueError(f"tag widths must be in 1..{HASH_BYTES}, got {bad}")
+
+
+def tag_ok(digest: bytes, ss: bytes, b: int) -> bool:
+    """Compare a scanned shared secret's first `b` tag bytes against the full
+    stored digest, sliced to the same width -- so storage never caps the sweep."""
+    return hashlib.sha256(ss).digest()[:b] == digest[:b]
 
 
 def main():
@@ -40,19 +55,24 @@ def main():
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
     tag_lens = [int(x) for x in args.tags.split(",")]
+    try:
+        validate_tag_widths(tag_lens)
+    except ValueError as exc:
+        ap.error(str(exc))
 
     import oqs
     mech = "ML-KEM-768"
     meta_pub, meta_priv = gen_meta_address(DEFAULT)
 
-    # one registry of ciphertexts to random recipients; store the FULL-width
-    # tag once, slice per sweep so every length scans the identical set.
+    # One registry of ciphertexts to random recipients. Store the FULL digest
+    # once and slice to the requested width for every comparison, so widths of
+    # 1..32 all scan the identical set and the stored bytes never cap the sweep.
     with oqs.KeyEncapsulation(mech) as noise:
         reg = []
         for _ in range(args.n):
             other = noise.generate_keypair()
             ct, ss = oqs.KeyEncapsulation(mech).encap_secret(other)
-            reg.append((ct, tag_of(ss, 4)))  # 4-byte stored tag, sliced below
+            reg.append((ct, hashlib.sha256(ss).digest()))
 
     rows = []
     for b in tag_lens:
@@ -61,7 +81,7 @@ def main():
         t = time.perf_counter()
         for ct, full_tag in reg:
             ss = scanner.decap_secret(ct)
-            if tag_of(ss, b) == full_tag[:b]:
+            if tag_ok(full_tag, ss, b):
                 derive_stealth_pk(meta_pub.rho, meta_pub.t, ss, DEFAULT)
                 derivations += 1
         dt = time.perf_counter() - t
@@ -83,8 +103,8 @@ def main():
 
     base = rows[0]["us_per_ann"]
     floor = rows[-1]["us_per_ann"]
-    print(f"\n1-byte tag spends {base} us/ann; a {tag_lens[-1]}-byte tag drops "
-          f"to {floor} us/ann (~pure decaps floor).")
+    print(f"\n{tag_lens[0]}-byte tag spends {base} us/ann; a {tag_lens[-1]}-byte "
+          f"tag drops to {floor} us/ann (~pure decaps floor).")
     print("Each derivation here is pure-Python (~ms); in native code the "
           "derivation is ~us, so 1 byte is already near-optimal — the sweep "
           "shows the knob matters most when derivation is the bottleneck.")

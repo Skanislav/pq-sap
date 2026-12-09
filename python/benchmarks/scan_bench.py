@@ -109,6 +109,23 @@ BACKENDS = {
 PURE_MAX_N = 5000  # pure-Python decaps is ~ms each; cap the slow backend
 
 
+def summarize_runs(runs: list[tuple[float, int]], n: int) -> dict:
+    """Pick the fastest repetition as one complete (time, matches) record.
+
+    `matches` is how many stealth derivations that run actually paid for, so it
+    describes the same execution as the timing only if both are taken from the
+    same repetition. Selecting `min(times)` and the last run's `matches`
+    separately would report a per-announcement cost against another run's
+    randomized false-positive workload.
+    """
+    if not runs:
+        raise ValueError("summarize_runs needs at least one repetition")
+    best_s, matches = min(runs, key=lambda run: run[0])
+    return {"best_s": round(best_s, 4),
+            "per_announcement_us": round(best_s / n * 1e6, 2),
+            "tag_matches": matches}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sizes", default="5000,20000,80000")
@@ -122,17 +139,12 @@ def main() -> None:
         for n in sizes:
             if name == "ours/pure" and n > PURE_MAX_N:
                 continue
-            times, matches = [], 0
-            for _ in range(args.reps):
-                dt, matches = fn(n)
-                times.append(dt)
-            best = min(times)
-            per = best / n * 1e6
-            results.append({"backend": name, "n": n, "best_s": round(best, 4),
-                            "per_announcement_us": round(per, 2),
-                            "tag_matches": matches, "reps": args.reps})
-            print(f"{name:12s} N={n:6d}  {best*1000:9.1f} ms  "
-                  f"({per:7.2f} us/announcement, {matches} tag matches)")
+            runs = [fn(n) for _ in range(args.reps)]
+            rec = summarize_runs(runs, n)
+            results.append({"backend": name, "n": n, **rec, "reps": args.reps})
+            print(f"{name:12s} N={n:6d}  {rec['best_s']*1000:9.1f} ms  "
+                  f"({rec['per_announcement_us']:7.2f} us/announcement, "
+                  f"{rec['tag_matches']} tag matches)")
 
     if args.json:
         with open(args.json, "w") as f:
