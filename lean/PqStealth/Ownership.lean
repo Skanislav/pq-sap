@@ -64,8 +64,10 @@ noncomputable def spendForgeryAdvantage (keyGen : ProbComp (OwnershipKey R k l))
 theorem spendForgeryAdvantage_ne_top (keyGen : ProbComp (OwnershipKey R k l))
     (isShort : ((Fin l → R) × (Fin k → R)) → Bool)
     (adv : SIS.Adversary (ownershipSISProblem keyGen isShort)) :
-    spendForgeryAdvantage keyGen isShort adv ≠ ⊤ :=
-  ne_top_of_le_ne_top ENNReal.one_ne_top probOutput_le_one
+    spendForgeryAdvantage keyGen isShort adv ≠ ⊤ := by
+  refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
+  exact evalDist_apply_le_one (SIS.experiment (ownershipSISProblem keyGen isShort) adv)
+    {true}
 
 /-- The forgery advantage as a real number: the `ℝ` view used when a spend bound
 is chained with the distinguishing advantages, which are all `ℝ`. Nothing is
@@ -160,7 +162,7 @@ theorem augmentedMatrix_mulVec_augmentedWitness (key : OwnershipKey R k l)
   rw [Fin.sum_univ_add, Fin.sum_univ_add]
   simp only [Fin.append_left, Fin.append_right, Matrix.cons_val_fin_one,
     Fin.sum_univ_one, Matrix.one_apply, ite_mul, one_mul, zero_mul,
-    Finset.sum_ite_eq, Finset.mem_univ, if_true, mul_one]
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one]
   ring
 
 /-- Validity transfers exactly: the augmented vector `(s, e, 1)` passes VCVio's

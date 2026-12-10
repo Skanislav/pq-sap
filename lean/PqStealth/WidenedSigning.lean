@@ -29,7 +29,13 @@ open LatticeCrypto.TransformOps
 
 namespace MLDSA
 
-variable (p : Params) (prims : Primitives p) [nttOps : NTTRingOps]
+variable (p : Params) (prims : Primitives p)
+
+/-- The concrete ML-DSA NTT backend, as a *named global instance*. The previous
+section binder `[nttOps : NTTRingOps]` had no free variables, so the
+`concreteInstances` linter asks for exactly this; naming the instance `nttOps`
+keeps every statement and proof in this file unchanged. -/
+instance nttOps : NTTRingOps := MLDSA.Concrete.concreteNTTRingOps
 variable [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)]
 
@@ -38,33 +44,25 @@ variable [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
 /-- Widened challenge-product bound for blinded signing keys: `β' = 2·β`. -/
 def widenedBeta : ℕ := 2 * p.beta
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (CommitHashBytes p)] in
+omit [SampleableType (RqVec p.l)] [SampleableType (CommitHashBytes p)] in
 /-- `widenedBeta` equals `τ·(2·η)`, the bound on `‖c·(s₁+s')‖∞`. -/
 @[simp] theorem widenedBeta_eq_tau_two_eta : widenedBeta p = p.tau * (2 * p.eta) := by
   rw [widenedBeta, Params.beta]
   ring
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (CommitHashBytes p)] in
+omit [SampleableType (RqVec p.l)] [SampleableType (CommitHashBytes p)] in
 /-- `widenedBeta` unfolded. -/
 @[simp] theorem widenedBeta_eq_two_beta : widenedBeta p = 2 * p.beta := rfl
 
 /-! ## 2. Norm facts for sums of short vectors -/
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
-  [SampleableType (CommitHashBytes p)] in
-/-- `polyNorm` is the vector-backend centered infinity norm, definitionally. -/
-theorem polyNorm_eq_cInfNorm (f : Rq) : polyNorm f = cInfNorm f := by
-  unfold polyNorm normOps cInfNorm
-  simp only [zmodPolyNormOps, normOpsOfCenteredView]
-  rfl
-
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- `normOps.cInfNorm` is the vector-backend centered infinity norm, definitionally. -/
 theorem normOps_cInfNorm_eq (f : Rq) : normOps.cInfNorm f = cInfNorm f :=
   polyNorm_eq_cInfNorm f
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- Negation preserves `polyNorm` (same proof as VCVio's private `polyNorm_neg`). -/
 theorem polyNorm_neg' (f : Rq) : polyNorm (-f) = polyNorm f := by
@@ -76,7 +74,7 @@ theorem polyNorm_neg' (f : Rq) : polyNorm (-f) = polyNorm f := by
   simp only [LatticeCrypto.zmodCenteredCoeffView, coeffRing.coeff_neg]
   exact LatticeCrypto.centeredRepr_natAbs_neg _
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- The centered infinity norm of a polynomial vector is sub-additive. -/
 theorem polyVecNorm_add_le {k : ℕ} (u v : RqVec k) :
@@ -103,7 +101,7 @@ theorem sampleInBall_smul_widened_bound (h_laws : Primitives.Laws prims nttOps)
     (cTilde : CommitHashBytes p) {k : ℕ} {s a b : RqVec k} (hs : s = a + b)
     (ha : polyVecBounded a p.eta) (hb : polyVecBounded b p.eta) :
     polyVecNorm (prims.sampleInBall cTilde • s) ≤ widenedBeta p := by
-  haveI := h_laws.transform
+  have := h_laws.transform
   subst hs
   change polyVecNorm (nttOps.coeffScalarVecMul _ (a + b)) ≤ _
   rw [nttOps.coeffScalarVecMul_add, widenedBeta, two_mul]
@@ -185,9 +183,9 @@ theorem wApprox_eq_of_keyIdentity (h_laws : Primitives.Laws prims nttOps)
     {pk : PublicKey p prims} {sk : SecretKey p}
     (h_kg : prims.power2RoundShiftVec pk.t1 + sk.t0 = prims.expandA pk.rho * sk.s1 + sk.s2)
     (c : Rq) (y : RqVec p.l) :
-    computeWApprox p prims (prims.expandA pk.rho) c (y + c • sk.s1) pk.t1 =
+    computeWApprox p prims nttOps (prims.expandA pk.rho) c (y + c • sk.s1) pk.t1 =
       (prims.expandA pk.rho) * y - c • sk.s2 + c • sk.t0 := by
-  haveI := h_laws.transform
+  have := h_laws.transform
   let laws := h_laws.transform
   set aHat := prims.expandA pk.rho
   simp only [computeWApprox]
@@ -243,7 +241,7 @@ def cubeCoeff (i : Fin (2 * p.gamma1)) : Coeff :=
 def cubeLift (v : Fin p.l → Fin ringDegree → Fin (2 * p.gamma1)) : RqVec p.l :=
   Vector.ofFn fun j => (Vector.ofFn fun i => cubeCoeff p (v j i) : Rq)
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- The centered representative of a cube coefficient plus a short shift: no
 wrap-around, since `|u + δ| ≤ γ₁ + widenedBeta < q/2`. -/
@@ -259,7 +257,7 @@ theorem centeredRepr_cubeCoeff_add (hq : 2 * (p.gamma1 + widenedBeta p) < modulu
   have := x.isLt
   omega
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- A strict vector-norm bound is a strict bound on every centered coefficient. -/
 theorem polyVecNorm_lt_iff {k : ℕ} (w : RqVec k) {B : ℕ} (hB : 0 < B) :
@@ -270,7 +268,7 @@ theorem polyVecNorm_lt_iff {k : ℕ} (w : RqVec k) {B : ℕ} (hB : 0 < B) :
   rw [normOps_cInfNorm_eq, cInfNorm_le_iff]
   exact forall_congr' fun i => by omega
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- Coefficients of a lifted cube vector plus a shift. -/
 theorem cubeLift_add_get (v : Fin p.l → Fin ringDegree → Fin (2 * p.gamma1))
@@ -280,7 +278,9 @@ theorem cubeLift_add_get (v : Fin p.l → Fin ringDegree → Fin (2 * p.gamma1))
     simp only [Vector.get_eq_getElem, Vector.getElem_add]
   rw [h1, Rq.get_add]
   congr 1
-  simp only [cubeLift, Vector.get_eq_getElem, Vector.getElem_ofFn, Fin.eta]
+  rw [show Vector.get (cubeLift p v) j
+      = Vector.ofFn fun i => cubeCoeff p (v j i) from Vector.get_ofFn _ _]
+  rw [Vector.get_ofFn]
 
 variable [NeZero (2 * p.gamma1)]
 
@@ -288,7 +288,7 @@ variable [NeZero (2 * p.gamma1)]
 def sampleMaskCube : ProbComp (RqVec p.l) :=
   cubeLift p <$> ($ᵗ (Fin p.l → Fin ringDegree → Fin (2 * p.gamma1)))
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- **Per-coefficient count.** Exactly `2·(γ₁ - widenedBeta) - 1` of the
 `2·γ₁` cube indices `x` satisfy `|x + δ| < γ₁ - widenedBeta`, for any shift
@@ -330,7 +330,7 @@ theorem card_filter_cube (hB : widenedBeta p < p.gamma1)
     simp only [Finset.mem_coe, Finset.mem_Ico] at hn
     exact Nat.mod_eq_of_lt (by omega)
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] [NeZero (2 * p.gamma1)] in
 /-- **Coefficient preimage lemma.** If `|δ| ≤ widenedBeta` and `|z| < γ₁ -
 widenedBeta`, then `y = z - δ` lies in `[-(γ₁-1), γ₁]`; conversely each
@@ -341,7 +341,7 @@ theorem coefficient_preimage {delta z : ℤ}
   have h := Int.natAbs_sub_le z delta
   omega
 
-omit nttOps [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
+omit [SampleableType (RqVec p.l)] [SampleableType (Vector prims.Hint p.k)]
   [SampleableType (CommitHashBytes p)] in
 /-- **Accepted-`z` probability, shift form.** For any fixed shift `δ` with
 `‖δ‖∞ ≤ widenedBeta` (in the scheme, `δ = c·s₁`), a cube-uniform mask `y`
@@ -351,9 +351,9 @@ depend on `δ`, which is the independence-from-the-secret statement. -/
 theorem cube_shift_accept_prob
     (hB : widenedBeta p < p.gamma1) (hq : 2 * (p.gamma1 + widenedBeta p) < modulus)
     (delta : RqVec p.l) (hd : polyVecNorm delta ≤ widenedBeta p) :
-    Pr[= true | (do
+    Pr{let x ← (do
         let y ← sampleMaskCube p
-        pure (polyVecNorm (y + delta) < p.gamma1 - widenedBeta p)) ] =
+        pure (decide (polyVecNorm (y + delta) < p.gamma1 - widenedBeta p)))}[x = true] =
       (((2 * (p.gamma1 - widenedBeta p) - 1 : ℕ) : ℝ≥0∞) / ((2 * p.gamma1 : ℕ) : ℝ≥0∞))
         ^ (p.l * ringDegree) := by
   have hBpos : 0 < p.gamma1 - widenedBeta p := by omega
@@ -369,9 +369,9 @@ theorem cube_shift_accept_prob
       = (fun v => decide (polyVecNorm (cubeLift p v + delta) < p.gamma1 - widenedBeta p)) <$>
           ($ᵗ (Fin p.l → Fin ringDegree → Fin (2 * p.gamma1))) := by
     simp only [sampleMaskCube, map_eq_bind_pure_comp, bind_assoc, Function.comp_def, pure_bind]
-  rw [hcomp, probOutput_map]
+  rw [hcomp, prEvent_map]
   simp only [decide_eq_true_eq]
-  rw [probEvent_uniformSample]
+  rw [SampleableType.prEvent_uniformSample]
   -- 2. The accepted set is a product of per-coefficient accepted sets.
   have hfilter : (Finset.univ.filter fun v : Fin p.l → Fin ringDegree → Fin (2 * p.gamma1) =>
         polyVecNorm (cubeLift p v + delta) < p.gamma1 - widenedBeta p)
@@ -404,10 +404,10 @@ theorem widened_z_accepted_independent (h_laws : Primitives.Laws prims nttOps)
     (pk : PublicKey p prims) (sk : SecretKey p)
     (hw : widenedValidKeyPair p prims pk sk = true)
     (cTilde : CommitHashBytes p) :
-    Pr[= true | (do
+    Pr{let x ← (do
         let y ← sampleMaskCube p
         let z := y + prims.sampleInBall cTilde • sk.s1
-        pure (polyVecNorm z < p.gamma1 - widenedBeta p)) ] =
+        pure (decide (polyVecNorm z < p.gamma1 - widenedBeta p)))}[x = true] =
       (((2 * (p.gamma1 - widenedBeta p) - 1 : ℕ) : ℝ≥0∞) / ((2 * p.gamma1 : ℕ) : ℝ≥0∞))
         ^ (p.l * ringDegree) := by
   obtain ⟨-, -, ⟨a, b, hs1, ha, hb⟩, -⟩ := (widenedValidKeyPair_eq_true_iff p prims pk sk).mp hw
@@ -451,7 +451,7 @@ def widenedIdentificationScheme
   verify := fun pk w1 cTilde (z, h) =>
     let c := prims.sampleInBall cTilde
     let aHat := prims.expandA pk.rho
-    let wApprox := computeWApprox p prims aHat c z pk.t1
+    let wApprox := computeWApprox p prims nttOps aHat c z pk.t1
     let w1' := prims.useHintVec h wApprox
     decide (polyVecNorm z < p.gamma1 - widenedBeta p) &&
     decide (w1' = w1) &&
@@ -465,13 +465,13 @@ not abort, the verifier accepts. Same shape as VCVio's
 `idsWithAbort_complete`, with the widened bound `β'` in place of `β` and the
 key identity taken from `widenedValidKeyPair` instead of an honest seed. -/
 theorem widened_ids_complete
-    [DecidableEq prims.High] [IsUniformSpec unifSpec]
+    [DecidableEq prims.High]
     (h_laws : Primitives.Laws prims nttOps) :
     (widenedIdentificationScheme p prims).Complete := by
   classical
   intro pk sk hvalid
-  rw [probOutput_eq_one_iff_forall]
-  refine ⟨probFailure_of_liftM_PMF _, fun b hb => ?_⟩
+  refine (OracleComp.prEvent_eq_one_iff (spec := unifSpec) _ (· = true)).2 ?_
+  intro b hb
   rw [support_bind] at hb
   simp only [Set.mem_iUnion] at hb
   obtain ⟨t?, ht?, hb⟩ := hb
@@ -521,7 +521,7 @@ theorem widened_ids_complete
           apply Vector.ext; intro i hi
           simp only [Vector.getElem_add, Vector.getElem_sub]; abel
         have hhide : prims.highBitsVec (aHat * y - c • sk.s2) = prims.highBitsVec (aHat * y) := by
-          have h := hide_lowVec p prims h_laws (aHat * y - c • sk.s2) (c • sk.s2) (widenedBeta p)
+          have h := hide_lowVec (nttOps := nttOps) p prims h_laws (aHat * y - c • sk.s2) (c • sk.s2) (widenedBeta p)
             (fun j => le_trans
               (LatticeCrypto.PolyVec.component_cInfNorm_le normOps (c • sk.s2) j) hcs2_norm)
             (fun j => by
@@ -536,7 +536,7 @@ theorem widened_ids_complete
         have hwa := wApprox_eq_of_keyIdentity p prims h_laws h_kg c y
         simp only [widenedIdentificationScheme, Bool.and_eq_true, decide_eq_true_eq]
         refine ⟨⟨hz_norm, ?_⟩, hweight⟩
-        rw [hwa, useHintVec_makeHintVec p prims h_laws (-(c • sk.t0))
+        rw [hwa, useHintVec_makeHintVec (nttOps := nttOps) p prims h_laws (-(c • sk.t0))
             (aHat * y - c • sk.s2 + c • sk.t0) hcond_t0, harith1, hhide]
       all_goals (rw [support_pure, Set.mem_singleton_iff] at hoz; exact absurd hoz (by simp))
 
@@ -554,7 +554,7 @@ def widenedHvzkSimulator
   if polyVecNorm z < p.gamma1 - widenedBeta p then
     let c := prims.sampleInBall cTilde
     let aHat := prims.expandA pk.rho
-    let wApprox := computeWApprox p prims aHat c z pk.t1
+    let wApprox := computeWApprox p prims nttOps aHat c z pk.t1
     let w1 := prims.useHintVec h wApprox
     return some (w1, cTilde, (z, h))
   else
@@ -568,16 +568,16 @@ this is sharpened (the honest prover's extra-rejection mass, as in upstream
 noncomputable def widenedHvzkDistance : ℝ≥0∞ := 1
 
 /-- HVZK of the widened scheme at distance `widenedHvzkDistance`. With the
-distance pinned to `1` this is the universal bound `tvDist ≤ 1`; the theorem
-exists so the statement shape is fixed while the bound is sharpened. -/
+distance pinned to `1` this is the universal bound `measureETVDist ≤ 1`; the
+theorem exists so the statement shape is fixed while the bound is sharpened. -/
 theorem widened_ids_hvzk
-    [DecidableEq prims.High] [IsUniformSpec unifSpec] :
+    [DecidableEq prims.High] :
     (widenedIdentificationScheme p prims).HVZK
       (fun pk => widenedHvzkSimulator p prims pk)
-      widenedHvzkDistance.toReal := by
+      widenedHvzkDistance := by
   intro s w _
-  simp only [widenedHvzkDistance, ENNReal.toReal_one]
-  exact tvDist_le_one _ _
+  let : MeasurableSpace (Option (Commitment p prims × CommitHashBytes p × Response p prims)) := ⊤
+  exact measureETVDist_le_one _ _
 
 /-! ## 9. ML-DSA-65 -/
 
@@ -589,16 +589,15 @@ instance : NeZero (2 * mldsa65.gamma1) :=
 there are `5·256 = 1280` coefficients.  Kept as an exact rational. -/
 theorem mldsa65_widened_z_accept_prob
     (prims65 : Primitives mldsa65)
-    [SampleableType (RqVec mldsa65.l)] [SampleableType (Vector prims65.Hint mldsa65.k)]
-    [SampleableType (CommitHashBytes mldsa65)]
+    [SampleableType (Vector prims65.Hint mldsa65.k)]
     (h_laws : Primitives.Laws prims65 nttOps)
     (pk : PublicKey mldsa65 prims65) (sk : SecretKey mldsa65)
     (hw : widenedValidKeyPair mldsa65 prims65 pk sk = true)
     (cTilde : CommitHashBytes mldsa65) :
-    Pr[= true | (do
+    Pr{let x ← (do
         let y ← sampleMaskCube mldsa65
         let z := y + prims65.sampleInBall cTilde • sk.s1
-        pure (polyVecNorm z < mldsa65.gamma1 - widenedBeta mldsa65)) ] =
+        pure (decide (polyVecNorm z < mldsa65.gamma1 - widenedBeta mldsa65)))}[x = true] =
       (1047791 / 1048576 : ℝ≥0∞) ^ 1280 := by
   rw [widened_z_accepted_independent mldsa65 prims65 h_laws
     (by simp [widenedBeta, Params.beta, mldsa65, ParameterSet.params])
