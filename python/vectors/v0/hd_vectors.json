@@ -3,7 +3,7 @@
   "tree": {
     "bip39": "PBKDF2-HMAC-SHA512(NFKD(mnemonic), 'mnemonic'||NFKD(pass), 2048, 64)",
     "root": "HKDF-SHA256(ikm=bip39_seed, salt='pq-stealth/hd/v0', info='root', 32)",
-    "segment": "HKDF-SHA256(ikm=parent, salt='pq-stealth/hd/v0/segment', info=ascii(canonical_path_prefix), 32)",
+    "segment": "HKDF-SHA256(ikm=parent, salt='pq-stealth/hd/v0/segment', info=ascii(index || 'h'), 32)",
     "role": "HKDF-SHA256(ikm=node, salt='pq-stealth/hd/v0/role', info=role_label, 32)",
     "coin_type": 5564,
     "default_path": "m/5564h/0h/0h"

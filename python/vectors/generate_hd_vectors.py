@@ -10,7 +10,8 @@ Two layers are pinned:
   byte and `ui/` derives the same identity.
 
 The last section is the property that justifies the design: a *subtree* node
-reproduces every identity under itself and nothing outside it, and no role
+reproduces every identity under itself (spend seeds included, so a node is a
+spending delegation, not a watch-only one) and nothing outside it, and no role
 secret is recoverable from another role's bytes.
 
 Usage: generate_hd_vectors.py [-o OUTDIR]
@@ -80,8 +81,8 @@ TREES = [
     },
 ]
 
-# Nodes handed to a scanning device: every identity below the node reproduces,
-# and the node alone must not open anything else.
+# Subtree nodes: every identity below the node reproduces (spend seeds too, so
+# a node is never safe to give a scan-only device), and nothing else opens.
 SUBTREE_CASES = [
     {"node_path": "m/5564h/0h", "under": ["m/5564h/0h/0h", "m/5564h/0h/9h"]},
     {"node_path": "m/5564h/1h", "under": ["m/5564h/1h/0h", "m/5564h/1h/42h"]},
@@ -206,7 +207,7 @@ def generate() -> dict:
             ),
             "segment": (
                 "HKDF-SHA256(ikm=parent, salt='pq-stealth/hd/v0/segment', "
-                "info=ascii(canonical_path_prefix), 32)"
+                "info=ascii(index || 'h'), 32)"
             ),
             "role": (
                 "HKDF-SHA256(ikm=node, salt='pq-stealth/hd/v0/role', "

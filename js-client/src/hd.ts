@@ -22,9 +22,11 @@
  * ```
  *
  * Each segment hashes only its own index, so derivation is composable:
- * `deriveNode(deriveNode(root, p), q) === deriveNode(root, p + q)`. That is
- * what lets a subtree node (`m/5564h/0h`) be handed to a scanning device: it
- * reproduces every identity below itself and nothing outside it.
+ * `deriveNode(deriveNode(root, p), q) === deriveNode(root, p + q)`. A subtree
+ * node (`m/5564h/0h`) reproduces every identity below itself and nothing
+ * outside it — including every `spend/*` role, so a node is a spending
+ * delegation. A scan-only device gets the per-identity `view/kem-d` and
+ * `view/kem-z` secrets, never a node.
  *
  * Every index carries the hardened marker because no public derivation exists
  * for ML-KEM/ML-DSA keys — a non-hardened spelling would be a lie.
@@ -110,7 +112,14 @@ export function mnemonicToEntropy(mnemonic: string): Uint8Array {
  */
 export function mnemonicToSeed(mnemonic: string, passphrase = ''): Uint8Array {
   mnemonicToEntropy(mnemonic); // reject invalid phrases before deriving
-  const password = mnemonic.normalize('NFKD');
+  // Hash the canonical single-space phrase: the decoder accepts any whitespace,
+  // so hashing the raw string would turn a stray double space or trailing
+  // newline into a different, silently valid identity.
+  const password = mnemonic
+    .normalize('NFKD')
+    .split(/\s+/)
+    .filter((w) => w.length > 0)
+    .join(' ');
   const salt = `mnemonic${passphrase.normalize('NFKD')}`;
   return pbkdf2(sha512, TEXT.encode(password), TEXT.encode(salt), {
     c: PBKDF2_ITERATIONS,

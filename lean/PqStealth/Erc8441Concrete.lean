@@ -457,11 +457,13 @@ theorem viewTag_length (ss : ByteArray) : (viewTag ss).size = 1 := by
 /--
 `offset(ss) = SHA256("pq-stealth/offset/v1" ‖ ss)` read big-endian, then a
 **fail** if `t ≥ n` — reduction mod n is FORBIDDEN (ERC §1.3 note 2 vs
-ERC-5564). `none` is the ERC's "fail the entire derivation" branch.
+ERC-5564). `none` is the ERC's "fail the entire derivation" branch. A valid
+offset is `0 < t < n` (ERC §1, vectors V1-03/V1-04): `t = 0` fails too, since a
+zero offset makes the stealth key the registered spending key.
 -/
 def offsetScalar (ss : ByteArray) : Option Scalar :=
   let t := natOfBE (sha256 (asciiBytes offsetDomain ++ ss))
-  if h : t < Secp256k1.n then some ⟨t, h⟩ else none
+  if h : 0 < t ∧ t < Secp256k1.n then some ⟨t, h.2⟩ else none
 
 /-! ## Wire formats (ERC §2.1–§2.4) -/
 

@@ -20,7 +20,7 @@ Derivation
     bip39_seed  = PBKDF2-HMAC-SHA512(NFKD(mnemonic), "mnemonic"||NFKD(pass), 2048, 64)
     root        = HKDF-SHA256(ikm=bip39_seed, salt="pq-stealth/hd/v0", info="root", 32)
     node(path)  = HKDF-SHA256(ikm=node(parent), salt="pq-stealth/hd/v0/segment",
-                              info=ASCII(canonical path), 32)          # per segment
+                              info=ASCII("<index>h"), 32)        # per segment
     seed(role)  = HKDF-SHA256(ikm=node, salt="pq-stealth/hd/v0/role",
                               info=role label, 32)
 
@@ -32,8 +32,10 @@ Why HKDF segments and not BIP-32
   a non-hardened index here would be a lie, not a feature.
 * Because children are PRF outputs, one path's spend seed is not reachable
   from another path's node, and a caller can be handed a *subtree* node
-  (``m/5564h/0h``) without gaining access to ``m/5564h/1h``. That is the
-  watch-only delegation BIP-32 cannot express for these keys.
+  (``m/5564h/0h``) without gaining access to ``m/5564h/1h``. That subtree node
+  is a full *spending* delegation: it derives every ``spend/*`` role below it,
+  not only the viewing seeds. Watch-only access means handing over the
+  ``view/kem-d``/``view/kem-z`` secrets of each identity, never a node.
 
 Path grammar: ``m`` followed by one or more ``<index>h`` segments, index a
 u32 written in decimal without leading zeros. ``5564`` is the registered coin
@@ -133,7 +135,11 @@ def mnemonic_to_seed(mnemonic: str, passphrase: str = "") -> bytes:
     "protects against a lost paper backup", never as a security boundary.
     """
     mnemonic_to_entropy(mnemonic)  # reject invalid phrases before deriving
-    password = unicodedata.normalize("NFKD", mnemonic).encode("utf-8")
+    # Hash the canonical single-space phrase: the decoder above accepts any
+    # whitespace, so hashing the raw string would turn a stray double space or
+    # trailing newline into a different, silently valid identity.
+    words = unicodedata.normalize("NFKD", mnemonic).split()
+    password = " ".join(words).encode("utf-8")
     salt = "mnemonic" + unicodedata.normalize("NFKD", passphrase)
     return hashlib.pbkdf2_hmac(
         "sha512", password, salt.encode("utf-8"), PBKDF2_ITERATIONS, dklen=64
@@ -176,7 +182,7 @@ def parse_path(path: str) -> tuple[int, ...]:
     carries no information and accepting both spellings would only let two
     paths collide on one key.
     """
-    if not isinstance(path, str) or not _PATH_RE.match(path):
+    if not isinstance(path, str) or not _PATH_RE.fullmatch(path):
         raise ValueError(
             f"invalid derivation path {path!r}: expected m/<index>h/<index>h/..."
         )
@@ -216,9 +222,10 @@ def derive_node(root: bytes, path: str) -> bytes:
 
     Each segment hashes the parent node with *only* that segment's own index as
     ``info``, so the function is composable: ``derive_node(derive_node(root, p),
-    q) == derive_node(root, p + q)``. That is what lets a subtree node be handed
-    to a scanning device — see :func:`derive_node` usage in the subtrees section
-    of ``vectors/v0/hd_vectors.json``.
+    q) == derive_node(root, p + q)``, as pinned by the subtrees section of
+    ``vectors/v0/hd_vectors.json``. A node carries spend authority for every
+    identity below it, so it must never be handed to a scan-only device; give
+    such a device the per-identity viewing seeds instead.
     """
     if len(root) != ROOT_BYTES:
         raise ValueError(f"root must be {ROOT_BYTES} bytes, got {len(root)}")
@@ -236,7 +243,7 @@ def derive_role_secret(node: bytes, role: str) -> bytes:
     """
     if len(node) != SEGMENT_BYTES:
         raise ValueError(f"node must be {SEGMENT_BYTES} bytes, got {len(node)}")
-    if not isinstance(role, str) or not _ROLE_RE.match(role):
+    if not isinstance(role, str) or not _ROLE_RE.fullmatch(role):
         raise ValueError(f"unknown role {role!r}: expected '<group>/<name>'")
     return _hkdf(node, _ROLE_SALT, role.encode("ascii"), SEGMENT_BYTES)
 
@@ -313,8 +320,12 @@ def derive_secp256k1_secret(node: bytes, label: str = SPEND_ROLE_SECP256K1) -> b
     value stays a pure function of the node; no state is stored and no other
     role's bytes are consumed. The retry probability is ~2^-128 per attempt.
     """
+    if len(node) != SEGMENT_BYTES:
+        raise ValueError(f"node must be {SEGMENT_BYTES} bytes, got {len(node)}")
+    if not isinstance(label, str) or not _ROLE_RE.fullmatch(label):
+        raise ValueError(f"unknown role {label!r}: expected '<group>/<name>'")
     n = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
-    for counter in range(0xFFFFFFFF):
+    for counter in range(0x100000000):
         candidate = _hkdf(
             node, _ROLE_SALT, label.encode("ascii") + counter.to_bytes(4, "big"),
             SEGMENT_BYTES,
