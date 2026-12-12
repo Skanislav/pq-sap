@@ -30,7 +30,7 @@ semantic reading map, **not** an isolated build target.
 | --- | --- | --- |
 | `Games`, `KEMAnonymity` | `StealthScheme`, `ofKEMFull`, `perfectlyComplete_ofKEMFull`, `unlinkAdvantage_ofKEMFull_le` | Generic scheme and auxiliary-data model; concrete commitment instantiation still needed |
 | `SharedSecretHiding` | `sharedSecretHiding_eq_indCpaAdvantage`, `unlinkAdvantage_ofKEMFull_le_indCpa` | Identifies the hiding terms, not the whole anonymity argument |
-| `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | `KEM.anonAdvantage_le_sprAdv`, `mlkem768_sprAdv_le_mlwe` | Ciphertext anonymity decomposition with named assumptions and MLWE terms |
+| `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | `KEM.anonAdvantage_le_sprAdv`, `mlkem768_sprAdv_le_three_mlwe_compressed` | Ciphertext anonymity decomposition with named assumptions and MLWE terms |
 | `MultiUnlink`, `MultiRecipient` | `unlinkAdvantageMulti_le_mul`, `unlinkAdvantageN_le_mul` | Generic losses for multiple announcements/recipients; requires an applicable single-challenge bound |
 | `Soundness` | `falsePositiveRate_ofKEMFull_le`, `soundWithin_ofKEMFull_oneByteTag` | Conditional bounds; does not prove arbitrary SHA-256 tag behavior unconditionally |
 | `Invariants` | `meta_address_commit_roundtrips_1217` | Abstract encode/decode roundtrip; does not prove commitment hiding, CREATE2 correctness, or runtime code |

@@ -78,7 +78,10 @@ satisfies it) and negatively controlled (a recipient-embedding KEM fails it).
 
 ## 3. What is assumed, and the one honest gap
 
-The four proved inequalities above are tight and assumption-free. The *ε*
+The four results above are per-adversary statements with no ε: the two
+free-rider results assume `CiphertextFreeRider`, the upper bounds are against
+the reduction adversaries `redAdv₁`/`redAdv₂` rather than the hybrid adversary
+itself, and only leg 2 has a matching lower bound (`projAdv₂`). The *ε*
 wrappers (`KEMProfile.anoCcaAssumed ε`, and any theorem concluding `≤ ε`) carry
 a caveat the reviewer should see stated plainly:
 

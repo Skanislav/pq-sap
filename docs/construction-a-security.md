@@ -73,7 +73,7 @@ KEM.sprAdv ≤ epsilonPrim + Adv_keyHop + Adv_ctHop + epsilonEnc + Adv_keyRestor
 
 per branch, where the two MLWE hops are exact game identities and the three remaining terms are named
 assumption records (`primitiveIdealizationBound`, `encodingRegularityBound`, `keyRestorationMLWE`).
-The generic theorem is `PqStealth.sprAdv_le_mlwe` and the ML-KEM-768 instance is `PqStealth.mlkem768_sprAdv_le_mlwe` (both `SPRTwoHop.lean`).
+The generic theorem is `PqStealth.sprAdv_le_mlwe` and the ML-KEM-768 instance is `PqStealth.mlkem768_sprAdv_le_three_mlwe_compressed`, which removes the encoding term with the compressed-uniform simulator (both `SPRTwoHop.lean`).
 
 ### 1.2a Widened signing mask acceptance
 
