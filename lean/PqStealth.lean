@@ -13,6 +13,7 @@ import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
 import PqStealth.SPRTwoHop
+import PqStealth.HybridMLKEM
 import PqStealth.Ownership
 import PqStealth.SpendSecurity
 import PqStealth.ConstructionASecurity
@@ -46,7 +47,10 @@ hybrid) is instantiated by supplying the two bounds, not by re-proving the
 chain. `HybridKEM` proves the parallel-hybrid anonymity results
 (`anonAdvantage_parallel_le_of_freeRider₁`, `anonAdvantage_parallel_le_sum_uncond`,
 `anonAdvantage_eq_zero_of_freeRider`) and carries the `CiphertextFreeRider`
-predicate with its non-vacuity witness and negative control.
+predicate with its non-vacuity witness and negative control. `HybridMLKEM`
+composes the free-rider hybrid bound with the ML-KEM-768 SPR-to-MLWE reduction
+(`anonAdvantage_parallel_mlkem768_le_mlwe`): a hybrid's ANO-CPA advantage down to
+named MLWE terms, with no ε.
 
 Two modules are reachable but not imported directly: `Advantage` (via `Games`
 and `ROMUpToBad`). Every module under this directory is reachable from here.
@@ -54,7 +58,7 @@ and `ROMUpToBad`). Every module under this directory is reachable from here.
 Reading order: `Demo` → `DKSAP` → `ROMUpToBad` → `DKSAPOracle` → `Blinding` →
 `Games` → `MultiUnlink` → `MultiRecipient` → `KEMAnonymity` → `HybridKEM` →
 `ConstructionA` → `WidenedSigning` → `BlindingROM` → `BlindingEntropy` →
-`SharedSecretHiding` → `AnonymityFromSPR` → `MLKEM` → `SPRTwoHop` → `Ownership`
+`SharedSecretHiding` → `AnonymityFromSPR` → `MLKEM` → `SPRTwoHop` → `HybridMLKEM` → `Ownership`
 → `SpendSecurity` → `ConstructionASecurity` → `Soundness` → `Controls`.
 Map: `README.md`; design essays: `docs/`.
 -/

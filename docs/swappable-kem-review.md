@@ -76,6 +76,25 @@ no CCA hybrid is proved here. `CiphertextFreeRider` is that
 recipient-independence condition, and it is witnessed (a genuine DH-shaped KEM
 satisfies it) and negatively controlled (a recipient-embedding KEM fails it).
 
+### A concrete instance, with no ε
+
+`HybridMLKEM.lean` composes the free-rider bound with the ML-KEM-768
+SPR-to-MLWE reduction:
+
+```
+KEM.anonAdvantage_parallel_mlkem768_le_mlwe
+```
+
+For a leg 1 satisfying `CiphertextFreeRider` and ML-KEM-768 as leg 2, under any
+`combine`, the hybrid's ANO-CPA advantage is at most the two per-branch
+`mlkem768SprBound`s at the reduction adversary `redAdv₂ kem₁ adv`: three seeded
+MLWE advantages plus the two named idealization terms (`primitiveIdealization`,
+`keyIdealization`), per branch. This is the statement that does not pass through
+the vacuous `anoCcaAssumed ε`. It is ANO-CPA only, and the cost of `redAdv₂`
+is documented, not proved (§3). `anonAdvantage_parallel_mlkem768_le_mlwe_inhabited`
+discharges every hypothesis at a DH-shaped leg 1, so the conditional is not
+vacuous through its hypotheses; it does not say the residual terms are small.
+
 ## 3. What is assumed, and the one honest gap
 
 The four results above are per-adversary statements with no ε: the two
