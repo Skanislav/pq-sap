@@ -417,7 +417,7 @@ the write-up should state the value it picks (taking the whole chain as the
 window costs `log₂ q` bits off the single-payment advantage).
 
 The composition with `unlinkAdvantage_ofKEMFull_le` is **in Lean**, as
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`), which instantiates
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink`, no longer in this repository), which instantiates
 it at each `hybridAdv k (q − k − 1)` — so every term on the right (two
 shared-secret-hiding terms, `auxKeyIndependence`, anonymity) is multiplied by
 the same `q`. `MultiUnlink.lean` imports `KEMAnonymity`; the derived adversary
@@ -449,9 +449,9 @@ final telescope, where `k < q` comes from `Finset.mem_range`.
 stated separately because it has nothing to do with stealth addresses.
 
 **`n` recipients** is the orthogonal generalisation and lives in
-`MultiRecipient.lean`; see the next section. It composes with
+`MultiRecipient` (no longer in this repository); see the next section. It composes with
 `unlinkAdvantage_ofKEMFull_le` the same way `MultiUnlink` does — in Lean, as
-`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`), giving
+`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient`, no longer in this repository), giving
 `Adv_n ≤ n·(n−1)·ε` for a single announcement. Composing that with the
 `q`-challenge hybrid to get the joint `n·(n−1)·q` loss is still on paper (see
 "What is NOT proved" below).
@@ -540,8 +540,8 @@ exchangeability and wrong-guess steps discharge it inline.)
 with `MultiUnlink`'s `q`-challenge hybrid (the joint `n`-recipient,
 `q`-announcement game, loss `n·(n−1)·q`). The two single-direction
 compositions with `unlinkAdvantage_ofKEMFull_le` are in Lean —
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:281`) and
-`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`) — both legitimate
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink`, no longer in this repository) and
+`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient`, no longer in this repository) — both legitimate
 instantiations of theorems that hold for every adversary.
 
 ## Controls: why the definitions have teeth
