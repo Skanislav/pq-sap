@@ -42,7 +42,7 @@ The concrete reductions — seeded-MLWE decomposition of the SPR terms, the
 implicit-rejection FO lift from ANO-CPA to ANO-CCA, the CRYPTREC side
 conditions — are KEM-specific and stay out of this module.
 
-## Caveat: the ε bounds are vacuous until the adversary is cost-bounded
+## Caveat: the ε bounds are vacuous, and a query budget would not repair them
 
 `indCcaAssumed` and `anoCcaAssumed` quantify over *every* Lean adversary, and
 the `ProbComp` runtime has no cost model. An unbounded adversary can test
@@ -50,9 +50,18 @@ whether the challenge ciphertext lies in the encapsulation image of one
 recipient's key, or recover a secret key from its public key, so no useful `ε`
 satisfies either predicate for a real KEM, and a `StealthProfile` for one is
 inhabitable only with a trivial bound. The theorems here are correct as
-implications, but until a query budget is added (the `countAllHashes`/`WriterT`
-idiom of VCVio's SLH-DSA development), cite the per-adversary reductions
-instead of the ε forms.
+implications, but cite the per-adversary reductions instead of the ε forms.
+
+A query budget (the `countAllHashes`/`WriterT` idiom of VCVio's SLH-DSA
+development) would **not** repair this. VCVio's cost models charge oracle
+queries only; internal computation is free. The attack needs almost no queries:
+ML-KEM's secret has small coefficients, so given `ρ` and `t` (a few XOF queries
+to expand `A`) an adversary enumerates `s`, checks that `t - A·s` is small,
+then decrypts or re-encrypt-checks with no further queries. MLWE hardness is a
+computational assumption and a query count says nothing about it. The
+meaningful form is a reduction, `Adv(adv) ≤ f(redAdv adv)`, as in
+`HybridMLKEM`. Query counting stays relevant for the decapsulation-query term
+of the CCA lift.
 -/
 
 open OracleComp OracleSpec
@@ -102,8 +111,8 @@ is instantiated over: an LWE KEM (Frodo), a Ring-LWE KEM (NewHope), an MLWE KEM
 bound (concrete parameters, not asymptotics). It is not yet one: `indCcaAssumed`
 and `anoCcaAssumed` quantify over all (unbounded) Lean adversaries and
 `ProbComp` has no cost model, so for a real KEM a profile exists only with a
-trivial `ε`. Until a query budget (`countAllHashes`/`WriterT`) exists, cite the
-per-adversary reductions rather than a profile's `ε`. -/
+trivial `ε`, and a query budget would not change that (module docstring). Cite
+the per-adversary reductions rather than a profile's `ε`. -/
 structure StealthProfile (K PK SK C : Type) [DecidableEq C] [SampleableType K] where
   /-- The KEM the stealth scheme encapsulates under. -/
   kem : KEMScheme (OracleComp unifSpec) K PK SK C

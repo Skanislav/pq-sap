@@ -144,10 +144,11 @@ function. Under that reading an unbounded adversary wins, so no useful ε
 satisfies the predicate, and any theorem concluding in ε is vacuously true.
 
 This is documented rather than hidden: see the `KEMProfile.lean` module
-docstring, `KEM.anoCcaAssumed`'s docstring, and `docs/swappable-kem-review.md` §3. The fix is to bound the adversary — the
-in-tree idiom is VCVio's `countAllHashes` (a `WriterT` cost oracle), which would
-put a query budget on obligations 3 and 4 uniformly. Until then, **cite the
-per-adversary reductions** (`anonAdvantage_parallel_le_of_freeRider₁`,
+docstring, `KEM.anoCcaAssumed`'s docstring, and `docs/swappable-kem-review.md` §3. A query budget (VCVio's `countAllHashes`, a
+`WriterT` cost oracle) would not fix it: VCVio charges oracle queries only, and
+the attack — enumerate ML-KEM's small secret `s` from `(ρ, t)`, then decrypt —
+needs almost none. MLWE is a computational assumption, so the meaningful form
+is a reduction. **Cite the per-adversary reductions** (`anonAdvantage_parallel_le_of_freeRider₁`,
 `anonAdvantage_parallel_le_sum_uncond`), which compare adversaries to
 adversaries and are tight without any ε at all.
 

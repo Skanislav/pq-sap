@@ -6,6 +6,8 @@ import PqStealth.HybridKEM
 import PqStealth.Scheme3
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
+
+import PqStealth.HybridRO
 import PqStealth.MultiUnlink
 import PqStealth.MultiRecipient
 import PqStealth.ConstructionA
@@ -835,3 +837,11 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.seed_envelope_length' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seed_envelope_length
+
+/-! ## Random-oracle combiner hybrid (`HybridRO`) -/
+
+/-- info: 'PqStealth.KEM.parallelROWith_eq_parallel' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallelROWith_eq_parallel
+
+/-- info: 'PqStealth.KEM.parallelROWith_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallelROWith_perfectlyCorrect
