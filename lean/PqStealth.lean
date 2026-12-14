@@ -4,62 +4,22 @@ import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.HybridKEM
 import PqStealth.HybridRO
-import PqStealth.MultiUnlink
-import PqStealth.MultiRecipient
-import PqStealth.ConstructionA
-import PqStealth.WidenedSigning
-import PqStealth.BlindingROM
-import PqStealth.BlindingEntropy
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
 import PqStealth.SPRTwoHop
 import PqStealth.HybridMLKEM
-import PqStealth.Ownership
-import PqStealth.SpendSecurity
-import PqStealth.ConstructionASecurity
-import PqStealth.DKSAP
-import PqStealth.DKSAPOracle
-import PqStealth.ROMUpToBad
 import PqStealth.Reorder
-import PqStealth.Soundness
-import PqStealth.Demo
-import PqStealth.Controls
 import PqStealth.KEMProfile
 import PqStealth.Axioms
 
-/-! # PqStealth — machine-checked core for post-quantum stealth addresses
+/-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
 
 Importing this module brings in the whole development and, via
-`PqStealth.Axioms`, runs the axiom audit as part of the build.
-
-Two layers plus the classical comparison. The algebraic core (`Blinding`,
-`Invariants`, `Advantage`); the game layer (`Games`, `Reorder`, `MultiUnlink`,
-`MultiRecipient`, `KEMAnonymity`, `HybridKEM`, `HybridRO`, `ConstructionA`,
-`WidenedSigning`, `ROMUpToBad`, `BlindingROM`, `BlindingEntropy`,
-`SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop`, `Ownership`,
-`SpendSecurity`, `ConstructionASecurity`, `Soundness`, `KEMProfile`); the
-classical comparison and controls (`DKSAP`, `DKSAPOracle`, `Controls`, `Demo`).
-
-`KEMProfile` is the KEM-generic security layer: `indCcaAssumed`,
-`anoCcaAssumed`, the `StealthProfile` bundle, and the profile-parametric
-unlinkability and completeness theorems. A new KEM (Frodo/LWE, NewHope/RLWE, a
-hybrid) is instantiated by supplying the two bounds, not by re-proving the
-chain. `HybridKEM` proves the parallel-hybrid anonymity results
-(`anonAdvantage_parallel_le_of_freeRider₁`, `anonAdvantage_parallel_le_sum_uncond`,
-`anonAdvantage_eq_zero_of_freeRider`) and carries the `CiphertextFreeRider`
-predicate with its non-vacuity witness and negative control. `HybridMLKEM`
-composes the free-rider hybrid bound with the ML-KEM-768 SPR-to-MLWE reduction
-(`anonAdvantage_parallel_mlkem768_le_mlwe`): a hybrid's ANO-CPA advantage down to
-named MLWE terms, with no ε.
-
-Two modules are reachable but not imported directly: `Advantage` (via `Games`
-and `ROMUpToBad`). Every module under this directory is reachable from here.
-
-Reading order: `Demo` → `DKSAP` → `ROMUpToBad` → `DKSAPOracle` → `Blinding` →
-`Games` → `MultiUnlink` → `MultiRecipient` → `KEMAnonymity` → `HybridKEM` →
-`ConstructionA` → `WidenedSigning` → `BlindingROM` → `BlindingEntropy` →
-`SharedSecretHiding` → `AnonymityFromSPR` → `MLKEM` → `SPRTwoHop` → `HybridMLKEM` → `Ownership`
-→ `SpendSecurity` → `ConstructionASecurity` → `Soundness` → `Controls`.
-Map: `README.md`; design essays: `docs/`.
+`PqStealth.Axioms`, runs the axiom audit as part of the build. The modules are the
+algebraic core (`Blinding`, `Invariants`), the game layer (`Games`, `Reorder`,
+`KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`), the ML-KEM-768
+reduction to MLWE (`MLKEM`, `SPRTwoHop`) and the generic KEM layer with the
+parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`), plus `HybridRO`, the same hybrid with its combiner as a random oracle. Design essays:
+`docs/`.
 -/

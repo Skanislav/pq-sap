@@ -406,7 +406,7 @@ adversary into an ordinary seeded-`blindingProblem` distinguisher.
 
 `UnlinkExp` gives the adversary one challenge announcement. plan.md's
 deliverable is *unlinkability across payments*: the observer sees the whole
-chain, so it sees many announcements at once. `MultiUnlink.lean` closes the gap
+chain, so it sees many announcements at once. `MultiUnlink` (since removed) closes the gap
 between the two by the standard hybrid argument.
 
 The `q`-challenge game keeps the two recipients and the single hidden bit, and
@@ -453,10 +453,10 @@ the write-up should state the value it picks (taking the whole chain as the
 window costs `log₂ q` bits off the single-payment advantage).
 
 The composition with `unlinkAdvantage_ofKEMFull_le` is **in Lean**, as
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`), which instantiates
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink` (since removed)), which instantiates
 it at each `hybridAdv k (q − k − 1)` — so every term on the right (two
 shared-secret-hiding terms, `auxKeyIndependence`, anonymity) is multiplied by
-the same `q`. `MultiUnlink.lean` imports `KEMAnonymity`; the derived adversary
+the same `q`. `MultiUnlink` (since removed) imports `KEMAnonymity`; the derived adversary
 of each hybrid is legitimate for the same reason as before.
 
 **Why the derived adversary is legitimate.** It has to produce the other `q − 1`
@@ -485,16 +485,16 @@ final telescope, where `k < q` comes from `Finset.mem_range`.
 stated separately because it has nothing to do with stealth addresses.
 
 **`n` recipients** is the orthogonal generalisation and lives in
-`MultiRecipient.lean`; see the next section. It composes with
+`MultiRecipient` (no longer in this repository); see the next section. It composes with
 `unlinkAdvantage_ofKEMFull_le` the same way `MultiUnlink` does — in Lean, as
-`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`), giving
+`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient`, no longer in this repository), giving
 `Adv_n ≤ n·(n−1)·ε` for a single announcement. Composing that with the
 `q`-challenge hybrid to get the joint `n·(n−1)·q` loss is still on paper (see
 "What is NOT proved" below).
 
 ## `n`-recipient unlinkability
 
-`MultiRecipient.lean` publishes `n` independently generated meta-addresses and
+`MultiRecipient` (since removed) publishes `n` independently generated meta-addresses and
 lets the adversary NAME the challenge pair after seeing all of them. The
 adversary is two functions rather than one, because naming the pair and guessing
 the bit happen at different points of the game, and the first hands a state to
@@ -576,8 +576,8 @@ exchangeability and wrong-guess steps discharge it inline.)
 with `MultiUnlink`'s `q`-challenge hybrid (the joint `n`-recipient,
 `q`-announcement game, loss `n·(n−1)·q`). The two single-direction
 compositions with `unlinkAdvantage_ofKEMFull_le` are in Lean —
-`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink.lean:282`) and
-`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient.lean:358`) — both legitimate
+`unlinkAdvantageMulti_ofKEMFull_le` (`MultiUnlink` (since removed)) and
+`unlinkAdvantageN_ofKEMFull_le` (`MultiRecipient`, no longer in this repository) — both legitimate
 instantiations of theorems that hold for every adversary.
 
 ## Controls: why the definitions have teeth
