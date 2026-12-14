@@ -49,6 +49,35 @@ def combinerQuery {ι₂ : Type} {spec₂ : OracleSpec ι₂}
     OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) K :=
   (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K).query (Sum.inr x)
 
+/-- **The parallel hybrid over a chosen oracle world.** The same hybrid as
+`parallelRO`, with the world `W` it lives in and the combiner query `cq` left as
+arguments. `parallelRO` is the case `W = spec₂ + combinerSpec`. A stateful
+runtime for the combiner needs the right-associated world
+`unifSpec + (h₂ + combinerSpec)`, which is the other case this serves
+(`PqStealth.CCAHybrid`). -/
+def parallelROOver {ι₂ : Type} {spec₂ : OracleSpec ι₂} {ιW : Type} {W : OracleSpec ιW}
+    [MonadLiftT ProbComp (OracleComp W)] [MonadLiftT (OracleComp spec₂) (OracleComp W)]
+    (cq : PK₁ × PK₂ × C₁ × C₂ × K₁ × K₂ → OracleComp W K)
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂)
+    (publicOfSecret₁ : SK₁ → PK₁) (publicOfSecret₂ : SK₂ → PK₂) :
+    KEMScheme (OracleComp W) K (PK₁ × PK₂) (SK₁ × SK₂) (C₁ × C₂) where
+  keygen := do
+    let ks₁ ← (liftM kem₁.keygen : OracleComp W _)
+    let ks₂ ← (liftM kem₂.keygen : OracleComp W _)
+    pure ((ks₁.1, ks₂.1), (ks₁.2, ks₂.2))
+  encaps := fun pk => do
+    let ck₁ ← (liftM (kem₁.encaps pk.1) : OracleComp W _)
+    let ck₂ ← (liftM (kem₂.encaps pk.2) : OracleComp W _)
+    let k ← cq (pk.1, pk.2, ck₁.1, ck₂.1, ck₁.2, ck₂.2)
+    pure ((ck₁.1, ck₂.1), k)
+  decaps := fun sk c => do
+    let k₁? ← (liftM (kem₁.decaps sk.1 c.1) : OracleComp W _)
+    let k₂? ← (liftM (kem₂.decaps sk.2 c.2) : OracleComp W _)
+    match k₁?, k₂? with
+    | some k₁, some k₂ =>
+      some <$> cq (publicOfSecret₁ sk.1, publicOfSecret₂ sk.2, c.1, c.2, k₁, k₂)
+    | _, _ => pure none
+
 /-- **The parallel hybrid with a random-oracle combiner.** The first leg is a
 `ProbComp` KEM (the classical leg: sampling only). The second leg is a KEM over
 an arbitrary interface `spec₂ ⊇ unifSpec`, so that a Fujisaki–Okamoto KEM, whose
@@ -61,25 +90,9 @@ def parallelRO {ι₂ : Type} {spec₂ : OracleSpec ι₂} [MonadLiftT ProbComp 
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂)
     (publicOfSecret₁ : SK₁ → PK₁) (publicOfSecret₂ : SK₂ → PK₂) :
     KEMScheme (OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K)) K
-      (PK₁ × PK₂) (SK₁ × SK₂) (C₁ × C₂) where
-  keygen := do
-    let ks₁ ← (liftM kem₁.keygen : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    let ks₂ ← (liftM kem₂.keygen : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    pure ((ks₁.1, ks₂.1), (ks₁.2, ks₂.2))
-  encaps := fun pk => do
-    let ck₁ ← (liftM (kem₁.encaps pk.1) : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    let ck₂ ← (liftM (kem₂.encaps pk.2) : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    let k ← combinerQuery (K := K) (spec₂ := spec₂)
-      (pk.1, pk.2, ck₁.1, ck₂.1, ck₁.2, ck₂.2)
-    pure ((ck₁.1, ck₂.1), k)
-  decaps := fun sk c => do
-    let k₁? ← (liftM (kem₁.decaps sk.1 c.1) : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    let k₂? ← (liftM (kem₂.decaps sk.2 c.2) : OracleComp (withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K) _)
-    match k₁?, k₂? with
-    | some k₁, some k₂ =>
-      some <$> combinerQuery (K := K) (spec₂ := spec₂)
-        (publicOfSecret₁ sk.1, publicOfSecret₂ sk.2, c.1, c.2, k₁, k₂)
-    | _, _ => pure none
+      (PK₁ × PK₂) (SK₁ × SK₂) (C₁ × C₂) :=
+  parallelROOver (K := K) (spec₂ := spec₂) (combinerQuery (K := K) (spec₂ := spec₂))
+    kem₁ kem₂ publicOfSecret₁ publicOfSecret₂
 
 /-! ## Instantiating the oracle with a fixed function -/
 
@@ -139,7 +152,7 @@ theorem parallelROWith_eq_parallel (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ 
   have hq : ∀ x : PK₁ × PK₂ × C₁ × C₂ × K₁ × K₂,
       simulateQ (fixedCombinerImpl (K := K) h) (combinerQuery (K := K) (spec₂ := unifSpec) x) = pure (h x) :=
     fun x => simulateQ_fixedCombinerImpl_combinerQuery h x
-  unfold parallelROWith parallelRO parallel
+  unfold parallelROWith parallelRO parallelROOver parallel
   congr 1
   · simp only [simulateQ_bind, simulateQ_pure, hl]
   · funext pk
