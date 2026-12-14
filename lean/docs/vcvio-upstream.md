@@ -1,5 +1,10 @@
 # VCVio: what this development found missing or wrong upstream
 
+> Entries below that name `DKSAP`, `DKSAPOracle`, `BlindingROM`, `BlindingEntropy`, `ConstructionA`,
+> `Ownership`, `MultiUnlink`, `MultiRecipient`, `Controls`, `Demo`, `Soundness` or `ROMUpToBad` refer to
+> modules of the earlier scheme-2 design, which are no longer in this repository (see git history
+> before `c8aa14f`). They stay as validation records.
+
 Everything below was discovered while building `lean/PqStealth/` against
 `Verified-zkEVM/VCVio @ a5f474fd` (2026-07-15, Lean `v4.32.0`; see
 `vcvio-pin.md` for the pin and bump procedure). Each item says what we carry

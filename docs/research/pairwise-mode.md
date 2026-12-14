@@ -1,5 +1,8 @@
 # Pairwise mode: why fresh encapsulation per announcement stays
 
+> D-numbers in this note refer to the earlier decision log (`docs/DECISIONS.md`), which has been
+> removed from the tree. It remains in git history at `c8aa14f`.
+
 *2026-09-30. Analysis note for issue #39 (ethresear.ch scheme-4/5 "pairwise"
 optimization: after one KEM exchange, later payments derive
 `ss_i = H(r ‖ nonce_i)` and announce only the nonce). Extends the D-011

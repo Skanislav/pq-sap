@@ -12,16 +12,15 @@ secp256k1 stealth-address scheme on the deployed
 `README.md` (what is proved and what is not), then the design note for the area
 you touch under `lean/docs/`.
 
-The repository began as a different, scheme-2 design. That work is removed and
-lives in git history. `docs/DECISIONS.md` is an append-only log that still
-records it (entries up to D-040). Do not edit old entries, and do not restore
-removed scheme-2 code or paths.
+The repository began as a different, scheme-2 design. That work and its decision
+log are removed and live in git history (see `c8aa14f`). Do not restore removed
+scheme-2 code, docs or paths.
 
 | Path | Role |
 | --- | --- |
 | `lean/PqStealth/` | Lean 4 / VCVio proofs. `lean/README.md` has the module map |
 | `lean/docs/` | Design notes: `spr-two-hop.md`, `vcvio-pin.md`, `vcvio-upstream.md`, `tooling.md` |
-| `docs/` | Decision log and `research/` notes |
+| `docs/` | `research/` notes |
 | `.claude/skills/vcvio/` | VCVio usage notes and this repo's pin facts. Read it before Lean work |
 
 ## Development Commands
