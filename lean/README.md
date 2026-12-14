@@ -1,97 +1,52 @@
-# Lean evidence and supporting research
+# Lean development
 
 [![Lean](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml/badge.svg)](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml)
 
-The Lean development contains generic KEM/announcement results, Construction A
-address and spending research, classical controls, and proof infrastructure.
-The ERC now focuses on key exchange (D-024). Start with the
-[ERC evidence map](../docs/ERC_EVIDENCE.md); reviewing the ERC does not require
-reading the entire development or building Lean.
+Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) proofs for ERC-8441
+schemeId 3 (hybrid ML-KEM-768 + secp256k1 stealth addresses). The top-level
+[README](../README.md) says what is proved and what is not. Reviewing the proofs
+does not require building Lean: every headline statement is listed in
+[`PqStealth/Axioms.lean`](PqStealth/Axioms.lean) with its frozen axioms.
 
 ## Reading paths
 
-- **Key exchange:** [security overview](../docs/SECURITY_ANALYSIS.md) → `Games`
-  and `KEMAnonymity` → `SharedSecretHiding` → `AnonymityFromSPR` → `MLKEM` and
-  `SPRTwoHop`. Add `MultiUnlink`, `MultiRecipient`, and the KEM portion of
-  `Soundness` for the corresponding claim. The commitment-format roundtrip
-  is in `Invariants`.
-- **Construction A address form:** [reference](../docs/construction-a.md) →
-  `Blinding`, `Invariants`, `ConstructionA`, `BlindingROM`, `BlindingEntropy`.
-- **Spending:** [Construction A security](../docs/construction-a-security.md)
-  → `Ownership`, `WidenedSigning`, `SpendSecurity`, `ConstructionASecurity`.
-- **Classical comparison:** `Demo`, `DKSAP`, `DKSAPOracle`.
-- **Maintaining proofs:** the build section below, [pin policy](docs/vcvio-pin.md),
-  [upstream notes](docs/vcvio-upstream.md), and [tooling guide](docs/tooling.md).
+- **KEM anonymity:** `Games` and `KEMAnonymity`, then `SharedSecretHiding`,
+  `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop`. Note: [`docs/spr-two-hop.md`](docs/spr-two-hop.md).
+- **Maintaining the proofs:** [pin policy](docs/vcvio-pin.md),
+  [upstream notes](docs/vcvio-upstream.md), [tooling](docs/tooling.md).
 
-## What is established, and what is not
+The hybrid, the ERC-8441 scheme-3 modules and their design notes arrive with the
+open pull requests listed in the top-level README.
 
-The generic full-announcement model decomposes unlinkability into shared-secret
-hiding, auxiliary-data independence, and KEM anonymity. `SharedSecretHiding`
-identifies its hiding terms with KEM IND-CPA advantages. `AnonymityFromSPR`
-and `SPRTwoHop` structure the anonymity reduction with seeded-MLWE terms and
-named primitive/encoding assumptions. These are conditional statements.
+## Module map
 
-Construction A instantiates the auxiliary data with a blinded ML-DSA address.
-Its ROM query bound is proved in `BlindingROM`/`BlindingEntropy`. That proof
-is about Construction A, not the D-024 commitment/CREATE2 derivation. The latter
-has an abstract encoding roundtrip and executable vectors, but no dedicated
-end-to-end privacy capstone in this tree.
-
-The related-key spend reduction proves a bound for **ownership witnesses**.
-It is not signature EUF-CMA security. Signature-layer losses remain uncomposed;
-the widened HVZK bound is the trivial `1`. Active ANO-CCA mapping to FIPS-203
-ML-KEM, quantum random-oracle access, and runtime side channels are not supplied
-by these results. See the separate security documents above.
-
-## Complete module map
-
-All modules below live in [PqStealth/](PqStealth/). Categories describe the
-mathematics, not isolated build targets.
+All modules live in [`PqStealth/`](PqStealth/).
 
 | Track | Modules | Role |
 | --- | --- | --- |
-| Announcement model | `Games`, `KEMAnonymity` | Scheme experiments, KEM anonymity, full auxiliary-data model and completeness |
-| KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding/IND-CPA bridge, SPR route, concrete ML-KEM types, conditional seeded-MLWE decomposition |
-| Multiple challenges | `MultiUnlink`, `MultiRecipient` | Generic hybrid bounds |
-| Detection | `Soundness` | Conditional KEM false-positive bounds and classical comparison |
-| Mixed encoding/algebra | `Invariants` | Both meta-address roundtrips plus ML-DSA norm/signing-key results |
-| Construction A derivation | `Blinding`, `ConstructionA`, `BlindingROM`, `BlindingEntropy` | Blinded-key identity, announcement instantiation, address-hash query and entropy bounds |
-| Construction A spending | `Ownership`, `WidenedSigning`, `SpendSecurity` | Ownership/SIS relation, widened signing facts, related-key witness reduction |
-| Construction A assembly | `ConstructionASecurity` | Re-exports/combines address and spending statements; not a commitment-profile capstone |
-| Classical research | `DKSAP`, `DKSAPOracle`, `Demo` | Classical scheme, attack/reduction models, runnable toy example |
-| Proof support | `Reorder`, `ROMUpToBad`, `Controls` | Sampling identities, random-oracle machinery, positive/negative controls |
-| Audit | `Axioms` | Frozen axiom lists for selected headline declarations |
-
-`Games` still imports `Blinding`; `Invariants` mixes encodings and ML-DSA;
-`Soundness` imports `DKSAP`. The root and audit import all tracks. This
-refactor separates documentation, not the compilation graph. No spending
-proofs or audit guards have been removed.
+| Announcement model | `Games`, `KEMAnonymity` | The scheme as a game; KEM anonymity and the unlinkability reduction |
+| KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
+| Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
+| Proof support | `Reorder` | Reordering of independent draws |
+| Audit | `Axioms` | Frozen axiom lists for the headline declarations |
 
 ## Build and verification for maintainers
 
-From `lean/`, using the pinned Lean 4.32.0 / VCVio revision in
-[lakefile.toml](lakefile.toml) and [lean-toolchain](lean-toolchain):
+From `lean/`, using the Lean toolchain and VCVio revision pinned in
+[`lean-toolchain`](lean-toolchain) and [`lakefile.toml`](lakefile.toml):
 
 ```sh
 lake exe cache get
 lake build
 python3 scripts/check_citations.py
-python3 scripts/check_sizes.py
 ```
 
 VCVio compiles from source; a cold build can take hours. Do not update the pin
-as part of routine documentation work. The [pin guide](docs/vcvio-pin.md)
-documents the reviewed upgrade procedure.
+as part of routine work: [`docs/vcvio-pin.md`](docs/vcvio-pin.md) documents the
+reviewed procedure.
 
-`Axioms.lean` uses `#guard_msgs` around `#print axioms` to freeze selected
-headline dependency cones; an unexpected `sorryAx` or other axiom changes the
-output and fails the guard. CI additionally rejects package warnings/sorries.
-This checks proof dependencies, not whether hypotheses are true, non-vacuous,
-or applicable to application code. `Demo.lean` guards toy evaluation output.
-
-The citation script checks supported source-range citations; the size script
-checks selected Construction A/classical vector sizes. It does not currently
-read commitment vectors. Python/TS commitment replay is separate evidence.
-The [Lean CI workflow](../.github/workflows/lean.yml) runs the build, warning
-check, and both scripts. Build status must be read from an actual run; these
-instructions are not a fresh full-build claim.
+`Axioms.lean` wraps `#print axioms` in `#guard_msgs`, so an unexpected `sorryAx`
+or new axiom fails the build. CI also rejects any warning or `sorry` under
+`PqStealth/`. This checks proof dependencies, not whether a hypothesis is true or
+non-vacuous. The [Lean workflow](../.github/workflows/lean.yml) runs the build,
+the warning check and the citation script. Read build status from an actual run.

@@ -1,8 +1,7 @@
 # KEM-generic stealth-address security
 
-Status: describes `PqStealth/KEMProfile.lean` as landed. Companion to [`announcement-model.md`](announcement-model.md) (the
-`ofKEMFull` decomposition this layer parameterises) and
-[`../../docs/SECURITY_ANALYSIS.md`](../../docs/SECURITY_ANALYSIS.md).
+Status: describes `PqStealth/KEMProfile.lean` as landed. It parameterises the `ofKEMFull`
+decomposition in `PqStealth/KEMAnonymity.lean`.
 
 ## Why a KEM-agnostic layer
 
