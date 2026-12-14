@@ -97,13 +97,16 @@ Both halves are now machine-checked, and they are the sharpest thing the
 formalization contributes here:
 
 - `anonAdvantage_parallel_eq₂` — a hybrid is **at least** as linkable as its
-  weakest leg. An adversary that ignores one ciphertext has exactly that leg's
-  advantage.
-- `anonAdvantage_parallel_le_sum_uncond` — and **at most** the sum of its legs.
-  No side conditions.
-- `anonAdvantage_eq_zero_of_freeRider` — a leg whose ciphertext does not depend
-  on the recipient contributes **exactly zero**, so the hybrid's anonymity
-  collapses onto the post-quantum leg's alone.
+  second leg: an adversary that ignores the first ciphertext has exactly leg 2's
+  advantage. (Only the leg-2 projection is proved; there is no leg-1 analogue.)
+- `anonAdvantage_parallel_le_sum_uncond` — and **at most** the sum of its legs'
+  advantages against the reduction adversaries `redAdv₁`/`redAdv₂`, not against
+  the hybrid adversary itself. No side conditions.
+- `anonAdvantage_eq_zero_of_freeRider` — under the free-rider hypothesis, a leg
+  whose ciphertext does not depend on the recipient contributes **exactly
+  zero**, so the hybrid's anonymity is bounded by the post-quantum leg's, up to
+  the cost of the reduction `redAdv₂` (equality only as a supremum over
+  adversaries).
 
 The operational reading: **a parallel hybrid cannot manufacture unlinkability.**
 It is a hedge on confidentiality, not on privacy.
@@ -140,8 +143,8 @@ Lean runtime has **no notion of computational cost** — an "adversary" is any
 function. Under that reading an unbounded adversary wins, so no useful ε
 satisfies the predicate, and any theorem concluding in ε is vacuously true.
 
-This is documented rather than hidden: see `mlkem768ANOCCA_assumed`'s docstring
-and the 2026-12-05 entry under D-032. The fix is to bound the adversary — the
+This is documented rather than hidden: see the `KEMProfile.lean` module
+docstring, `KEM.anoCcaAssumed`'s docstring, and `docs/swappable-kem-review.md` §3. The fix is to bound the adversary — the
 in-tree idiom is VCVio's `countAllHashes` (a `WriterT` cost oracle), which would
 put a query budget on obligations 3 and 4 uniformly. Until then, **cite the
 per-adversary reductions** (`anonAdvantage_parallel_le_of_freeRider₁`,

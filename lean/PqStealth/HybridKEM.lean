@@ -7,6 +7,21 @@ A hybrid KEM runs two component KEMs independently and combines their shared
 secrets with both public keys and both ciphertexts. Supplying the public-key
 reconstruction functions lets decapsulation feed the same bindings to the
 combiner without carrying public keys in the ciphertext.
+
+## Scope of the anonymity results
+
+Every anonymity statement here is about `anonAdvantage`, the ciphertext
+anonymity game with no decapsulation oracle (ANO-CPA); nothing in this file is
+CCA-level. The bounds are per adversary: the hybrid's advantage is bounded by
+the advantages of the explicit reductions `redAdv₁`/`redAdv₂`, which are
+*different* adversaries (each samples the other leg's two keypairs and
+encapsulates under it), so a leg's term carries that reduction's extra cost.
+"The hybrid is as anonymous as its PQ leg" therefore holds only as an equality
+of suprema over adversaries (`anonAdvantage_parallel_eq₂` gives `≥` through the
+projection `projAdv₂`; `anonAdvantage_parallel_le_of_freeRider₁` gives `≤` when
+leg 1 is a ciphertext free rider), not as an identity for an arbitrary hybrid
+adversary. Since `ProbComp` carries no cost model, those suprema range over
+unbounded adversaries; concrete conclusions need the per-adversary forms.
 -/
 
 open OracleComp OracleSpec
@@ -18,7 +33,8 @@ namespace KEM
 variable {PK₁ SK₁ C₁ K₁ PK₂ SK₂ C₂ K₂ K : Type}
 
 /-- A component KEM's secret key reconstructs the public key it was generated
-with. ERC-8441 uses this for `viewing_ec ↦ viewing_pk_ec` and `(d, z) ↦ ek`. -/
+with (e.g. an ECDH viewing secret to its public point, or an ML-KEM `(d, z)`
+seed to its encapsulation key). -/
 def PublicKeyBound (kem : KEM PK₁ SK₁ C₁ K₁) (publicOfSecret : SK₁ → PK₁) : Prop :=
   ∀ pk sk, (pk, sk) ∈ support kem.keygen → publicOfSecret sk = pk
 
@@ -50,10 +66,11 @@ theorem correctOnSupport_of_perfectlyCorrect [DecidableEq K₁]
   have hd : decide (kOpt = some k) = true := hfor (decide (kOpt = some k)) hmem
   simpa only [decide_eq_true_eq] using hd
 
-/-- Parallel composition of two KEMs. The first KEM is the ECDH component and
-the second is the ML-KEM component; the combiner order is `(ecdhPublic,
-kemPublic, epk, ct, ss_ec, ss_pq)`. This is exactly the input list ERC-8441
-binds into its domain-separated hash. -/
+/-- Parallel composition of two KEMs: the ciphertext is the pair of component
+ciphertexts, and `combine` sees both public keys, both ciphertexts and both
+component secrets. The combiner is otherwise arbitrary (it may ignore, reorder
+or hash any of its inputs), so concrete hybrids are instances by choice of
+`combine`; nothing here fixes a wire format, input order or hash. -/
 def parallel (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
     (publicOfSecret₁ : SK₁ → PK₁) (publicOfSecret₂ : SK₂ → PK₂)
     (combine : PK₁ → PK₂ → C₁ → C₂ → K₁ → K₂ → K) :
@@ -180,10 +197,11 @@ theorem parallel_perfectlyCorrect [DecidableEq K₁] [DecidableEq K₂] [Decidab
 
 /-! ## Marginalizing a parallel hybrid onto one leg
 
-The anonymity of `KEM.parallel` is an **AND** of its legs': both ciphertexts are
-published, so a distinguisher against either leg lifts to the hybrid by ignoring
-the other. These lemmas are the measure-level machinery that direction needs —
-the hybrid's marginal measure on one leg is exactly that leg's own.
+The ciphertext (ANO-CPA) anonymity of `KEM.parallel` is an **AND** of its legs':
+both ciphertexts are published, so a distinguisher against either leg lifts to
+the hybrid by ignoring the other. These lemmas are the measure-level machinery
+that direction needs — the hybrid's marginal measure on one leg is exactly that
+leg's own.
 
 The three `discard_*` kernels are generic: a draw whose value the continuation
 ignores contributes nothing to the output measure. `evalDist_bind_const` proves
@@ -452,11 +470,13 @@ set_option maxHeartbeats 2400000 in
 that ignores leg 1's ciphertext has exactly the advantage of the corresponding
 leg-2 adversary — the two branches of each game are the same distribution.
 
-Any break of leg-2 ciphertext anonymity *is* a hybrid break with the same
-advantage, so a parallel hybrid can never buy anonymity above its weakest leg
-at the ciphertext level. (The `≤` form follows immediately by `le_of_eq`; the
-equality is the sharper statement, since the two branches are literally the
-same distribution.) -/
+Any break of leg-2 ciphertext anonymity (ANO-CPA) *is* a hybrid break with the
+same advantage, so the supremum of the hybrid's advantage over adversaries is at
+least leg 2's: a parallel hybrid cannot buy ciphertext anonymity above leg 2's.
+This is the lower-bound direction only; the upper bound goes through `redAdv₂`
+(`anonAdvantage_parallel_le_of_freeRider₁`). (The `≤` form follows by
+`le_of_eq`; the equality is the sharper statement, since the two branches are
+literally the same distribution.) -/
 theorem anonAdvantage_parallel_eq₂
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
     (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
@@ -846,7 +866,10 @@ marginal does not depend on the recipient's public key, its anonymity advantage
 is exactly zero: the two branches of the anonymity game are the same measure.
 
 For the classical leg of a parallel hybrid this is Bao--Pan Lemma 4's payoff —
-the leg can be ignored, so the hybrid's anonymity collapses to the PQ leg's.
+the leg's reduction term vanishes, so the hybrid's ANO-CPA advantage is bounded
+by that of the reduction `redAdv₂` against the PQ leg
+(`anonAdvantage_parallel_le_of_freeRider₁`), up to that reduction's cost; it is
+equal to the PQ leg's anonymity only as a supremum over adversaries.
 Note the proof pins the measurable structure on the ciphertext to `⊤` and uses
 the free-rider hypothesis at that instance, which is why `CiphertextFreeRider`
 quantifies its instance *inside*. -/
@@ -998,11 +1021,11 @@ theorem hybridBranch_false_false_eq
       = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv false false := by
   simp only [hybridBranch, parallel, Bool.false_eq_true, ite_false, bind_assoc, pure_bind]
 
-/-- **`h₁` of `anonAdvantage_parallel_le_sum` holds unconditionally.** Combining
+/-- **`h₁` of `anonAdvantage_parallel_le_sum` is a theorem.** Combining
 `b1_branch_true` (the `true` branch is H₁) and `b1_branch_false` (the `false`
 branch is H₀) with `anonAdvantage_eq_branchDistAdvantage` identifies the
 reduction's advantage with the H₁/H₀ distributional distance, discharging the
-hypothesis. -/
+hypothesis with no further assumption on the component KEMs. -/
 theorem h₁_of_branch_relations
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
     (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
@@ -1052,15 +1075,19 @@ theorem hybridBranch_freeRider₁
   rw [← e, ← e]
   exact evalDist_bind_congr_left_of_forall (h _ _) _
 
-/-- **A parallel hybrid with a free-riding first leg is exactly as anonymous as
-its second leg's reduction.** The sum bound `anonAdvantage_parallel_le_sum` with
-its leg-1 term zero: the hybrid's anonymity advantage is at most that of
+/-- **A parallel hybrid with a free-riding first leg is bounded by its second
+leg's reduction.** The sum bound `anonAdvantage_parallel_le_sum` with its leg-1
+term zero: the hybrid's ANO-CPA advantage against `adv` is at most that of
 `redAdv₂ kem₁ adv` against `kem₂` alone.
 
-This is the ciphertext-level (CPA) form of Bao–Pan Lemma 4's collapse. No
-projection of the hybrid adversary onto a leg is used: `redAdv₂` *simulates*
-leg 1 (sampling both of its keypairs and encapsulating to recipient 1), so the
-bound holds for adversaries that correlate their verdict across legs. -/
+This is the ciphertext-level (CPA, no decapsulation oracle) form of Bao–Pan
+Lemma 4's collapse, and an upper bound rather than an equality: `redAdv₂ kem₁ adv`
+is a different adversary from `adv`, costlier by two leg-1 keygens and one
+leg-1 encapsulation. With `anonAdvantage_parallel_eq₂` it gives equality with
+leg 2's anonymity only as a supremum over adversaries. No projection of the
+hybrid adversary onto a leg is used: `redAdv₂` *simulates* leg 1 (sampling both
+of its keypairs and encapsulating to recipient 1), so the bound holds for
+adversaries that correlate their verdict across legs. -/
 theorem anonAdvantage_parallel_le_of_freeRider₁
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
     (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
@@ -1091,8 +1118,10 @@ theorem anonAdvantage_parallel_le_of_freeRider₁
   rwa [h0, zero_add] at hsum
 
 set_option maxHeartbeats 2400000 in
-/-- **The sum bound, unconditional.** Both branch-relation hypotheses of
-`anonAdvantage_parallel_le_sum` are now discharged. -/
+/-- **The sum bound with both branch relations discharged.** Both hypotheses of
+`anonAdvantage_parallel_le_sum` are now proved, so the hybrid's ANO-CPA
+advantage against `adv` is at most the sum of the ANO-CPA advantages of the two
+reductions `redAdv₁ kem₂ adv` and `redAdv₂ kem₁ adv` against the legs. -/
 theorem anonAdvantage_parallel_le_sum_uncond
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
     (pub₁ : SK₁ → PK₁) (pub₂ : SK₂ → PK₂)
@@ -1109,5 +1138,95 @@ theorem anonAdvantage_parallel_le_sum_uncond
       hybridBranch_true_true_eq kem₁ kem₂ pub₁ pub₂ combine adv]
 
 end KEM
+
+/-! ## The classical free-rider condition (Bao–Pan Lemma 4)
+
+A parallel hybrid's ciphertext (ANO-CPA) anonymity is an AND of its legs, but a
+leg whose ciphertext does not depend on the recipient contributes *exactly zero*
+to the sum bound: it reveals which key it is for only through the other leg.
+`CiphertextFreeRider` is that recipient-independence condition on the
+ciphertext marginal. It is a predicate over an arbitrary KEM — the ML-KEM
+instantiations that consume it live elsewhere; the definition and its
+non-vacuity controls belong here, with the `parallel` machinery they
+constrain. -/
+
+/-- **The free-rider property of the classical leg (Bao–Pan Lemma 4), as a
+named hypothesis.** The leg's *ciphertext* marginal must not depend on the
+recipient's public key; the shared secret may (and must) depend on it.
+
+Two formulation traps this avoids:
+
+* Comparing the whole `(C, K)` pair would be **far too strong**: for an ECDH
+  leg, `encaps (gˣ)` emits `(gʳ, gˣʳ)`, which lies on the line `{(h, hˣ)}` — a
+  different key gives a different line, so joint equality fails for every real
+  DH leg. Worse, a correct KEM (*some* decapsulation returns the encapsulated
+  key) with key-independent pairs would let any honestly generated secret key
+  open every ciphertext, which is trivially insecure.
+* Requiring `[MeasurableSpace EphemeralPub]` as a *parameter* makes the
+  predicate trivially true: under the bottom σ-algebra all probability measures
+  coincide, so a caller could discharge it for free.
+
+So the instance is quantified **inside** (`∀ [MeasurableSpace _]`), which is
+also the shape `OracleComp.evalDist_bind_congr_left_of_forall` consumes, so the
+hypothesis is directly usable under a bind. -/
+def CiphertextFreeRider
+    {ViewingPub ViewingSecret EphemeralPub EcdhSecret : Type}
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret) : Prop :=
+  ∀ [MeasurableSpace EphemeralPub] (pk pk' : ViewingPub),
+    𝒟[Prod.fst <$> ecdhKem.encaps pk] = 𝒟[Prod.fst <$> ecdhKem.encaps pk']
+
+/-! ## `CiphertextFreeRider` is a real constraint: a witness and a negative
+control
+
+The hypothesis is easy to mis-state — the first attempt at it compared the whole
+`(C, K)` pair, which no usable KEM satisfies, and the second made the measurable
+structure a parameter, which made it vacuously true. Both would have been caught
+by asking whether the predicate is *inhabited* and whether it *fails* where it
+should. These two declarations are that check, kept in-tree so the next
+formulation change trips over them.
+
+This mirrors the negative-control discipline of `Controls.lean`.
+-/
+
+/-- A Diffie–Hellman-shaped KEM with a genuine key type: `encaps pk = (r, dh r pk)`.
+The published ciphertext is the ephemeral public key `r`, drawn with no reference
+to `pk`; the shared secret is an arbitrary `dh r pk`, so it is free to depend on
+the recipient in any way. That asymmetry is the whole point — and it is what an
+earlier version of this file got wrong, by giving `dh` a singleton key type, which
+made the "the secret does depend on `pk`" claim inexpressible. -/
+def dhShapeKEM (G PK : Type) [Inhabited PK] (draw : ProbComp G) (dh : G → PK → G) :
+    KEM PK PK G G where
+  keygen := pure (default, default)
+  encaps := fun pk => do let r ← draw; pure (r, dh r pk)
+  decaps := fun _ _ => pure none
+
+/-- **The free-rider property is inhabited.** For a `dhShapeKEM`, the ciphertext
+marginal is `draw` regardless of the recipient, while the shared secret may be
+any function of both — the predicate constrains only the ciphertext. -/
+theorem dhShapeKEM_freeRider (G PK : Type) [Inhabited PK] (draw : ProbComp G)
+    (dh : G → PK → G) : CiphertextFreeRider (dhShapeKEM G PK draw dh) := by
+  intro _ pk pk'
+  simp only [dhShapeKEM, map_eq_bind_pure_comp, Function.comp_def, bind_assoc,
+    pure_bind]
+
+/-- A KEM that embeds the recipient in its ciphertext: `encaps pk = ((r, pk), r)`.
+Its ciphertext marginal plainly does depend on `pk`. -/
+def pkEmbeddingKEM (draw : ProbComp Bool) : KEM Bool Bool (Bool × Bool) Bool where
+  keygen := pure (true, true)
+  encaps := fun pk => do let r ← draw; pure ((r, pk), r)
+  decaps := fun _ _ => pure none
+
+/-- **Negative control.** A recipient-embedding KEM is *not* a free rider — the
+reason the hypothesis is load-bearing rather than decorative. This is also the
+counterexample that shows why the earlier "any `ecdhKem` will do" phrasing was
+false. -/
+theorem pkEmbeddingKEM_not_freeRider :
+    ¬ CiphertextFreeRider (pkEmbeddingKEM (pure true)) := by
+  intro h
+  have hh := h true false
+  simp only [pkEmbeddingKEM, map_eq_bind_pure_comp, Function.comp_def,
+    pure_bind, evalDist_pure] at hh
+  have := congrArg (fun μ : MeasureTheory.Measure (Bool × Bool) => μ {((true, true))}) hh
+  simp at this
 
 end PqStealth

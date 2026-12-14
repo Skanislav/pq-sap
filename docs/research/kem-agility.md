@@ -16,10 +16,10 @@ parameter set), D-024 (the commitment format), D-032 (the ANO-CCA assumption).*
   linked — by anyone, later. Swapping protects announcements made *after* the
   swap. There is no migration that repairs published history.
 - **For this scheme the KEM is privacy-only.** The spending secret lives outside
-  the KEM (`Scheme3TrackingKey` omits it; `Scheme3.lean:34-38`), so a KEM break
-  cannot move funds. It can only destroy unlinkability. So the usual
-  "confidentiality is the thing we must not lose" framing does not apply here:
-  confidentiality of the *payload* is not what the KEM is for in this design.
+  the KEM, so a KEM break cannot move funds. It can only destroy unlinkability.
+  So the usual "confidentiality is the thing we must not lose" framing does not
+  apply here: confidentiality of the *payload* is not what the KEM is for in
+  this design.
 
 What a swap *does* buy is a survivable transition and a hedge against a break
 that has not happened yet. That is worth having. It is just not what "if
@@ -82,22 +82,24 @@ KEM.anonAdvantage_parallel_le_of_freeRider₁ :
 ```
 
 plus `KEM.anonAdvantage_eq_zero_of_freeRider` — a leg whose ciphertext does not
-depend on the recipient contributes **exactly zero** anonymity — and the exact
-equality `scheme3HybridKEM_anonAdvantage_reduce`, which carries this through the
-spending-key wrapper to the scheme-3 capstone.
+depend on the recipient contributes **exactly zero** anonymity. Together these
+are the whole operational content: a parallel hybrid is at least as linkable
+as its second leg (only the leg-2 projection is proved), and at most the sum of
+its legs' advantages against the reduction adversaries `redAdv₁`/`redAdv₂`.
 
 The operational reading: **a parallel hybrid cannot manufacture unlinkability.**
-It is bounded below by its weakest leg and above by the sum of its legs. So
+It is bounded below by its second leg and above by the sum of its legs, up to
+the cost of the reductions; the free-rider results need their hypothesis. So
 adding a classical leg to the announcement does not let you weaken the ML-KEM
 anonymity assumption, and it does not protect privacy if ML-KEM's ciphertext
 anonymity fails.
 
 **Does not contribute — the ε.** The theorems currently conclude with an
-`epsilonANO` drawn from `mlkem768ANOCCA_assumed`, and that predicate quantifies
+`epsilonANO` drawn from `KEM.anoCcaAssumed`, and that predicate quantifies
 over adversaries with no computational resource bound, so no useful ε satisfies
 it. The per-adversary reduction above is the statement with content; the ε
 wrapper is vacuous until adversaries are bounded (tracked as the `countAllHashes`
-query-budget item in D-032's 2026-12-05 update). Cite the reduction, not the
+query-budget gap in `docs/swappable-kem-review.md` §3). Cite the reduction, not the
 wrapper.
 
 **Does not contribute — the confidentiality hedge.** The claim that a PQ/T hybrid

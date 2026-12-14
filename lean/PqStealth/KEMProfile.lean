@@ -16,8 +16,8 @@ This mirrors the structure of Mikić–Srbakoski–Praška, *Post-Quantum Stealt
 Address Protocols* (ePrint 2025/112 / arXiv 2501.13733), where the LWE-, RLWE-
 and MLWE-SAPs differ only in the underlying KEM (Frodo, NewHope, Kyber) while
 the stealth-address formula `P = A·XOF(S) + e₁` and the security argument are
-identical. The paper's three instantiations are three `StealthProfile`s over
-one generic chain.
+identical. The paper's three instantiations are, structurally, three
+`StealthProfile`s over one generic chain (subject to the caveat below).
 
 ## What is stated here
 
@@ -26,24 +26,33 @@ one generic chain.
   deployed-adversary (decapsulation-querying) confidentiality claim is the
   same shape as the anonymity one.
 * **`anoCcaAssumed`** — the KEM is ANO-CCA secure to `epsilonANO`, the game of
-  `KEMAnonymity.OracleGames`. This is the *concrete* statement
-  `ANOAssumption.mlkem768ANOCCA_assumed` generalises: the ML-KEM-768 binding
-  is a special case (`mlkem768AnoCcaAssumed_eq`) and stays where it is.
+  `KEMAnonymity.OracleGames`. A concrete KEM (ML-KEM-768 or another) would
+  supply this bound as a named assumption; this module states it
+  parametrically.
 * **`StealthProfile`** — a bundle: a KEM plus the two bounds. A consumer that
   only needs anonymity quantifies over `StealthProfile` and never mentions
   ML-KEM.
 * **`unlinkAdvantage_le_of_profile`** — the profile-parametric unlinkability
   bound: the four-term `ofKEMFull` decomposition with the anonymity slot
-  discharged by `epsilonANO`. The ML-KEM-768 capstones (`Scheme3`,
-  `ClosedUnlinkability`) are instances.
+  discharged by `epsilonANO`.
 
 ## What is deliberately NOT here
 
 The concrete reductions — seeded-MLWE decomposition of the SPR terms, the
 implicit-rejection FO lift from ANO-CPA to ANO-CCA, the CRYPTREC side
-conditions — are KEM-specific and stay in `SPRTwoHop`, `MLKEM`,
-`ANOAssumption`. A new KEM plugs in by supplying an `indCcaAssumed` /
-`anoCcaAssumed` witness; nothing in this module is re-proved.
+conditions — are KEM-specific and stay out of this module.
+
+## Caveat: the ε bounds are vacuous until the adversary is cost-bounded
+
+`indCcaAssumed` and `anoCcaAssumed` quantify over *every* Lean adversary, and
+the `ProbComp` runtime has no cost model. An unbounded adversary can test
+whether the challenge ciphertext lies in the encapsulation image of one
+recipient's key, or recover a secret key from its public key, so no useful `ε`
+satisfies either predicate for a real KEM, and a `StealthProfile` for one is
+inhabitable only with a trivial bound. The theorems here are correct as
+implications, but until a query budget is added (the `countAllHashes`/`WriterT`
+idiom of VCVio's SLH-DSA development), cite the per-adversary reductions
+instead of the ε forms.
 -/
 
 open OracleComp OracleSpec
@@ -75,9 +84,10 @@ decapsulation-querying adversary (the game of `KEMAnonymity.OracleGames`, which
 is *weaker* than VCVio's key-revealing `ANO_CCA_Adversary` — see the note at
 `KEM.ANO_CCA_Game`) has advantage at most `epsilonANO`.
 
-This is the parameterised form of `ANOAssumption.mlkem768ANOCCA_assumed`: the
-ML-KEM-768 statement is this definition at `mlkem768KEM`, proved definitional
-below. -/
+This is the parametric statement a concrete KEM instantiates at its own game;
+an ML-KEM-768 instance would be this definition at `mlkem768KEM`. Like
+`indCcaAssumed` it quantifies over unbounded adversaries, so it holds for a real
+KEM only with a trivial `epsilonANO` (see the module docstring). -/
 def anoCcaAssumed [DecidableEq C]
     (kem : KEMScheme (OracleComp unifSpec) K PK SK C) (epsilonANO : ℝ) : Prop :=
   ∀ adv : ANO_CCA_Adversary unifSpec PK C K,
@@ -88,9 +98,12 @@ def anoCcaAssumed [DecidableEq C]
 /-- **A KEM with its two security bounds.** This is the object a stealth scheme
 is instantiated over: an LWE KEM (Frodo), a Ring-LWE KEM (NewHope), an MLWE KEM
 (Kyber / ML-KEM), a hybrid — anything that supplies these fields. The
-`epsilon*` fields are real numbers, not `⊤`, so a profile is a claim of a
-*concrete* bound, matching the application-level reading (concrete parameters,
-not asymptotics). -/
+`epsilon*` fields are real numbers, not `⊤`, which is the *shape* of a concrete
+bound (concrete parameters, not asymptotics). It is not yet one: `indCcaAssumed`
+and `anoCcaAssumed` quantify over all (unbounded) Lean adversaries and
+`ProbComp` has no cost model, so for a real KEM a profile exists only with a
+trivial `ε`. Until a query budget (`countAllHashes`/`WriterT`) exists, cite the
+per-adversary reductions rather than a profile's `ε`. -/
 structure StealthProfile (K PK SK C : Type) [DecidableEq C] [SampleableType K] where
   /-- The KEM the stealth scheme encapsulates under. -/
   kem : KEMScheme (OracleComp unifSpec) K PK SK C
@@ -226,7 +239,9 @@ CPA slot in the decomposition.
 Every KEM-specific argument in this repository is an instance: `Aux` is the
 `(tag, address)` of the commitment profile, the `Tag × Addr` of Construction A,
 or the single-ciphertext announcement of `ofKEM`. Nothing here mentions ML-KEM,
-Kyber, lattices, or the parameter set. -/
+Kyber, lattices, or the parameter set. The bound is only as informative as
+`P.epsilonANO`, which for a real KEM is trivial (module-docstring caveat); the
+per-adversary `unlinkAdvantage_ofKEMFull_le` is the form to cite meanwhile. -/
 theorem unlinkAdvantage_le_of_profile [DecidableEq K]
     (P : StealthProfile K PK SK C)
     (auxGen : K → PK → Aux)
@@ -264,13 +279,16 @@ end Unlink
 
 /-! ## Building a profile from the two bounds
 
-A KEM is packaged by supplying both assumptions; no KEM-specific work enters.
-The remaining convenience lemma is the direction a *new* KEM's author needs:
-from a profile, the four-term unlinkability bound with no ML-KEM anywhere. -/
+A KEM is packaged by supplying both assumptions; no KEM-specific work enters,
+and `unlinkAdvantage_le_of_profile` then gives the four-term unlinkability bound
+with no ML-KEM anywhere. -/
 
 /-- **Package a KEM as a stealth profile.** The only inputs are the two named
-bounds; this is the entire interface a new KEM (Frodo, NewHope, a lattice hybrid,
-…) must meet before every generic theorem in the tree applies to it. -/
+bounds; this is the interface a new KEM (Frodo, NewHope, a lattice hybrid, …)
+must meet for the profile-parametric theorems of this module to apply to it.
+Since both predicates range over unbounded adversaries, a real KEM meets it
+only with trivial bounds; until a cost model exists this packages a hypothesis,
+not a security result. -/
 def StealthProfile.ofAssumed [DecidableEq C] [SampleableType K]
     (kem : KEMScheme (OracleComp unifSpec) K PK SK C)
     (epsilonIND epsilonANO : ℝ)
@@ -282,13 +300,14 @@ def StealthProfile.ofAssumed [DecidableEq C] [SampleableType K]
   indCca := hIND
   anoCca := hANO
 
-/-! ## Sanity: an uninhabited-bound profile has no consumers -/
+/-! ## Sanity: the anonymity bound is nonnegative -/
 
-/-- A profile's anonymity bound is the advantage it claims, so it is not
-vacuous by construction: `epsilonANO` really is an upper bound on a nonempty
-quantification whenever the KEM exists. (This is the shape-check that a
-`StealthProfile` cannot be assembled by choosing `epsilonANO := ⊤`; the field
-is `ℝ`, which is never `⊤`.) -/
+/-- A profile's anonymity bound dominates a real advantage, so it is
+nonnegative whenever an ANO-CCA adversary exists (the quantification is
+nonempty). This only rules out a negative `epsilonANO`; `⊤` is excluded by the
+field's type `ℝ`. It says nothing about whether a profile with a *small*
+`epsilonANO` is inhabited — for a real KEM it is not, since `anoCcaAssumed`
+ranges over unbounded adversaries (see the module docstring). -/
 theorem StealthProfile.epsilonANO_nonneg [DecidableEq C]
     [SampleableType K]
     (P : StealthProfile K PK SK C)

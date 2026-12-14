@@ -2024,3 +2024,20 @@ splice-resolved against main's log), D-036 keeps its number and its meaning as t
 boundary record, and this entry is the dated marker that the boundary moved. Nothing
 renumbers D-036 itself; `check_scope.py` keeps red-failing every PR that would carry
 scheme-3 identifiers to `main` — including this branch, until the merge it gates.
+## D-041 — The scheme-3 scope gate is retired now that the cohort is complete — **AMENDMENT (2026-12-11)**
+
+D-032 kept ERC-8441 / scheme-3 work off `main`, enforced by a mechanical check
+(`scripts/check_scope.py` and its `scope` CI job). That boundary existed to keep
+this repository the record of *our* EPF cohort artifact while it was being
+delivered. The cohort is over and its results are posted; the rationale for the
+boundary no longer holds, and the check is now dead weight that would reject
+the scheme-3 work it was built to hold back.
+
+**Amended.** `scripts/check_scope.py` and the `scope` CI job are removed. There
+is no longer a mechanical prohibition on scheme-3 / ERC-8441 identifiers or
+paths on `main`; the scheme-3 layer may land on `main` like any other change.
+
+**Not changed here.** D-032 keeps its text and its number; this entry is the
+dated marker that the boundary is lifted. `docs-review-ws/` stays gitignored
+scratch. Whether and how the scheme-3 work merges is a separate change, not
+implied by removing the gate.

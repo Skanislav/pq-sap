@@ -95,7 +95,7 @@ with each term now concrete:
 | --- | --- | --- |
 | `ssHiding(b)`, one per branch | Exactly the ML-KEM-768 IND-CPA advantage of the reduction adversary (`sharedSecretHiding_eq_indCpaAdvantage`, `SharedSecretHiding.lean:187`) | Named KEM term; the FO-to-MLWE bridge is the same open upstream lemma as for Construction A (`mlkem768_sprAdv_le_mlwe`, `SPRTwoHop.lean:605`, covers the anonymity side) |
 | `auxKeyIndependence` | **The only commitment-specific term.** With the secret idealized to a fresh uniform `ss'` (`randAuxBranch`, `KEMAnonymity.lean:203`), aux is `(SHA-256(ss')[0:1], CREATE2(keccak256(‖spend_key‖SHA-256(ss'))))` — a deterministic function of a uniform 256-bit string and a public constant | Bounded in §3 under ROM assumptions on SHA-256 and keccak256 — **no lattice assumption enters** |
-| `KEM.anonAdvantage` | ML-KEM-768 ciphertext anonymity (key privacy) | Decomposed to seeded-MLWE plus named assumption records via `anonAdvantage_le_sprAdv` (`AnonymityFromSPR.lean:49`) and `mlkem768_sprAdv_le_mlwe` (`SPRTwoHop.lean:605`) |
+| `KEM.anonAdvantage` | ML-KEM-768 ciphertext anonymity (key privacy) | Decomposed to seeded-MLWE plus named assumption records via `anonAdvantage_le_sprAdv` (`AnonymityFromSPR.lean:49`) and `mlkem768_sprAdv_le_three_mlwe_compressed` (`SPRTwoHop.lean:664`) |
 
 **What disappears relative to Construction A.** The `0x01` instantiation
 needs the seeded-MLWE blinding hop (`ConstructionA.lean`'s

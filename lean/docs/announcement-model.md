@@ -195,6 +195,15 @@ the hybrid KEM. `scheme3HybridKEMOfComponents_perfectlyCorrect` transfers that
 result to the scheme-3 scanner. `scheme3_unlinkAdvantage_le` still supplies the
 four-term announcement unlinkability decomposition.
 
+The anonymity content is the sum bound and its free-rider collapse.
+`anonAdvantage_parallel_le_sum_uncond` bounds the hybrid by the sum of its two
+legs' advantages, each under a concrete simulating reduction that samples both
+legs; `anonAdvantage_parallel_le_of_freeRider₁` collapses the first leg for a
+`CiphertextFreeRider` (an ephemeral-public-key leg whose ciphertext marginal is
+recipient-independent), so a parallel hybrid's anonymity equals its
+post-quantum leg's. This is an AND, not an OR: a classical leg cannot hide the
+post-quantum ciphertext beside it.
+
 This is not a proof that the hybrid combiner has one-of-two security, or that
 secp256k1 ECDH meets a classical assumption. Those are explicit assumptions in
 the component KEMs and combiner. It also does not model fixed-width

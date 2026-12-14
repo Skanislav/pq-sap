@@ -245,12 +245,12 @@ masking its own challenge (output measure).
 *encapsulated key* (Grubbs–Maram–Paterson, key-revealing). The adversary here
 is **ciphertext-only** (`postChallenge : State → C → …`). These are different
 adversary classes; the local one is strictly weaker, so aliasing would silently
-strengthen every downstream statement (`ANO_SPR_Term`, `ANOAssumption`, the
-ERC-8441 capstone). The bridge is a separate theorem: embed a ciphertext-only
-adversary as a key-revealing one that ignores `kStar`, relate the games by
-`=ᵈ`, and conclude `localAdvantage A ≤ upstreamANO_CCA_Advantage (embed A)`.
-See `docs/anocca-port-VCVio/PR-FILING.md` (oracle-ignoring embedding,
-`ANO_Adversary.toANO_CCA`) and `docs/migration-notes-vcvio-1f43ff5.md`
+strengthen every downstream statement (`ANO_SPR_Term`, the ANO-CCA assumption
+layer, the scheme capstones). The bridge is a separate theorem: embed a
+ciphertext-only adversary as a key-revealing one that ignores `kStar`, relate
+the games by `=ᵈ`, and conclude `localAdvantage A ≤ upstreamANO_CCA_Advantage
+(embed A)`. See the VCVio ANO-CCA port write-up (oracle-ignoring embedding,
+`ANO_Adversary.toANO_CCA`) and the VCVio pin migration notes
 (`Adv_KR (wrapper A) = Adv_CO A`). -/
 noncomputable def ANO_CCA_Game {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
     (kem : KEMScheme (OracleComp spec) K PK SK C)

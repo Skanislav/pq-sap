@@ -1,7 +1,6 @@
 # KEM-generic stealth-address security
 
-Status: describes `PqStealth/KEMProfile.lean` and `PqStealth/MLKEMProfile.lean`
-as landed. Companion to [`announcement-model.md`](announcement-model.md) (the
+Status: describes `PqStealth/KEMProfile.lean` as landed. Companion to [`announcement-model.md`](announcement-model.md) (the
 `ofKEMFull` decomposition this layer parameterises) and
 [`../../docs/SECURITY_ANALYSIS.md`](../../docs/SECURITY_ANALYSIS.md).
 
@@ -23,10 +22,9 @@ complete because the KEM is correct. Swapping Frodo for NewHope for Kyber
 changes parameters, not proofs.
 
 This tree had the same structure scattered through it: `KEMAnonymity` and
-`HybridKEM` are already KEM-generic, but the capstones and the ERC-8441
-assumption were written at ML-KEM-768's concrete FIPS-203 types, so reusing the
-argument for another KEM meant re-deriving the chain. `KEMProfile` extracts the
-generic half; `MLKEMProfile` is its single KEM-specific consumer.
+`HybridKEM` are already KEM-generic, but the security assumptions were written
+at ML-KEM-768's concrete FIPS-203 types, so reusing the argument for another KEM
+meant re-deriving the chain. `KEMProfile` extracts the generic half.
 
 ## The interface
 
@@ -41,16 +39,11 @@ generic half; `MLKEMProfile` is its single KEM-specific consumer.
 | `KEM.unlinkAdvantage_le_of_profile` | profile-parametric four-term unlinkability bound |
 | `KEM.perfectlyComplete_of_profile` | detection completeness from KEM correctness, KEM-agnostic |
 
-`MLKEMProfile.lean` then proves
-
-```
-KEM.mlkem768AnoCcaAssumed_eq : mlkem768ANOCCA_assumed ε = anoCcaAssumed mlkem768KEM ε
-```
-
-by `rfl`: the ERC-8441 assumption is *definitionally* the generic one, because
-the generic definition was written to reproduce the concrete statement's shape.
-`KEM.mlkem768Profile` packages ML-KEM-768 as a `StealthProfile` from its two
-bounds.
+A concrete KEM instantiates the profile with `StealthProfile.ofAssumed` at its
+own two bounds; its ANO-CCA assumption is then `anoCcaAssumed kem ε` at that
+KEM. **No concrete profile is in this slice**: the ML-KEM-768 instance
+(`anoCcaAssumed mlkem768KEM ε` packaged as a `StealthProfile`) is not landed
+here.
 
 ## What the generalisation buys, precisely
 
@@ -73,11 +66,9 @@ generic:
 - an arbitrary **parallel hybrid** of two abstract KEMs is a `StealthProfile`
   as soon as its two bounds are supplied (no new proof — this is
   `StealthProfile.ofAssumed (parallel kem₁ kem₂ …)`);
-- the generic capstone applies verbatim at `mlkem768KEM`, and the ML-KEM-768
-  assumption that a consumer holds is the generic one by `rfl`. This is landed
-  as `KEM.mlkem768_unlinkAdvantage_le_ofProfile`, the end-to-end witness: the
-  only anonymity input is `anoCcaAssumed mlkem768KEM εANO`, with no separate
-  CPA-anonymity hypothesis at the call site.
+- the generic capstone would apply verbatim at `mlkem768KEM`, with
+  `anoCcaAssumed mlkem768KEM εANO` as the only anonymity input. That
+  end-to-end ML-KEM-768 instance is **not yet landed**; it is follow-up work.
 
 ## What it does NOT do
 
@@ -85,11 +76,10 @@ The generic layer proves *no KEM secure*. It proves that the stealth-address
 argument depends on a KEM only through IND-CCA and ANO-CCA, and it exposes
 exactly those two as the interface a new KEM must meet. The concrete
 reductions — seeded-MLWE decomposition of the SPR terms (`SPRTwoHop`,
-`ClosedUnlinkability`), the implicit-rejection FO lift of ANO-CPA to ANO-CCA
-(`docs/fo-anonymity-lift.md`), the CRYPTREC side conditions (`ANOAssumption`) —
-stay KEM-specific and stay where they were. A FrodoKEM or NewHope instantiation
-would bring its own IND-CCA and ANO-CCA analyses; this layer is what they plug
-into.
+`ClosedUnlinkability`), the
+implicit-rejection FO lift of ANO-CPA to ANO-CCA — stay KEM-specific and stay
+where they were. A FrodoKEM or NewHope instantiation would bring its own
+IND-CCA and ANO-CCA analyses; this layer is what they plug into.
 
 ## The CPA → CCA anonymity bridge
 
