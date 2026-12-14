@@ -3,6 +3,7 @@ import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.HybridKEM
+import PqStealth.HybridRO
 import PqStealth.MultiUnlink
 import PqStealth.MultiRecipient
 import PqStealth.ConstructionA
@@ -34,7 +35,7 @@ Importing this module brings in the whole development and, via
 
 Two layers plus the classical comparison. The algebraic core (`Blinding`,
 `Invariants`, `Advantage`); the game layer (`Games`, `Reorder`, `MultiUnlink`,
-`MultiRecipient`, `KEMAnonymity`, `HybridKEM`, `ConstructionA`,
+`MultiRecipient`, `KEMAnonymity`, `HybridKEM`, `HybridRO`, `ConstructionA`,
 `WidenedSigning`, `ROMUpToBad`, `BlindingROM`, `BlindingEntropy`,
 `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop`, `Ownership`,
 `SpendSecurity`, `ConstructionASecurity`, `Soundness`, `KEMProfile`); the
