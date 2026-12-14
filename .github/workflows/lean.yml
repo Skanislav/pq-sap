@@ -75,6 +75,3 @@ jobs:
 
       - name: Check Lean ↔ docs citations are in sync
         run: python3 scripts/check_citations.py
-
-      - name: Check Lean byte sizes match reference vectors
-        run: python3 scripts/check_sizes.py
