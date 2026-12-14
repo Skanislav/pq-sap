@@ -106,9 +106,13 @@ The result is a reduction (adversary to adversary), in the style of
 
 ## What this does not give
 
-- Leg 2's own ANO-CCA advantage stays open until the FO lift
-  (`fo-anonymity-lift.md`) exists. Until then the theorem is conditional on
-  leg 2 and cites `AnoCCA_leg2(B_A)` as a term, not a number.
+- Leg 2's own ANO-CCA and IND-CCA advantages stay open until the FO lift
+  (`fo-anonymity-lift.md`) and upstream's FO IND-CCA bound (VCVio #785, not yet
+  proved) exist. Until then the theorem cites `AnoCCA_leg2(B_A)` and
+  `IndCCA_leg2(C_A)` for the *named* reductions `B_A`, `C_A`, as terms, and does
+  not route them through `anoCcaAssumed`/`indCcaAssumed`: a bound over every
+  adversary holds only at trivial ε even under query budgets (VCVio's own
+  guide, gotcha 11).
 - Leg 1 contributes nothing under `CiphertextFreeRider` (as in the CPA case); a
   CCA version of that collapse needs the decapsulation oracle of leg 1 to be
   simulable, which `B_A` does by holding leg 1's keys.
@@ -116,8 +120,11 @@ The result is a reduction (adversary to adversary), in the style of
 
 ## Milestones
 
-1. **`parallelRO`**: the hybrid over `unifSpec + hashSpec`, with the combiner as
-   a hash query; completeness (`parallelRO_perfectlyCorrect`) so the object is
+1. **`parallelRO`**: the hybrid with the combiner as a hash query. Leg 1 is a
+   `ProbComp` KEM; leg 2 is a KEM over an arbitrary `spec₂ ⊇ unifSpec`, because
+   upstream's FO KEM lives over `UTransform.oracleSpec = unifSpec + hashes`, and
+   only a ROM-generic leg 2 lets a ROM proof about it discharge the hybrid's
+   hypotheses; completeness (`parallelRO_perfectlyCorrect`) so the object is
    known to be well-formed.
 2. **The simulator and the game hop**: `B_A`, and the identical-until-bad step
    from the real hybrid game to the one with fresh answers on
@@ -138,3 +145,52 @@ belong on a branch off `extract-kem-generic` (or `main` once #63 merges), not on
 the ERC-8441 branch; building them here would recreate the divergence the merge
 of #63 removed. This note lives on the 8441 branch only because it cites
 `fo-anonymity-lift.md` and `mlkem768_decaps_total`, which are here.
+
+## Runtime and oracle-world shape (settled before milestone 2)
+
+`ANO_CCA_Game` takes a `ProbCompRuntime (OracleComp spec)`. VCVio's stateful
+runtime is `ProbCompRuntime.withStateOracle hashImpl s`, over `unifSpec +
+hashSpec` with a hidden handler `hashImpl : QueryImpl hashSpec (StateT σ
+ProbComp)`. A generic runtime for leg 2 cannot be extended with a lazy
+combiner oracle, so the statement fixes the shape:
+
+- leg 2 lives over `unifSpec + hashSpec₂`, with `impl₂ : QueryImpl hashSpec₂
+  (StateT σ₂ ProbComp)` and initial state `s₂` (a `ProbComp` leg is `σ₂ =
+  Unit`); its game runs under `withStateOracle impl₂ s₂`;
+- the hybrid lives over `unifSpec + (hashSpec₂ + combinerSpec)`, run under
+  `withStateOracle (impl₂ on σ₂ + lazy random oracle on the cache) (s₂, ∅)`;
+- checked: Lean finds the lifts `ProbComp → unifSpec + (h₂ + c)`,
+  `unifSpec + h₂ → unifSpec + (h₂ + c)` and `c → unifSpec + (h₂ + c)`, so
+  `parallelRO` can be restated over this world without reassociation lemmas.
+
+`ANO_CCA_Game` also demands `[AnswerMeasure spec]`. An answer measure on the
+combiner spec answers queries independently, which is not a random oracle. The
+instance is therefore needed only to state the game; every step of the proof
+goes through the stateful runtime's `evalDist` and never through `𝒟[…]` of the
+raw computation.
+
+## Milestone 2 as two steps
+
+1. **G0 → G1, inside the hybrid game.** G1 answers decapsulation queries of the
+   form `(b′, (c₁′, c₂*))` from a separate lazy table keyed by `(b′, c₁′)`, and
+   drops the challenge encapsulation's own combiner query at `x*` (the
+   reduction cannot make it: it does not know `k₂*`). The patched points depend
+   on `A`'s queries, so `ROMUpToBad`'s fixed-up-front point policies do not
+   fit; use handler-level identical-until-bad with a bad flag. One bad event
+   for now (a combiner query whose `k₂` is the true `k₂*` or the other key's
+   value), split into `badKey`/`badOther` in milestone 3.
+2. **G1 = leg-2 game against `B_A`, exactly.** Uses H1, H2 and
+   `CiphertextFreeRider`. Concretely H1 is `none ∉ support (kem₂.decaps sk c)`,
+   and H2 is `kem₁.decaps sk c = pure (f sk c)` (deterministic), so that with
+   `c₁*` produced independently of the hidden bit the joint view is identical
+   for both values of it. The `dhShapeKEM` witness has `decaps = pure none`
+   and does not satisfy H2 meaningfully; a witness needs a leg 1 with a real
+   `decaps`.
+
+## Size
+
+This is the largest piece of the programme: the reduction adversary `B_A` (a
+stateful simulator of the hybrid oracle world inside leg 2's oracle world), two
+game definitions, the identical-until-bad hop, and the exact equality, all
+over measure-valued games. Treat it as weeks of work, not a session, and expect
+a gap like the one found in the first draft of the statement.
