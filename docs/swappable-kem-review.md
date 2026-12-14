@@ -23,7 +23,7 @@ ciphertext (the announcement is public). The generic layer states both as
 | KEM interface (`keygen`/`encaps`/`decaps`) | `KEMScheme` | VCVio, nothing to prove |
 | IND-CCA | `KEMProfile.indCcaAssumed` | stated as a named bound |
 | ANO-CCA | `KEMProfile.anoCcaAssumed` | stated as a named bound |
-| unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_profile` | **proved**, but vacuous until cost-bounded (§3) |
+| unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_profile` | **proved**, but vacuous as an ε statement (§3) |
 
 So the scheme is KEM-agnostic exactly to the extent it meets this schema. The
 *shape* is reusable: a new KEM would plug in by supplying an `indCcaAssumed` /
@@ -69,7 +69,7 @@ the same advantage); the sum bound gives the upper bound. A leg whose ciphertext
 does not depend on the recipient (a DH/ephemeral-public-key leg) contributes
 exactly zero, so X-Wing's ciphertext anonymity is bounded by its ML-KEM leg's,
 up to the cost of the reduction `redAdv₂` — an equality only as a supremum over
-adversaries, which needs the cost model of §3 to be meaningful. The hybrid
+adversaries, which the ε forms of §3 cannot express. The hybrid
 hedges *confidentiality* (an OR: the shared secret stays pseudorandom if either
 leg's does) but cannot manufacture unlinkability. These are CPA-level results;
 no CCA hybrid is proved here. `CiphertextFreeRider` is that
@@ -110,9 +110,15 @@ a caveat the reviewer should see stated plainly:
 > near 1, so no useful `ε` satisfies the predicate, and the ε-wrapped theorems
 > are in practice vacuous.
 
-This is a known, documented limitation, not a hidden one. The fix is to bound
-the adversary (a query budget in the `countAllHashes`/`WriterT` idiom VCVio
-already uses). Until then, **cite the per-adversary reductions**
+This is a known, documented limitation, not a hidden one. A query budget (the
+`countAllHashes`/`WriterT` idiom) does **not** fix it: VCVio's cost models charge
+oracle queries only, and the winning adversary needs almost none. ML-KEM's secret
+has small coefficients, so given `(ρ, t)` an adversary enumerates `s`, checks
+`t - A·s` is small, and decrypts. MLWE is a computational assumption, so a query
+count says nothing about it. The meaningful form is a reduction,
+`Adv(adv) ≤ f(redAdv adv)`; for ANO-CPA that is `HybridMLKEM`, and for ANO-CCA
+it is the open FO lift (`lean/docs/fo-anonymity-lift.md`). Query counting remains
+relevant there, for the decapsulation-query term. **Cite the per-adversary reductions**
 (`anonAdvantage_parallel_le_of_freeRider₁`, `_le_sum_uncond`), which compare
 adversaries to adversaries and need no ε at all.
 
@@ -129,8 +135,9 @@ adversaries to adversaries and need no ε at all.
    DH leg satisfies) and not with the measurable space as a parameter (which
    would be vacuously true). Confirm this is the right strength for Bao–Pan
    Lemma 4.
-3. **The ε vacuity.** Is the query-budget restatement the right fix, and is it
-   worth doing before citing this externally at all?
+3. **The ε vacuity.** A query budget does not fix it (§3). Is it right to
+   present the ε forms as interface only and cite the reductions, and is the
+   attack argument in §3 correct?
 
 ## 5. How to check
 

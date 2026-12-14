@@ -98,9 +98,9 @@ anonymity fails.
 `epsilonANO` drawn from `KEM.anoCcaAssumed`, and that predicate quantifies
 over adversaries with no computational resource bound, so no useful ε satisfies
 it. The per-adversary reduction above is the statement with content; the ε
-wrapper is vacuous until adversaries are bounded (tracked as the `countAllHashes`
-query-budget gap in `docs/swappable-kem-review.md` §3). Cite the reduction, not the
-wrapper.
+wrapper is vacuous, and a query budget would not repair it (VCVio charges
+oracle queries only; see `docs/swappable-kem-review.md` §3). Cite the reduction,
+not the wrapper.
 
 **Does not contribute — the confidentiality hedge.** The claim that a PQ/T hybrid
 hedges *confidentiality* (the OR of assumptions) is prose, sourced to D-017 and
