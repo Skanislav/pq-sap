@@ -6,14 +6,13 @@ import PqStealth.Crypto.Keccak
 
 Executable spec of ERC-8441 schemeId 3 as written (ERC merge `4878022`,
 vectors sha256-pinned in `python/erc8441_ref/data/`, byte-equality replayed
-by the Python harness in `python/erc8441_ref/`), expressed at the VCVio pin
-`a5f474fd` with no upstream changes: SHA-256 =
-`SLHDSA.Concrete.Sha2.sha256` (FIPS 180-4), SHA3-256 =
-`SLHDSA.Concrete.Keccak.sha3_256` (FIPS 202, 0x06 pad) — both executable
-`Id.run` implementations already in the pin's `HashSig` library.
+by the Python harness in `python/erc8441_ref/`). SHA-256 (FIPS 180-4) and
+SHA3-256 (FIPS 202, 0x06 pad) are the executable `Id.run` implementations in
+`PqStealth.Crypto.Sha256` and `PqStealth.Crypto.Keccak`, standalone copies
+adapted from VCVio's `HashSig/SLHDSA/Concrete` (see their headers for the source
+revision); known-answer tests are in `PqStealth.Crypto.KAT`.
 
-**Status.** Fully typechecked with Lean v4.32.0 at the pinned VCVio
-(compile exit 0, zero errors, zero warnings, zero sorries; digest-size and
+**Status.** Zero sorries and zero warnings in the default build; digest-size and
 round-trip theorems proved — see `natOfBE_bytesBE_32`, `sha3_256_length`,
 `sha256_length`, `viewTag_length`). Imported by `PqStealth.lean`, so it is in
 the default build. Numeric constants (p, n, DS, byte lengths) are checked by

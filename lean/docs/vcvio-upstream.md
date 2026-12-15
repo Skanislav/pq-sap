@@ -102,6 +102,10 @@ Grouped by what the change would cost on VCVio's side.
    (`keyHopProblem`, `ctHopProblem` in our tree) is the one that composes.
 
 7. **KEM anonymity (ANO-CPA / ANO-CCA) in `CryptoFoundations/KeyEncapMech.lean`.**
+   **DONE: merged upstream as VCVio #1187 (2026-11-24) in
+   `KeyEncapMech/ANO.lean`, with a key-revealing adversary. Our ciphertext-only games
+   stay local and are tied to it by `PqStealth/UpstreamANO.lean`. The text below is
+   the record from before the merge.**
    VCVio stops at IND-CCA. Recipient unlinkability of a stealth scheme is
    key privacy, not message privacy, so we define the anonymity games
    ourselves. **Filed upstream as [issue

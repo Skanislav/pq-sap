@@ -1,6 +1,13 @@
 # VCVio ML-KEM gap analysis for ERC-8441 — formal verification and a compiled Lean implementation
 
-*Status: analysis only, not committed. Sources verified 2026-11-17 against VCVio `main`
+> **Snapshot, 2026-11-17. Superseded in places; read the current status in the PR
+> descriptions.** Since then: G2 was filed and merged as VCVio #1187 (2026-11-24);
+> VCVio #785 step 4 is half done (#1513–#1515 merged 2026-12-14); the maintainer
+> corrected the T-transform note below (per-message correctness suffices for the
+> decryption-error term, so HHK17's δ₁(q_G) is not needed for it); the Lean scheme
+> layer (G6) is partly built (`Scheme3`, `Scheme3Wire`, `Erc8441Concrete`).
+
+*Status: analysis only. Sources verified 2026-11-17 against VCVio `main`
 (tree + issue #785 + PR #1107 + recent `LatticeCrypto/MLKEM` history) and against our
 pin (`a5f474fd`, 2026-07-15, documented in `vcvio-pin.md`).*
 
@@ -53,7 +60,7 @@ ERC-8441 needs two things from the Lean side:
 | # | Gap | Blocks | Owner | Where | Status |
 |---|---|---|---|---|---|
 | G1 | ML-KEM-768 IND-CCA (FO bound + K-PKE δ-correctness + IND-CPA→MLWE with fixed instances) | Unconditional ERC security claims, schemeId 3 unlinkability | upstream | #785 steps 1–5 | step 0 merged (#1107); rest open |
-| G2 | KEM anonymity (ANO-CPA/ANO-CCA) definitions in `KeyEncapMech.lean` | The ERC's explicit ANO-CCA assumption; our `KEM.AnonExp` is a downstream substitute | we offer PR | ported draft: `lean/docs/anocca-port-VCVio/ANO.lean` on `main` idiom (v4.36) | written + reviewed (fv agent rounds 1–3; verdict SHIP per 2026-11-18); not filed |
+| G2 | KEM anonymity (ANO-CPA/ANO-CCA) definitions in `KeyEncapMech` | The ERC's explicit ANO-CCA assumption | we | merged as VCVio #1187 (2026-11-24); our ciphertext-only games are tied to it by `UpstreamANO.lean` | **done** |
 | G3 | Hybrid combiner theorem (IND-CCA of `Hash(DS‖ss_ec‖ss_pq‖epk‖ct‖ek_ec‖ek_pq)` if either KEM is IND-CCA) | schemeId 3's core claim | we | pq-sap `lean/PqStealth` track, on upstream KEM interfaces | ours to prove; interfaces exist |
 | G4 | secp256k1 executables in our tree (ECDH, compressed encoding, address) | compiled schemeId 3 | we | thin `@[extern]` FFI to libsecp256k1 (Extern pattern) or reuse | small |
 | G5 | Pure-Lean SHA3-256 export | combiner in pure-Lean route | upstream (small) or ours | `FFI.Hashing` already exports sha3_256/shake; pure-Lean def needs a home | FFI route ready |
