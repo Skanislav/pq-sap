@@ -1,5 +1,10 @@
 # Tracking the VCVio pin
 
+> Entries below that name `DKSAP`, `DKSAPOracle`, `BlindingROM`, `BlindingEntropy`, `ConstructionA`,
+> `Ownership`, `MultiUnlink`, `MultiRecipient`, `Controls`, `Demo`, `Soundness` or `ROMUpToBad` refer to
+> modules of the earlier scheme-2 design, which are no longer in this repository (see git history
+> before `c8aa14f`). They stay as validation records.
+
 Standing checklist for issue #21 in `improvements.md`. VCVio is young and the
 plan's rule is "pin a commit and don't float on main", so a bump is a
 deliberate, reviewed act — not something a `lake update` should do behind our

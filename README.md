@@ -7,17 +7,15 @@ secp256k1 stealth-address scheme that runs on the deployed
 Repository: <https://github.com/Skanislav/pq-sap>
 
 This repository began as a different design, a scheme-2 ML-KEM-only proposal
-with a commitment meta-address. That work has been removed from the tree and
-remains in git history. [`docs/DECISIONS.md`](docs/DECISIONS.md) is an
-append-only log and still records it; its entries up to D-040 describe the
-earlier design.
+with a commitment meta-address. That work, and its decision log, have been
+removed from the tree and remain in git history (see `c8aa14f`).
 
 ## What is here
 
 | Path | What |
 | --- | --- |
 | [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: KEM anonymity games and the reduction of ML-KEM-768 anonymity to MLWE |
-| [`docs/`](docs/) | The decision log and the hybrid-KEM and pairwise-mode research notes |
+| [`docs/`](docs/) | Hybrid-KEM and pairwise-mode research notes |
 | [`lean/docs/`](lean/docs/) | Design notes for the proofs and the VCVio pin |
 
 ## What is proved on `main`

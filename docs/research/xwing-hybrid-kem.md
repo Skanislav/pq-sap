@@ -1,5 +1,8 @@
 # X-Wing as the discovery KEM: what a PQ/T hybrid buys us, and what it doesn't
 
+> D-numbers in this note refer to the earlier decision log (`docs/DECISIONS.md`), which has been
+> removed from the tree. It remains in git history at `c8aa14f`.
+
 *2026-08-27. Companion artifacts: `python/benchmarks/xwing_bench.py` (+
 `xwing_20260827.json`), validated against the official draft test vectors.
 Extends the D-012 discovery-KEM design space and the D-016 "lattice is
