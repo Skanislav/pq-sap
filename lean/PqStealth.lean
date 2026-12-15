@@ -5,6 +5,7 @@ import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
+import PqStealth.EcdhKEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR

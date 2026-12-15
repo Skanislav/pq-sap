@@ -5,6 +5,7 @@ import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
+import PqStealth.EcdhKEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -339,6 +340,20 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.ANO_CCA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CCA_Advantage_eq_upstream
+
+/-! ## Textbook (EC)DH leg (`EcdhKEM`) -/
+
+/-- info: 'PqStealth.KEM.ecdhKEM_deterministic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_deterministic
+
+/-- info: 'PqStealth.KEM.ecdhKEM_pkConsistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_pkConsistent
+
+/-- info: 'PqStealth.KEM.ecdhKEM_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_freeRider
+
+/-- info: 'PqStealth.KEM.ecdhKEM_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_correctOnSupport
 
 /-! ## Match-oracle (plaintext-checking) anonymity game -/
 
