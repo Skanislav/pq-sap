@@ -36,8 +36,7 @@ Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
 
 - #63: the KEM-generic security layer and the parallel-hybrid anonymity
   theorem, down to MLWE for the concrete ML-KEM-768 hybrid.
-- #65: the hybrid with the combiner as a random oracle.
-- #66: the design record for CCA (active) anonymity of the hybrid.
+- (#65, the random-oracle-combiner hybrid, and #66, the CCA design record, are folded into #63.)
 - #60: the ERC-8441 scheme-3 model and constants, and a Python implementation
   that replays the ERC's published vectors.
 
@@ -50,8 +49,9 @@ Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
   the **hybrid**, ML-KEM **IND-CCA**, and a match / no-match (plaintext-checking)
   oracle are not proved; the last is the residual threat model in
   [`lean/docs/match-oracle-threat-model.md`](lean/docs/match-oracle-threat-model.md).
-  ML-KEM ANO-CCA against an oracle-querying adversary is bounded by SPR terms in
-  `SPRTwoHop` under named hypotheses. A bound quantified over all adversaries is
+  For an oracle-querying adversary `SPRTwoHop` only bounds ML-KEM ANO-CCA by two SPR terms
+  (wiring with no extra hypotheses); those terms are reduced to MLWE for the CPA context only,
+  and their CCA refinement is open. A bound quantified over all adversaries is
   vacuous for a computational assumption, even with a query budget, so these need
   a named reduction.
 - Timing and other side channels. No game here models them.

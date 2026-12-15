@@ -8,6 +8,7 @@ import PqStealth.HybridKEM
 import PqStealth.Scheme3
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
+import PqStealth.EcdhKEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -446,6 +447,20 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.seed_envelope_length' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seed_envelope_length
+
+/-! ## Textbook (EC)DH leg (`EcdhKEM`) -/
+
+/-- info: 'PqStealth.KEM.ecdhKEM_deterministic' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_deterministic
+
+/-- info: 'PqStealth.KEM.ecdhKEM_pkConsistent' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_pkConsistent
+
+/-- info: 'PqStealth.KEM.ecdhKEM_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_freeRider
+
+/-- info: 'PqStealth.KEM.ecdhKEM_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ecdhKEM_correctOnSupport
 
 /-! ## Match-oracle (plaintext-checking) anonymity game -/
 
