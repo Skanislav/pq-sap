@@ -11,6 +11,7 @@ import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
 import PqStealth.EcdhHybrid768
 import PqStealth.HybridCombineInj
+import PqStealth.Secp256k1KEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
