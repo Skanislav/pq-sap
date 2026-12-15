@@ -12,7 +12,7 @@ the advantage IS the advantage of distinguishing an announcement to recipient 1
 from one to recipient 0.
 
 Assumed: nothing. The hidden bit selects the RECIPIENT, not the message, so
-this is key privacy, not IND-CPA. See `docs/announcement-model.md`.
+this is key privacy, not IND-CPA.
 -/
 
 open OracleComp OracleSpec
@@ -134,7 +134,7 @@ def SoundWithin (ε : ℝ) : Prop := S.falsePositiveRate ≤ ε
 
 /-- Unlinkability adversary: given both public meta-addresses and the challenge
 announcement, guess which recipient it is for. A function rather than a
-two-phase structure — the games are non-adaptive (`docs/announcement-model.md`). -/
+two-phase structure — the games are non-adaptive. -/
 abbrev UnlinkAdv (MetaPub Announcement : Type) :=
   MetaPub → MetaPub → Announcement → ProbComp Bool
 

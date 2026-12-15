@@ -23,7 +23,7 @@ constants -- not small quantities that a proof could absorb:
    of the two tags). A uniform-33-byte `epk` simulator is therefore at
    `1 - (p-1)/2^264 = 255/256` from the honest ephemeral-key distribution.
 
-Stdlib only; mirrors the style of `check_sizes.py`. Exit 1 on any drift, so a
+Stdlib only. Exit 1 on any drift, so a
 docstring that quotes a stale constant fails CI.
 
 Usage: python3 lean/scripts/check_simulator_distances.py

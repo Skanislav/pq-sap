@@ -2,6 +2,7 @@ import PqStealth.Blinding
 import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
+import PqStealth.UpstreamANO
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
 import PqStealth.ANOAssumption
@@ -421,6 +422,14 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond
+
+/-! ## Bridge to VCVio's ANO games (`UpstreamANO`) -/
+
+/-- info: 'PqStealth.KEM.ANO_CPA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CPA_Advantage_eq_upstream
+
+/-- info: 'PqStealth.KEM.ANO_CCA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CCA_Advantage_eq_upstream
 
 /-! ## The concrete ERC-8441 constant layer (`Erc8441Concrete`)
 

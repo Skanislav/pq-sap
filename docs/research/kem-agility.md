@@ -4,8 +4,8 @@
 breaks, can we swap it? The cryptographic half is now machine-checked and is
 cited below; most of the answer, though, is protocol mechanics, and none of it
 depends on the proof. Companion: `xwing-hybrid-kem.md` (what a PQ/T hybrid does
-and does not hedge), and `DECISIONS.md` D-017 (the hybrid is an adopted optional
-parameter set), D-024 (the commitment format), D-032 (the ANO-CCA assumption).*
+and does not hedge), and the earlier scheme-2 decision log (removed; `docs/DECISIONS.md` at
+`c8aa14f`), whose entries D-017, D-024, D-032 and D-014 are cited below.*
 
 ## 1. The short answer
 
@@ -55,7 +55,7 @@ This is issue #37, and it is the real prerequisite for agility — not the
 cryptography. The table already carries four parameter sets
 (`MLKEM768`/`XWING`/`MLKEM512`/`MLKEM1024`), so length-typing is doing real work
 today; it is the arrival of a *fifth* shape, or a parameter change, that it will
-not survive. Note the version byte is not free either: D-032's reconciliation
+not survive. Note the version byte is not free either: the earlier D-032 reconciliation
 already settled that `0x01`/`0x02` name the *layout* and the KEM is typed by
 length **within** a layout, so X-Wing needs no byte of its own. That decision
 holds until two KEMs in one layout collide in length.
@@ -103,7 +103,7 @@ oracle queries only; see `docs/swappable-kem-review.md` §3). Cite the reduction
 not the wrapper.
 
 **Does not contribute — the confidentiality hedge.** The claim that a PQ/T hybrid
-hedges *confidentiality* (the OR of assumptions) is prose, sourced to D-017 and
+hedges *confidentiality* (the OR of assumptions) is prose, sourced to the earlier D-017 and
 the X-Wing literature. Nothing in Lean proves it, and — worth stating plainly —
 it would not help this scheme much even if proved: the view tag and stealth
 address derive from the shared secret, so they are privacy terms; but a realistic
@@ -130,7 +130,7 @@ real for payload confidentiality, which this design does not rely on the KEM for
 
 - Whether a given replacement KEM actually provides ANO-CCA at a concrete bound.
   That is per-KEM analysis, and for ML-KEM it remains the ERC's own stated
-  assumption (D-032), with the resource-bound caveat above.
+  assumption (earlier D-032), with the resource-bound caveat above.
 - Whether a non-parallel combiner (nested, outer-encrypts-inner) would give a
   genuine OR for anonymity. It would in principle — it hides the inner
   ciphertext behind the outer one — but it is a different wire format, needs an
@@ -138,4 +138,4 @@ real for payload confidentiality, which this design does not rely on the KEM for
   (raw ML-KEM fails this: measured total-variation distance 0.926), and is not
   what X-Wing or ERC-8441 specify.
 - Migration mechanics for ERC-6538 meta-address registries. Out of the ERC's
-  scope per D-014; the deployment binding decides it.
+  scope per the earlier D-014; the deployment binding decides it.
