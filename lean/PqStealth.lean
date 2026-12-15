@@ -3,6 +3,7 @@ import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.HybridKEM
+import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
@@ -19,6 +20,6 @@ Importing this module brings in the whole development and, via
 algebraic core (`Blinding`, `Invariants`), the game layer (`Games`, `Reorder`,
 `KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`), the ML-KEM-768
 reduction to MLWE (`MLKEM`, `SPRTwoHop`) and the generic KEM layer with the
-parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`). Design essays:
+parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`), plus `HybridRO`, the same hybrid with its combiner as a random oracle. Design essays:
 `docs/`.
 -/
