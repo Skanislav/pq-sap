@@ -75,12 +75,12 @@ Instantiation means discharging these. The Lean column says where.
 |---|---|---|---|
 | 1 | **KEM interface** | provide `keygen`/`encaps`/`decaps` | `KEMScheme`; nothing to prove |
 | 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | generic composition proved for perfect correctness; δ-version is **open** |
-| 3 | **Confidentiality** | no adversary distinguishes the real shared secret from random: `IND-CCA ≤ εIND` | `KEMProfile.indCcaAssumed` — as stated, **vacuous** (see §6) |
-| 4 | **Anonymity** | no adversary tells which recipient a ciphertext is for: `ANO-CCA ≤ εANO` | `KEMProfile.anoCcaAssumed` — same vacuity |
+| 3 | **Confidentiality** | no adversary distinguishes the real shared secret from random: `IND-CCA ≤ εIND` | the advantage `IND_CCA_Advantage kem rt adv` of a named adversary; no bound for a real KEM yet (see §6) |
+| 4 | **Anonymity** | no adversary tells which recipient a ciphertext is for: `ANO-CCA ≤ εANO` | `KEMProfile.unlinkAdvantage_le_of_anoCca`: the anonymity slot is the ANO-CCA advantage of a named adversary. Bounded for ML-KEM-768 at the CPA level only (`HybridMLKEM`) |
 | 5 | **Free-riding** (hybrids only) | a component whose ciphertext does not depend on the recipient contributes *zero* anonymity | `CiphertextFreeRider`, **proved** it holds for a DH-shaped leg and **proved** it fails for a recipient-embedding one |
 
-Supplying 1–4 packages the KEM as a `StealthProfile`; every theorem in the
-generic chain then applies to it with no further work.
+A KEM meets this schema by bounding the advantage terms of rows 3 and 4 for the named
+adversaries; every theorem in the generic chain then applies to it with no further work.
 
 ## 4. Why hybrids behave differently from plain KEMs
 
@@ -138,13 +138,14 @@ that remains the ERC's own stated assumption; for Frodo it would be Frodo's.
 
 ## 6. The one gap that makes the current schema weaker than it reads
 
-Obligations 3 and 4 are stated as "every adversary's advantage ≤ ε". But the
+Obligations 3 and 4 cannot be stated as "every adversary's advantage ≤ ε". The
 Lean runtime has **no notion of computational cost** — an "adversary" is any
 function. Under that reading an unbounded adversary wins, so no useful ε
-satisfies the predicate, and any theorem concluding in ε is vacuously true.
+satisfies the predicate, and any theorem concluding in ε is vacuously true. An earlier
+version of this development had such wrappers (`indCcaAssumed`, `anoCcaAssumed`); they
+were removed.
 
-This is documented rather than hidden: see the `KEMProfile.lean` module
-docstring, `KEM.anoCcaAssumed`'s docstring, and `docs/swappable-kem-review.md` §3. A query budget (VCVio's `countAllHashes`, a
+See the `KEMProfile.lean` module docstring and `docs/swappable-kem-review.md` §3. A query budget (VCVio's `countAllHashes`, a
 `WriterT` cost oracle) would not fix it: VCVio charges oracle queries only, and
 the attack — enumerate ML-KEM's small secret `s` from `(ρ, t)`, then decrypt —
 needs almost none. MLWE is a computational assumption, so the meaningful form

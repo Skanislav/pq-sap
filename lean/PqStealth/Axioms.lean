@@ -288,29 +288,13 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed
 
-/-! ## `n`-recipient unlinkability (`MultiRecipient`) -/
+/-! ## KEM-generic unlinkability through a named reduction (`KEMProfile`) -/
 
-/-! ## KEM-generic security profiles (`KEMProfile`) -/
-
-/-- info: 'PqStealth.KEM.unlinkAdvantage_le_of_profile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.unlinkAdvantage_le_of_profile
-
-/-- info: 'PqStealth.KEM.perfectlyComplete_of_profile' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.perfectlyComplete_of_profile
-
-/-- info: 'PqStealth.KEM.StealthProfile.ofAssumed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.StealthProfile.ofAssumed
-
-/-- info: 'PqStealth.KEM.StealthProfile.epsilonANO_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.StealthProfile.epsilonANO_nonneg
-
-/-! ## The CPA → CCA anonymity bridge (`KEMProfile`) -/
+/-- info: 'PqStealth.KEM.unlinkAdvantage_le_of_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.unlinkAdvantage_le_of_anoCca
 
 /-- info: 'PqStealth.KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO
-
-/-- info: 'PqStealth.KEM.anonAdvantage_le_epsilonANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_le_epsilonANO
 
 /-! ## Parallel-hybrid marginalization (`HybridKEM`) -/
 

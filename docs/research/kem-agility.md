@@ -94,11 +94,11 @@ adding a classical leg to the announcement does not let you weaken the ML-KEM
 anonymity assumption, and it does not protect privacy if ML-KEM's ciphertext
 anonymity fails.
 
-**Does not contribute — the ε.** The theorems currently conclude with an
-`epsilonANO` drawn from `KEM.anoCcaAssumed`, and that predicate quantifies
-over adversaries with no computational resource bound, so no useful ε satisfies
-it. The per-adversary reduction above is the statement with content; the ε
-wrapper is vacuous, and a query budget would not repair it (VCVio charges
+**Does not contribute — the ε.** An earlier version of the theorems concluded
+with an `epsilonANO` drawn from an `anoCcaAssumed` predicate that quantified
+over adversaries with no computational resource bound, so no useful ε satisfied
+it; it has been removed. The per-adversary reduction above is the statement with
+content; an ε wrapper would be vacuous, and a query budget would not repair it (VCVio charges
 oracle queries only; see `docs/swappable-kem-review.md` §3). Cite the reduction,
 not the wrapper.
 

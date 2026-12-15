@@ -12,8 +12,9 @@ ciphertext's anonymity by named MLWE advantages. This module composes the two.
 
 No `ε` appears. The conclusion is a sum of concrete quantities: the three seeded
 MLWE advantages of the hop adversaries built from `redAdv₂ kem₁ adv`, and the two
-named idealization terms. So, unlike the `anoCcaAssumed ε` wrappers of
-`KEMProfile`, it does not quantify over unbounded adversaries and is not vacuous.
+named idealization terms. So, unlike a `∀ adv, Adv adv ≤ ε` assumption (which `KEMProfile` used to
+have and no longer does), it does not quantify over unbounded adversaries and is not
+vacuous.
 
 ## Scope
 
