@@ -246,12 +246,10 @@ masking its own challenge (output measure).
 is **ciphertext-only** (`postChallenge : State → C → …`). These are different
 adversary classes; the local one is strictly weaker, so aliasing would silently
 strengthen every downstream statement (`ANO_SPR_Term`, the ANO-CCA assumption
-layer, the scheme capstones). The bridge is a separate theorem: embed a
-ciphertext-only adversary as a key-revealing one that ignores `kStar`, relate
-the games by `=ᵈ`, and conclude `localAdvantage A ≤ upstreamANO_CCA_Advantage
-(embed A)`. See the VCVio ANO-CCA port write-up (oracle-ignoring embedding,
-`ANO_Adversary.toANO_CCA`) and the VCVio pin migration notes
-(`Adv_KR (wrapper A) = Adv_CO A`). -/
+layer, the scheme capstones). The bridge is proved in
+`PqStealth/UpstreamANO.lean` (`ANO_CCA_Advantage_eq_upstream`): a ciphertext-only
+adversary embeds as a key-revealing one that ignores `kStar`, and its local
+advantage equals upstream's advantage of the embedding. -/
 noncomputable def ANO_CCA_Game {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
     (kem : KEMScheme (OracleComp spec) K PK SK C)
     (runtime : ProbCompRuntime (OracleComp spec)) [DecidableEq C]
@@ -720,7 +718,7 @@ theorem unlinkAdvantage_ofKEM_eq_anonAdvantage
 The announcement is `(ciphertext, auxGen sharedSecret pk)`. Unlinkability then
 rests on three separate things -- shared-secret hiding, key independence of the
 auxiliary data, and ciphertext anonymity -- and the bound below names each
-rather than merging them. See `docs/announcement-model.md`. -/
+rather than merging them. -/
 
 variable {Aux : Type}
 
@@ -790,7 +788,7 @@ variable [SampleableType K]
 
 /-- The ciphertext-anonymity adversary induced by a full-announcement one: it
 synthesizes the auxiliary data from a FRESH random shared secret and a FIXED
-public key, recipient 0's. See `docs/announcement-model.md`. -/
+public key, recipient 0's. -/
 def StealthScheme.UnlinkAdv.cipherOf
     (adv : StealthScheme.UnlinkAdv PK (C × Aux)) (auxGen : K → PK → Aux) :
     StealthScheme.UnlinkAdv PK C :=
