@@ -145,9 +145,6 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-! ## ERC-8441 ANO-CCA assumption layer (`ANOAssumption`) -/
 
-/-- info: 'PqStealth.CRYPTREC_ANOCCA_Bundle.toAssumed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.CRYPTREC_ANOCCA_Bundle.toAssumed
-
 /-- info: 'PqStealth.scheme3ParallelHybrid768' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3ParallelHybrid768
 
@@ -375,11 +372,8 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁
 
-/-- info: 'PqStealth.hybrid768_anonAdvantage_le_epsANO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_epsANO
-
-/-- info: 'PqStealth.hybrid768_anonAdvantage_le_assumed_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_assumed_zero
+/-- info: 'PqStealth.hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_anoCca
 
 /-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768

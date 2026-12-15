@@ -441,10 +441,9 @@ is bounded. `hAnon` is the abstract slot a concrete bound would fill.
 anonymity that holds for all adversaries discharges `hAnon`. For
 `hk := scheme3ParallelHybrid768 …` this is done:
 `PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768` (in `ANOAssumption`) fills
-the slot with `epsilonANO` via `hybrid768_anonAdvantage_le_epsANO`. That bound
-carries a `CiphertextFreeRider` premise for the classical leg, and its
-`epsilonANO` is only as meaningful as `mlkem768ANOCCA_assumed` (see that
-docstring). This statement keeps the slot abstract so it stays
+the slot with the ANO-CCA advantage of a named ML-KEM-768 adversary via
+`hybrid768_anonAdvantage_le_anoCca`. That bound carries a `CiphertextFreeRider` premise
+for the classical leg. This statement keeps the slot abstract so it stays
 combiner-agnostic. -/
 theorem scheme3_unlinkAdvantage_le_of_anonAdvantage_le
     {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
