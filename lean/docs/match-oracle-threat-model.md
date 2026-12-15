@@ -1,6 +1,7 @@
 # The residual active threat: a match / no-match oracle
 
-**Status: design note, no Lean.** Nothing here is proved. It records which oracle an adversary
+**Status: design note.** The match-oracle game and its bridge to ANO-CCA are Lean, in
+`PqStealth/MatchOracle.lean`; nothing else here is proved. It records which oracle an adversary
 can plausibly get against ERC-8441 scheme 3, why the full CCA games are stronger than that, and
 what the smaller game to formalise later would be. The modelling choices are the project's; the
 statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
@@ -43,7 +44,8 @@ never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle 
 
 * `ANO-PCA ≤ ANO-CCA`: a CCA adversary answers each `PCO` query by one decapsulation query and a
   comparison, so every PCA adversary embeds in the CCA game. PCA is the smaller target, and the
-  one that matches the threat.
+  one that matches the threat. **Proved** in `PqStealth/MatchOracle.lean`:
+  `ANO_PCA_Advantage_eq_ANO_CCA` (equality with the embedded adversary's ANO-CCA advantage).
 * Upstream already has the matching machinery for the FO transform:
   `OW_PCVA_PcoExperiment` and the OW-PCVA bounds in
   `VCVio/CryptoFoundations/FujisakiOkamoto/` (the plaintext-checking oracle of HHK17, Figure 3), and

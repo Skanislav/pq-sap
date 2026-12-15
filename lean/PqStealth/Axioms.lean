@@ -3,6 +3,7 @@ import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
+import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
@@ -338,6 +339,11 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.ANO_CCA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CCA_Advantage_eq_upstream
+
+/-! ## Match-oracle (plaintext-checking) anonymity game -/
+
+/-- info: 'PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA
 
 /-! ## Random-oracle combiner hybrid (`HybridRO`) -/
 
