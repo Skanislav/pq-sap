@@ -13,11 +13,17 @@ oracle on its six inputs (`combinerSpec`). ERC-8441 instead hashes a byte string
 This module connects the two. `concreteCombine` is `hybridCombine` composed with fixed-width
 packers, with the type of the abstract `combine`; `concreteCombine_eq` says it factors through the
 byte preimage; and `combineInput_injective` says that preimage determines the six inputs when the
-packers are injective. So a random oracle on the preimage and a random oracle on the six-tuple
-coincide: distinct tuples hash distinct strings.
+packers are injective. So distinct tuples have distinct preimages, which is the fact the
+identification of a random oracle on bytes with one on the six-tuple needs.
 
-Taken as given: the packers (their injectivity is a hypothesis, discharged by whichever point and
-ML-KEM encodings are used) and SHA3-256 as a random oracle. Not proved here: the compressed-point
+The hybrid theorem restated at the end does not use that fact: `hybrid768_anonAdvantage_le_anoCca`
+holds for every `combine`, so `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` is that
+theorem specialised, not a bound that depends on the combiner.
+
+Taken as given: the packers and SHA3-256 as a random oracle. `CombinerPackers.Injective` cannot
+hold at the concrete ML-KEM-768 key and ciphertext types: they are backed by `ByteArray` and are
+infinite (`infinite_mlkem768Ciphertext`), so no map into a fixed-width vector is injective. The
+statement is vacuous there; an honest version needs injectivity on well-formed values only. Not proved here: the compressed-point
 encoding itself, and the game-level step that replaces a random oracle on bytes by one on tuples.
 -/
 

@@ -19,8 +19,20 @@ Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hy
   ciphertext, 32 B ECDH x-coordinate) and has the type of the abstract `combine`;
   `concreteCombine_eq` says it is SHA3-256 of the byte preimage `combineInput`;
   `combineInput_injective` says that preimage determines the six inputs when the packers are
-  injective. A random oracle on the bytes is therefore a random oracle on the six-tuple.
-  `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` states the hybrid collapse with it.
+  injective. Distinct tuples therefore have distinct preimages. The hybrid collapse holds for
+  every `combine`, so `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` is that theorem
+  specialised to `concreteCombine`; it does not use the injectivity or model SHA3-256.
+
+**Caveat: `CombinerPackers.Injective` is unsatisfiable at the ML-KEM types.** The concrete
+ML-KEM-768 ciphertext (and encapsulation key) are `ByteArray`-backed and infinite
+(`infinite_mlkem768Ciphertext`), so no function into a fixed-width vector is injective, and
+`combineInput_injective` is vacuous there. It is meaningful for the point and ECDH-secret packers.
+The honest statement is injectivity on size-correct values, which is not proved yet.
+
+**Game-level step.** That a random oracle on bytes may stand in for one on tuples is needed only
+by the parked CCA-hybrid argument. `HybridRO` holds simulation and correctness lemmas
+(`parallelROWith_eq_parallel`, `parallelROWith_perfectlyCorrect`), none of which uses a
+random-oracle argument.
 
 ## Assumed (explicit hypotheses, not axioms)
 
