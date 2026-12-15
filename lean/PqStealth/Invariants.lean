@@ -13,11 +13,11 @@ relation TOGETHER WITH the coefficient bound IS possession of an ML-DSA signing
 key, and the blinded secret is such a key; the stealth public key roundtrips,
 and so do both meta-address wire formats as CONCRETE byte strings at their
 spec lengths — `0x01` at 5,633 B and the commitment form `0x02` at 1,217 B
-(`docs/DECISIONS.md` D-024, Lean items 1-3).
+(entry D-024 of the removed scheme-2 decision log, `docs/DECISIONS.md` at `c8aa14f`).
 
 Assumed: the two inner packers (`pack23` of full-precision `t`, the ML-KEM
 encapsulation key) are parameters with roundtrip hypotheses — VCVio has no
-fixed-length byte encoder with a proven law (`docs/encodings.md`).
+fixed-length byte encoder with a proven law.
 -/
 
 open LatticeCrypto Matrix
@@ -225,12 +225,12 @@ theorem meta_address_roundtrips_5633 {T Ek : Type*}
       = (version, rho, t, ek) :=
   meta_address_roundtrips packT unpackT hT packEk unpackEk hEk version rho t ek
 
-/-! ### The commitment layout (format `0x02`, D-024)
+/-! ### The commitment layout (format `0x02`)
 
-This is the format the ERC specifies, not the D-012 ZK-spend variant it grew out
+This is the format the ERC specifies, not the ZK-spend variant it grew out
 of: the 32-byte field is the recipient's published `spend_key` commitment and the
-address is rebuilt from it with the opener. D-012's "ZK-spend" framing is
-superseded (D-024, D-025). -/
+address is rebuilt from it with the opener. The earlier "ZK-spend" framing is
+superseded. -/
 
 /-- The commitment meta-address, `version(1) ‖ spend_key(32) ‖ ek`: the full-precision
 `t` of format `0x01` is replaced by a 32-byte commitment to the spending key. -/
@@ -256,7 +256,7 @@ theorem meta_address_commit_roundtrips {Ek : Type*} {nek : ℕ}
   rfl
 
 /-- Format `0x02` at ML-KEM-768: `1 + 32 + 1184 = 1217` bytes, the 4.6× shrink
-recorded in `docs/DECISIONS.md` D-024 (first computed in D-012). -/
+over the 5,633-byte format `0x01`. -/
 theorem metaAddressCommit_size_mlkem768 :
     1 + (32 + MLKEM.Params.publicKeyBytes MLKEM.mlkem768) = 1217 := rfl
 

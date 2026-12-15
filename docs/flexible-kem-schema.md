@@ -55,7 +55,7 @@ blinded-key identity is stated over an arbitrary **commutative ring**
 ring elements — a KEM whose secret is an opaque hash output meets the four
 receiving obligations and still cannot instantiate Construction A.
 
-The commitment format (`0x02`, D-024) is different: `opener = SHA-256(OPEN ‖ ss)`
+The commitment format (`0x02`) is different: `opener = SHA-256(OPEN ‖ ss)`
 and `commitment = keccak256(COMMIT ‖ spend_key ‖ opener)` need only hashes, no
 ring. That is why the format question and the spending question are separate —
 and why "KEM-agnostic" should be read as *agnostic for detection and

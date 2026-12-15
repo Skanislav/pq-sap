@@ -23,7 +23,7 @@ constants -- not small quantities that a proof could absorb:
    of the two tags). A uniform-33-byte `epk` simulator is therefore at
    `1 - (p-1)/2^264 = 255/256` from the honest ephemeral-key distribution.
 
-Stdlib only; mirrors the style of `check_sizes.py`. Exit 1 on any drift, so a
+Stdlib only. Exit 1 on any drift, so a
 docstring that quotes a stale constant fails CI.
 
 Usage: python3 lean/scripts/check_simulator_distances.py
@@ -180,8 +180,9 @@ def main() -> int:
         ("v half is 256 coefficients (32*dv bytes = 128 B = 1024 bits / dv)",
          32 * 4 * 8 // 4 == 256),
         ("epk valid encodings = p - 1 (no solution to x^3 + 7 = 0)",
-         pow(pow((-7) % P_SECP256K1, (P_SECP256K1 - 1) // 3, P_SECP256K1), 3, P_SECP256K1)
-         != (-7) % P_SECP256K1),
+         # Euler's criterion for cubes (p = 1 mod 3): -7 is a cube iff
+         # (-7)^((p-1)/3) = 1 mod p.
+         pow((-7) % P_SECP256K1, (P_SECP256K1 - 1) // 3, P_SECP256K1) != 1),
         ("the u half dominates the total distance: adding v moves it below 1e-5",
          abs(joint_tv(10, 768, 4, 256) - product_tv(768, 10)) < 1e-5),
     ]
