@@ -11,6 +11,9 @@ rounding-error bound for the announced key, generic and at the concrete ML-DSA
 parameters (`docs/TECHNICAL_SPEC.md` §4).
 
 Assumed: nothing. Pure algebra over VCVio's LatticeCrypto layer.
+
+Scope: this is ML-DSA blinded-key algebra from the earlier scheme-2 design. ERC-8441 schemeId 3
+(`Scheme3`, `ANOAssumption`, the hybrid collapse) does not import it; only `Games` does.
 -/
 
 open LatticeCrypto Matrix
