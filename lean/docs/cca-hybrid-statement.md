@@ -1,5 +1,9 @@
 # CCA anonymity of the parallel hybrid: milestone-2 statement
 
+> **Parked (2026-12-15): not on the critical path.** The shipped unlinkability result consumes only
+> the CPA advantage; this milestone is kept as a reference and its blockers are recorded below.
+> The residual active threat is the match oracle, `match-oracle-threat-model.md`.
+
 **Status: statement only, not proved, not in the build.** The Lean below typechecks against the
 pinned VCVio with `sorry` in the theorem and in one witness, so it lives in this note, not in
 `lean/PqStealth/`. Nothing here is a security result. It fixes *what would have to be proved*, so
@@ -37,8 +41,18 @@ queries before it (`qDpre`).
   the proof must split on explicitly.
 * **Scope.** Upstream's `MLKEM.asKEMScheme` decapsulation is `some (decapsInternal …)`, so H1
   holds, but it skips the checked-interface key-hash test: the statement covers the semantic model,
-  not byte-exact FIPS 203. The leg-1 instance is not chosen (`dhShapeKEM.decaps` is `pure none`, so it
-  cannot serve), and only toy `Unit` KEMs witness the hypotheses; the `CtSpread` witness is unfinished.
+  not byte-exact FIPS 203. `mlkem768KEM` is a `ProbComp` KEM, so using it as leg 2 needs a lift to
+  `OracleComp (unifSpec + h₂)` (not written).
+* **ML-KEM and the hypotheses (read from the pinned source).** H3 holds by construction:
+  `keygenInternal` builds `dk` with `ekPKE := ek`, so `p₂ := (·.ekPKE)`. H4 is *not* a consequence
+  of the semantic model: `c = encrypt ek m (G(m, H(ek))).2` is injective in `m` only if the
+  primitives are (a `G`-collision-freeness fact), and then `γ = 2⁻²⁵⁶` since `m` is uniform on 256
+  bits. It should be stated as an explicit injectivity hypothesis on the primitives. `UKG` concerns
+  `jReject dk.z c.u c.v`, a concrete function of the secret `z`.
+* **Leg 1.** A generic `ecdhKEM` (scalar ring `F`, group `G`, coordinate map `f`; decapsulation
+  `some (f (sk • c))`) has `Leg1Deterministic`, `PKConsistent₁` and `CiphertextFreeRider` proved
+  (second Lean block below). It is not instantiated at secp256k1 (the curve group is not built).
+  All hypotheses except H4-for-ML-KEM have toy or generic witnesses; none has an ERC-8441 witness.
 * **Combiner domain: checked (2026-12-15).** `Erc8441Concrete.hybridCombine` is
   `SHA3-256(ds ‖ ssEc ‖ ssPq ‖ epk ‖ ct ‖ viewingPkEc ‖ ek)`. With `pk₁ = viewingPkEc`,
   `pk₂ = ek`, `c₁ = epk`, `c₂ = ct`, `k₁ = ssEc`, `k₂ = ssPq`, those are exactly the six inputs of
@@ -48,6 +62,26 @@ queries before it (`qDpre`).
   injectivity, and the step from SHA3-256 to a random oracle, are not proved here; the byte layer
   (`Erc8441Concrete`) is also not yet connected to `Scheme3` by any theorem.
 * `indLiftProb` / `indLiftBase` are global instances in the draft; scope them before it moves to the build.
+
+## Review findings (advisor, 2026-12-15): fix before any proof
+
+The draft below is **not** the final statement. Four changes are needed:
+
+1. **False for an arbitrary stateful `impl₂`.** An FO-style leg 2 whose `decaps` queries `G(m', H ek)`,
+   plus an `impl₂` with a "leak" oracle returning repeated inputs, lets `A` see a repeated
+   `G(m*, H ek)` in the hybrid game (post-challenge decaps on `c₂*` under the encapsulating key)
+   that no leg-2 game runs, so the left side is about 1. Fix: take `h₂ := []ₒ` (a `ProbComp`
+   leg 2, which also matches `mlkem768KEM` and removes the `σ₂` state and the `∀ s` in `CtSpread`),
+   or restrict `impl₂` to VCVio's lazy random oracle and prove skipped queries do not matter.
+2. **Leg-2 decapsulation must be deterministic**, not only total: `∃ f, decaps = pure (some (f sk c))`,
+   because `C_A` and `B_A`/`D_A` memoise their answers.
+3. **A leg-2 correctness term `2·δ₂` is missing.** `C_A`'s real-key world equals the real game only
+   up to decryption failure, where ML-KEM returns the implicit-rejection value.
+4. **Equal hybrid public keys break the first hop**, not only the last: add `2·Pr[hybrid keys collide]`.
+
+Corrections to the text below: the factor 2 comes from `boolBias = |2·Pr[win] − 1|`, not from "per
+hidden bit"; and `4·qDpre·γ` is probably `2·qDpre·γ` (split the pre-challenge hit by key slot).
+Proof stages and tools are in the work plan; the first stage is the real game as one stateful handler.
 
 ## The Lean (draft, with `sorry`)
 
@@ -519,11 +553,62 @@ example : CiphertextFreeRider unitKEM₁ := by
 example [MeasurableSpace Unit] (rt : ProbCompRuntime (OracleComp (unifSpec + ([]ₒ : OracleSpec PEmpty)))) :
     CtSpread rt unitKEM₂ 1 := by
   intro pk sk _ c
-  sorry
+  exact (MeasureTheory.measure_mono (Set.subset_univ _)).trans
+    (rt.evalDist_apply_univ_le_one _)
 
 end witness
 
 end statement
+end KEM
+end PqStealth
+```
+
+## Leg-1 candidate (compiles, no `sorry`)
+
+```lean
+import PqStealth.HybridKEM
+
+open OracleComp OracleSpec
+
+namespace PqStealth
+namespace KEM
+
+/-- Textbook (EC)DH as a KEM: `sk` a scalar, `pk = sk • g`, ciphertext `epk = r • g`, shared secret
+`f (r • pk)` (`f` is the coordinate map; ERC-8441 uses the x-coordinate alone). -/
+noncomputable def ecdhKEM (F G K : Type) [CommRing F] [AddCommGroup G] [Module F G]
+    [SampleableType F] (g : G) (f : G → K) : KEM G F G K where
+  keygen := do let sk ← ($ᵗ F : ProbComp F); pure (sk • g, sk)
+  encaps := fun pk => do let r ← ($ᵗ F : ProbComp F); pure (r • g, f (r • pk))
+  decaps := fun sk c => pure (some (f (sk • c)))
+
+variable {F G K : Type} [CommRing F] [AddCommGroup G] [Module F G] [SampleableType F]
+  (g : G) (f : G → K)
+
+/-- decapsulation is a function of `(sk, c)` -/
+theorem ecdhKEM_deterministic :
+    ∃ d : F → G → Option K, ∀ sk c, (ecdhKEM F G K g f).decaps sk c = pure (d sk c) :=
+  ⟨fun sk c => some (f (sk • c)), fun _ _ => rfl⟩
+
+/-- the reconstructed public key is the one `keygen` produced -/
+theorem ecdhKEM_pkConsistent :
+    ∀ pk sk, (pk, sk) ∈ support (ecdhKEM F G K g f).keygen → sk • g = pk := by
+  intro pk sk h
+  simp only [ecdhKEM, support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff,
+    Prod.mk.injEq] at h
+  obtain ⟨r, _, h1, h2⟩ := h
+  rw [h1, h2]
+
+/-- ciphertext marginal is key-independent -/
+theorem ecdhKEM_freeRider : CiphertextFreeRider (ecdhKEM F G K g f) := by
+  intro _ pk pk'
+  simp only [ecdhKEM, map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
+
+omit [SampleableType F] in
+/-- correctness: decapsulating an honest encapsulation recovers the key -/
+theorem ecdhKEM_correct (sk r : F) :
+    f (sk • (r • g)) = f (r • (sk • g)) := by
+  rw [smul_comm]
+
 end KEM
 end PqStealth
 ```

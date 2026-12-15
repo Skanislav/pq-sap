@@ -25,6 +25,11 @@ ciphertext (the announcement is public). The generic layer states both as
 | ANO-CCA | `ANO_CCA_Advantage kem rt adv` | same; the CPA part is reduced to MLWE in `HybridMLKEM` |
 | unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_anoCca` | **proved**, with the ANO-CCA term the advantage of a named adversary |
 
+Reading note: in the last row the ANO-CCA term is the advantage of an adversary that never queries
+the decapsulation oracle, which is equal to the CPA advantage
+(`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`). The ERC's CCA assumption is stronger than
+what the unlinkability proof consumes.
+
 So the scheme is KEM-agnostic exactly to the extent it meets this schema. The
 *shape* is reusable: a new KEM plugs in by bounding the ANO-CCA advantage of the named
 adversary through its own reduction. No such bound exists yet for ML-KEM-768 at the CCA
