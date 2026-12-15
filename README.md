@@ -32,14 +32,15 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
 
 ## In review
 
-Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
+Open pull requests, stacked bottom to top. Each targets the branch below it, so review in this order.
+The stack stays open for external review; it is not merged into `main`.
 
-- #63: the KEM-generic security layer and the parallel-hybrid anonymity
-  theorem, down to MLWE for the concrete ML-KEM-768 hybrid.
-- #65: the hybrid with the combiner as a random oracle.
-- #66: the design record for CCA (active) anonymity of the hybrid.
-- #60: the ERC-8441 scheme-3 model and constants, and a Python implementation
-  that replays the ERC's published vectors.
+| Order | PR | Base | What it adds | Still assumed or open |
+|---|---|---|---|---|
+| 1 | [#63](https://github.com/Skanislav/pq-sap/pull/63) | `main` | The KEM-generic security layer and the parallel-hybrid anonymity theorem, down to MLWE for the concrete ML-KEM-768 hybrid. Includes the match-oracle game (`MatchOracle`), the textbook DH leg (`EcdhKEM`) and the threat-model notes. Folds in the former #65 (random-oracle combiner hybrid) and #66 (CCA design record). | CCA anonymity of the hybrid (parked, not needed for unlinkability); ML-KEM IND-CCA and ANO-CCA. |
+| 2 | [#60](https://github.com/Skanislav/pq-sap/pull/60) | #63 | The ERC-8441 scheme-3 model and constants, and a Python implementation that replays the ERC's published vectors. | No theorem links the byte layer to `Scheme3`; the combiner is an assumption. |
+| 3 | [#69](https://github.com/Skanislav/pq-sap/pull/69) | #60 | The DH leg as a concrete first leg: generic, and over Mathlib's secp256k1 points. Combiner preimage injectivity. The PCA table check (docs). | `Nat.Prime p` and the point order are explicit hypotheses. |
+| 4 | [#70](https://github.com/Skanislav/pq-sap/pull/70) | #69 | The ERC-8441 byte combiner at the type of the abstract `combine`. | Packer injectivity is unsatisfiable at the infinite ML-KEM types; the game-level random-oracle step is unproved. |
 
 ## Not proved
 
