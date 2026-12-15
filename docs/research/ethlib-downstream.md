@@ -1,9 +1,9 @@
 # EthLib: what it is, what it does not cover, and how this repo relates to it
 
-*2026-12-06. Answers the working-group action item from the 2026-11-16 call
-("rewrite the stealth address specification assumptions from scratch into the
-EthLib library"). The short answer is that the item cannot be done as written,
-and that the part which can be done is worth more than the part which cannot.
+*2026-12-06, trimmed 2026-12-15. Answers the working-group action item from the
+2026-11-16 call ("rewrite the stealth address specification assumptions from
+scratch into the EthLib library"). The item cannot be done as written; this note
+records why, and what a downstream relationship would and would not give us.
 Companions: `flexible-kem-schema.md` (what a scheme needs from a KEM),
 `kem-agility.md` (what a swap can and cannot buy), `vcvio-mlkem-gap-analysis.md`
 (the shipping-side gap analysis).*
@@ -46,15 +46,14 @@ generator, encoding round-trips, ECDSA correctness and low-s malleability,
 recovery both ways, and, for ECDH, `ecdh_comm` plus `exists_ecdh_eq_ok` for two
 nonzero keys.
 
-Two consequences for us are concrete:
+Two consequences for us:
 
-- **`DKSAP.lean` is generic** over `[Field F] [AddCommGroup G] [Module F G]`
-  (`DKSAP.lean:41`). EthLib
-  supplies exactly such a `Module (ZMod Fn.modulus) curve.Point` (`Order.lean:126`,
-  over `card_point`), so ERC-5564 scheme 1 can be stated on the real curve as an
-  instantiation rather than as an abstract model.
-- **The byte layer shrinks.** `Fn.ofBytes?` rejects out-of-range values rather
-  than reducing them, matching ERC-8441's `offsetScalar` rule; `ByteOrder`'s
+- **The EC leg could be stated on the real curve.** EthLib supplies a
+  `Module (ZMod Fn.modulus) curve.Point` (`Order.lean:126`, over `card_point`), so
+  the ECDH leg of scheme 3 could be an instantiation on secp256k1 instead of an
+  abstract model. Nothing here does that yet.
+- **The byte layer would shrink.** `Fn.ofBytes?` rejects out-of-range values rather
+  than reducing them, matching ERC-8441's `offsetScalar` rule, and `ByteOrder`'s
   `ofBE_toBE_of_lt` covers what our `natOfBE_bytesBE_32` re-proves by hand.
 
 ## 3. What EthLib does not have, and we must keep
@@ -118,79 +117,32 @@ only). It would need no new imports and no VCVio. We are still not sending it:
 If this changes, the note will say so explicitly. Until then, treat any mention
 of an EthLib pull request in this repository as stale.
 
-## 6. Dependency direction, and the pins
+## 6. Dependency direction and pins
 
-Becoming a downstream consumer is the supported route: `ARCHITECTURE.md` names it,
-`tests/downstream/Consumer.lean` exercises it, and CC0 places no obligations on
-this repo.
+Becoming a downstream consumer is the supported route: EthLib's `ARCHITECTURE.md`
+names it, `tests/downstream/Consumer.lean` exercises it, and CC0 places no
+obligations on this repo.
 
-EthLib pins VCVio at `de1c84d6` (2026-11-29). This repo pinned `1f43ff5b`
-(2026-11-24, VCVio #1187, the ANO-CCA merge). The earlier pin **is an ancestor**
-of the later one: 38 commits, 249 files under `VCVio/`.
+EthLib pins VCVio at `de1c84d6` (2026-11-29), the same revision this repo uses
+(`lean/docs/vcvio-pin.md` has the bump record and the PolyFun coupling). Treat
+EthLib, VCVio and Mathlib as **one pin**: pin EthLib by commit, never by `master`,
+and take VCVio from whatever that commit pins. Do not run a split pin.
 
-**My first characterisation of this bump was too optimistic and is corrected
-here.** Comparing only the 22 modules this repo *imports directly* showed four
-changed and all additively — which is true, and irrelevant, because Lean rebuilds
-transitively. The bump pulls PolyFun from `713d8857` to `7f64d8b2` as well, and
-the VCVio tree we do not import directly is where the churn is. One instance that
-matters: `OracleComp/Coercions/SubSpec/Basic.lean:140` changed a
-`lemma ... : h.toLens.IsCartesian := fun t => ...` into a `where`-structure
-literal, which only compiles against the newer PolyFun. A stale PolyFun therefore
-produces `invalid {...} notation, expected type is not of the form (C ...)` — a
-failure that looks like corruption but is a real cross-pin coupling.
+Build with bounded parallelism (`LEAN_NUM_THREADS=3 lake build`). At the default
+this tree can exhaust file descriptors and report failures that are not code
+errors (`Too many open files`, `failed to load header ... unexpected end of input`).
 
-So the bump is **a dependency-coherent move, not a trivial one**: it must be done
-as VCVio + PolyFun together, in a single build, with no stale `.olean` in play
-(concurrent `lake build` invocations in the same tree corrupt artifacts; observed
-here as `failed to load header ... unexpected end of input`). Budget a full VCVio
-rebuild.
+## 7. Not started
 
-**Done and verified.** `lean/lakefile.toml` and `lean/lake-manifest.json` now pin
-VCVio `de1c84d6` with PolyFun `7f64d8b2`; `lake build` completes 7003 jobs with
-zero errors, zero sorries, and the 230 `#print axioms` guards unchanged.
+Nothing below is done, and none of it is on the critical path of the current PRs.
 
-One operational note that costs more time than the change itself: **build with
-bounded parallelism.** At the default this tree exhausts file descriptors and
-then reports failures that are not code errors — `Too many open files`,
-`failed to load header ... unexpected end of input`, and even transient git
-failures on an unmodified `.git/info/exclude`. `LEAN_NUM_THREADS=3 lake build`
-completes the whole tree in about 170 s.
-
-Of the directly imported modules, the four that changed were:
-
-| Module | Δ |
-|---|---|
-| `OracleComp/QueryTracking/LoggingOracle/Core.lean` | +113 / −31 (proof rewrites, one `universe` line) |
-| `OracleComp/EvalDist/Measure.lean` | +63 / −0 |
-| `OracleComp/Constructions/SampleableType/Measure.lean` | +15 / −2 |
-| `OracleComp/ProbComp.lean` | +10 / −2 (docstring only) |
-
-No declaration this repo uses is removed or re-typed, and `KeyEncapMech/` is
-untouched. One addition is directly useful:
-`evalDist_bind_and_le_add_of_not_bad`, a bad-event bound of exactly the shape our
-proofs hand-roll.
-
-Treat EthLib, VCVio and Mathlib as **one pin**. Pin EthLib by commit, never by
-`master`, and take VCVio from whatever that commit pins. Do not run a split pin
-even though only the `Security/` files import VCVio.
-
-## 7. Sequence
-
-Immediately worthwhile, in order:
-
-1. Bump VCVio `1f43ff5b` → `de1c84d6` as its own change; keep the 230
-   `Axioms.lean` guards unchanged.
-2. Add a pinned `require EthLib` and prove a scratch file imports
+1. Add a pinned `require EthLib` and prove that a scratch file imports
    `EthLib.Cryptography.Proofs.Secp256k1.Order` from our non-module package.
-3. Instantiate `DKSAP` at `curve.Point` / `ZMod Fn.modulus` in a new module, with
-   axiom guards.
-4. Report back to the working group: quote the scope rule, cite the
-   instantiation, and state that the KEM assumptions' home is VCVio. No upstream
-   PR is offered.
-
-On the gated scheme-3 branch, later, move `Erc8441Concrete` onto EthLib's `Fn`,
-`Fn.ofBytes?`, `ByteOrder` and `encodeCompressed`, delete the fold lemmas, keep
-our SHA3-256, and then state the refinement from concrete `ecdh` to the scheme-3
-EC leg. That refinement is the real missing link: `Erc8441Concrete` is imported
-only by `Axioms.lean`, so nothing currently connects the byte layer to
-`Scheme3`'s abstract model.
+2. Move `Erc8441Concrete` onto EthLib's `Fn`, `Fn.ofBytes?`, `ByteOrder` and
+   `encodeCompressed`, and keep our SHA3-256.
+3. State the refinement from concrete `ecdh` to the scheme-3 EC leg. This is the
+   real missing link: `Erc8441Concrete` is imported only by the root module and
+   `Axioms.lean`, so no theorem connects the byte layer to `Scheme3`'s abstract
+   model.
+4. Report back to the working group: quote the scope rule and state that the KEM
+   assumptions' home is VCVio. No upstream PR is offered.
