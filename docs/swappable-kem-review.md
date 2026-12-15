@@ -21,14 +21,14 @@ ciphertext (the announcement is public). The generic layer states both as
 | Obligation | Lean | Status |
 |---|---|---|
 | KEM interface (`keygen`/`encaps`/`decaps`) | `KEMScheme` | VCVio, nothing to prove |
-| IND-CCA | `KEMProfile.indCcaAssumed` | stated as a named bound |
-| ANO-CCA | `KEMProfile.anoCcaAssumed` | stated as a named bound |
-| unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_profile` | **proved**, but vacuous as an ε statement (§3) |
+| IND-CCA | `IND_CCA_Advantage kem rt adv` | the advantage of a named adversary; no bound for a real KEM yet |
+| ANO-CCA | `ANO_CCA_Advantage kem rt adv` | same; the CPA part is reduced to MLWE in `HybridMLKEM` |
+| unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_anoCca` | **proved**, with the ANO-CCA term the advantage of a named adversary |
 
 So the scheme is KEM-agnostic exactly to the extent it meets this schema. The
-*shape* is reusable: a new KEM would plug in by supplying an `indCcaAssumed` /
-`anoCcaAssumed` witness. As stated today no real KEM can supply a useful one
-(§3), so treat this as the interface, not as a usable bound. See
+*shape* is reusable: a new KEM plugs in by bounding the ANO-CCA advantage of the named
+adversary through its own reduction. No such bound exists yet for ML-KEM-768 at the CCA
+level (§3), so treat this as the interface, not as a finished bound. See
 `docs/flexible-kem-schema.md` for the plain-English form and
 `docs/research/kem-agility.md` for the protocol mechanics of an actual swap.
 
@@ -90,7 +90,7 @@ For a leg 1 satisfying `CiphertextFreeRider` and ML-KEM-768 as leg 2, under any
 `mlkem768SprBound`s at the reduction adversary `redAdv₂ kem₁ adv`: three seeded
 MLWE advantages plus the two named idealization terms (`primitiveIdealization`,
 `keyIdealization`), per branch. This is the statement that does not pass through
-the vacuous `anoCcaAssumed ε`. It is ANO-CPA only, and the cost of `redAdv₂`
+a `∀ adv ≤ ε` assumption. It is ANO-CPA only, and the cost of `redAdv₂`
 is documented, not proved (§3). `anonAdvantage_parallel_mlkem768_le_mlwe_inhabited`
 discharges every hypothesis at a DH-shaped leg 1, so the conditional is not
 vacuous through its hypotheses; it does not say the residual terms are small.
@@ -101,10 +101,11 @@ The four results above are per-adversary statements with no ε: the two
 free-rider results assume `CiphertextFreeRider`, the upper bounds are against
 the reduction adversaries `redAdv₁`/`redAdv₂` rather than the hybrid adversary
 itself, and only leg 2 has a matching lower bound (`projAdv₂`). The *ε*
-wrappers (`KEMProfile.anoCcaAssumed ε`, and any theorem concluding `≤ ε`) carry
-a caveat the reviewer should see stated plainly:
+wrappers (`∀ adv, advantage adv ≤ ε`, which an earlier version had as
+`anoCcaAssumed` and `indCcaAssumed`, now removed) carry a caveat the reviewer should see
+stated plainly:
 
-> As written, `anoCcaAssumed : ∀ adv, advantage adv ≤ ε` quantifies over **every**
+> A statement of the form `∀ adv, advantage adv ≤ ε` quantifies over **every**
 > Lean function, and the `ProbComp` runtime has no cost model. An unbounded
 > adversary can decide membership in a ciphertext image and win with advantage
 > near 1, so no useful `ε` satisfies the predicate, and the ε-wrapped theorems

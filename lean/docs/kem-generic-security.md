@@ -31,66 +31,59 @@ meant re-deriving the chain. `KEMProfile` extracts the generic half.
 
 | Name | Statement |
 | --- | --- |
-| `KEM.indCcaAssumed kem ε` | every decapsulation-querying IND-CCA adversary has advantage `≤ ε` (VCVio's `KEMScheme.IND_CCA_Advantage`, read as a `Prop`) |
-| `KEM.anoCcaAssumed kem ε` | every ciphertext-only, decapsulation-querying ANO-CCA adversary has advantage `≤ ε` (the game of `KEMAnonymity.OracleGames`) |
-| `KEM.StealthProfile K PK SK C` | a KEM bundled with both bounds: `kem`, `εIND`, `εANO`, `indCca`, `anoCca` |
-| `KEM.StealthProfile.ofAssumed` | package a KEM from the two bounds |
-| `KEM.unlinkAdvantage_le_of_profile` | profile-parametric four-term unlinkability bound |
-| `KEM.perfectlyComplete_of_profile` | detection completeness from KEM correctness, KEM-agnostic |
+| `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO` | the CPA anonymity advantage of a one-phase adversary **equals** the ANO-CCA advantage of its oracle-ignoring embedding `unlinkToANO` |
+| `KEM.unlinkAdvantage_le_of_anoCca` | four-term unlinkability bound for `ofKEMFull`, with the anonymity slot the ANO-CCA advantage of the named adversary `(unlinkToANO (adv.cipherOf auxGen)).toANO_CCA` |
+| `KEM.perfectlyComplete_ofKEMFull` (`KEMAnonymity`) | detection completeness from KEM correctness, KEM-agnostic |
 
-A concrete KEM instantiates the profile with `StealthProfile.ofAssumed` at its
-own two bounds; its ANO-CCA assumption is then `anoCcaAssumed kem ε` at that
-KEM. **No concrete profile is in this slice**: the ML-KEM-768 instance
-(`anoCcaAssumed mlkem768KEM ε` packaged as a `StealthProfile`) is not landed
-here.
+There is no bundle of the form "a KEM plus two `ε` bounds". An earlier version had
+`indCcaAssumed`, `anoCcaAssumed` and `StealthProfile`; they were removed because they
+state "every adversary has advantage at most `ε`", which no real KEM satisfies at a
+useful `ε` (see "What it does NOT do"). A concrete KEM's anonymity is cited as the value
+`ANO_CCA_Advantage kem runtime (R adv)` for a named adversary, and bounded by a
+reduction to MLWE once that reduction exists.
 
 ## What the generalisation buys, precisely
 
-A consumer that needs stealth unlinkability now states
+A consumer that needs stealth unlinkability states
 
 ```
-(P : StealthProfile K PK SK C) (auxGen) (adv)
-  : (ofKEMFull P.kem auxGen).unlinkAdvantage adv ≤ sshP true + auxKeyIndep + P.εANO + sshP false
+(kem : KEMScheme (OracleComp unifSpec) K PK SK C) (auxGen) (adv)
+  : (ofKEMFull kem auxGen).unlinkAdvantage adv
+      ≤ sshP true + auxKeyIndep + ANO_CCA_Advantage kem rt ((unlinkToANO (adv.cipherOf auxGen)).toANO_CCA) + sshP false
 ```
 
-No anonymity hypothesis appears at the call site: the `εANO` slot is filled by
-`KEM.anonAdvantage_le_epsilonANO`, which derives it from the profile's own
-`anoCca` field.
-
-and never mentions ML-KEM, Kyber, lattices, or a parameter set. Supplying
-`P` for a new KEM is `StealthProfile.ofAssumed` applied to that KEM's two
-bounds; the bound itself is proved once, here. The tests that this really is
-generic:
-
-- an arbitrary **parallel hybrid** of two abstract KEMs is a `StealthProfile`
-  as soon as its two bounds are supplied (no new proof — this is
-  `StealthProfile.ofAssumed (parallel kem₁ kem₂ …)`);
-- the generic capstone would apply verbatim at `mlkem768KEM`, with
-  `anoCcaAssumed mlkem768KEM εANO` as the only anonymity input. That
-  end-to-end ML-KEM-768 instance is **not yet landed**; it is follow-up work.
+The anonymity term is the advantage of one concrete adversary, derived from `adv`, and
+the statement never mentions ML-KEM, Kyber, lattices, or a parameter set. The test that
+this is generic: the same theorem applies to an arbitrary **parallel hybrid** of two
+abstract KEMs (`KEM.parallel`), with no new proof. An end-to-end ML-KEM-768 instance
+that bounds the anonymity term by MLWE is **not landed**: the CPA part is
+`HybridMLKEM`, and the CCA part waits on the FO lift.
 
 ## What it does NOT do
 
 The generic layer proves *no KEM secure*. It proves that the stealth-address
-argument depends on a KEM only through IND-CCA and ANO-CCA, and it exposes
-exactly those two as the interface a new KEM must meet. The concrete
-reductions — seeded-MLWE decomposition of the SPR terms (`SPRTwoHop`), the
-implicit-rejection FO lift of ANO-CPA to ANO-CCA — stay KEM-specific and stay
-where they were. A FrodoKEM or NewHope instantiation would bring its own
-IND-CCA and ANO-CCA analyses; this layer is what they plug into.
+argument depends on a KEM only through its IND-CCA and ANO-CCA advantages, and it
+exposes the ANO-CCA one as the term a new KEM must bound. The concrete reductions
+(seeded-MLWE decomposition of the SPR terms in `SPRTwoHop`, the implicit-rejection FO
+lift of ANO-CPA to ANO-CCA) stay KEM-specific and stay where they were. A FrodoKEM or
+NewHope instantiation would bring its own analyses.
+
+**Why there is no `∀ adv, Adv adv ≤ ε` form.** An unbounded adversary can test whether
+the challenge ciphertext lies in the encapsulation image of one recipient's key, or
+recover a secret key from its public key. A query budget does not help: VCVio's cost
+models charge oracle queries only, and the attack needs almost none. MLWE hardness is a
+computational assumption, so the meaningful form is a reduction.
 
 ## The CPA → CCA anonymity bridge
 
-`unlinkAdvantage_ofKEMFull_le` names the **CPA** anonymity game
-(`anonAdvantage`: no decapsulation oracle), while a `StealthProfile` carries the
-**CCA** bound. Those are different games, so the CCA field cannot be dropped
-into the CPA slot without justification. `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`
-supplies it: the one-phase `UnlinkAdv` embeds into the two-phase CCA adversary
-via `ANO_Adversary.toANO_CCA` (which never queries the oracle), the
-pre-challenge phase is `pure`, and the post-challenge `simulateQ` collapses by
-`simulateQ_toANO_CCA`. The two games are then **equal**, not merely close, so
-no cryptographic loss enters the bridge — the cost of the CCA notion is already
-inside `εANO`'s value.
+`unlinkAdvantage_ofKEMFull_le` names the **CPA** anonymity game (`anonAdvantage`: no
+decapsulation oracle). `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO` shows it is the
+ANO-CCA game for a particular adversary: the one-phase `UnlinkAdv` embeds into the
+two-phase CCA adversary via `ANO_Adversary.toANO_CCA` (which never queries the oracle),
+the pre-challenge phase is `pure`, and the post-challenge `simulateQ` collapses by
+`simulateQ_toANO_CCA`. The two games are **equal**, not merely close, so no
+cryptographic loss enters the bridge.
 
-That equality is what lets `unlinkAdvantage_le_of_profile` discharge its
-anonymity slot with `P.epsilonANO` and no extra hypothesis.
+That equality is what lets `unlinkAdvantage_le_of_anoCca` state its anonymity term as an
+ANO-CCA advantage with no extra hypothesis. A further bridge, `UpstreamANO`, relates our
+ciphertext-only ANO games to VCVio's key-revealing `KeyEncapMech.ANO`.

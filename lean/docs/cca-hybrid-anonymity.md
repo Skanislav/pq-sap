@@ -110,7 +110,8 @@ The result is a reduction (adversary to adversary), in the style of
   (`fo-anonymity-lift.md`) and upstream's FO IND-CCA bound (VCVio #785, not yet
   proved) exist. Until then the theorem cites `AnoCCA_leg2(B_A)` and
   `IndCCA_leg2(C_A)` for the *named* reductions `B_A`, `C_A`, as terms, and does
-  not route them through `anoCcaAssumed`/`indCcaAssumed`: a bound over every
+  not route them through a `∀ adv ≤ ε` predicate (the removed `anoCcaAssumed` and
+  `indCcaAssumed` were that): a bound over every
   adversary holds only at trivial ε even under query budgets (VCVio's own
   guide, gotcha 11).
 - Leg 1 contributes nothing under `CiphertextFreeRider` (as in the CPA case); a
