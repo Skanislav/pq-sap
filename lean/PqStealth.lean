@@ -3,6 +3,7 @@ import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
+import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
 import PqStealth.ANOAssumption

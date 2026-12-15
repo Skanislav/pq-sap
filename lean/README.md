@@ -25,6 +25,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Track | Modules | Role |
 | --- | --- | --- |
 | Announcement model | `Games`, `KEMAnonymity` | The scheme as a game; KEM anonymity and the unlinkability reduction |
+| Match oracle | `MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
 | Proof support | `Reorder` | Reordering of independent draws |

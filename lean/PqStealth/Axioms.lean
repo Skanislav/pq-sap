@@ -3,6 +3,7 @@ import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
+import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
 import PqStealth.ANOAssumption
@@ -445,6 +446,11 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.seed_envelope_length' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seed_envelope_length
+
+/-! ## Match-oracle (plaintext-checking) anonymity game -/
+
+/-- info: 'PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA
 
 /-! ## Random-oracle combiner hybrid (`HybridRO`) -/
 

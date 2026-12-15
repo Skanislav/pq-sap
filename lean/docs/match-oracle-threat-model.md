@@ -1,6 +1,7 @@
 # The residual active threat: a match / no-match oracle
 
-**Status: design note, no Lean.** Nothing here is proved. It records which oracle an adversary
+**Status: design note.** The match-oracle game and its bridge to ANO-CCA are Lean, in
+`PqStealth/MatchOracle.lean`; nothing else here is proved. It records which oracle an adversary
 can plausibly get against ERC-8441 scheme 3, why the full CCA games are stronger than that, and
 what the smaller game to formalise later would be. The modelling choices are the project's; the
 statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
@@ -43,26 +44,37 @@ never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle 
 
 * `ANO-PCA ≤ ANO-CCA`: a CCA adversary answers each `PCO` query by one decapsulation query and a
   comparison, so every PCA adversary embeds in the CCA game. PCA is the smaller target, and the
-  one that matches the threat.
+  one that matches the threat. **Proved** in `PqStealth/MatchOracle.lean`:
+  `ANO_PCA_Advantage_eq_ANO_CCA` (equality with the embedded adversary's ANO-CCA advantage).
 * Upstream already has the matching machinery for the FO transform:
   `OW_PCVA_PcoExperiment` and the OW-PCVA bounds in
   `VCVio/CryptoFoundations/FujisakiOkamoto/` (the plaintext-checking oracle of HHK17, Figure 3), and
   VCVio #785 steps 0 and 1 are about exactly that. A leg-2 ANO-PCA bound is the natural thing for
   that work to supply. ML-KEM work happens upstream, not here.
 
-## Conjecture: the hybrid PCA reduction is simpler than the CCA one
+## The hybrid PCA reduction: the simplification mostly does not materialise
 
-In the CCA reduction (`cca-hybrid-statement.md`) the simulator `B_A` cannot answer a hybrid
-decapsulation on `(c₁', c₂*)`: it does not know leg 2's key for `c₂*`. That forced a fresh-answer
-simulation and two extra terms, the unintended-key game `UKG` (a **new assumption**) and the
-pre-challenge ciphertext-guessing term.
+*Conjecture, checked on paper (2026-12-15) and largely refuted.* The hope was that with a match oracle
+and the combiner as a random oracle, `B_A` could answer a hybrid `PCO(β, (c₁, c₂), k)` by scanning its
+own combiner table for entries with output `k` and checking each entry's `k₂` against leg 2's
+`PCO(β, c₂, k₂)`, which would remove `UKG`.
 
-With a match oracle and the combiner as a random oracle, `B_A` could instead answer a hybrid
-`PCO(β, (c₁, c₂), k)` by scanning its own lazy combiner table for an entry whose output is `k`,
-and checking that entry's `k₂` against leg 2's `PCO(β, c₂, k₂)`. An adversary that never queried
-the combiner at the right point can only hit `k` by guessing it (probability about `1/|K|` per
-query). If this goes through, the hybrid PCA bound would be leg-2 ANO-PCA plus a guessing term,
-with no `UKG`. **This is a conjecture** to check when the milestone is started, not a result.
+* **It works for `c₂ ≠ c₂*`.** `B_A` verifies every candidate `k₂` through leg 2's match oracle. An
+  adversary that never queried the combiner at the right point can hit `k` only by guessing it
+  (about `1/|K|` per query).
+* **It does not work for `c₂ = c₂*`.** The hybrid game masks only the *pair* `(c₁*, c₂*)`, so a query
+  `PCO(β, (c₁', c₂*), k)` with `c₁' ≠ c₁*` is legal, but leg 2's game masks `c₂*` on its own oracle, so
+  `B_A` can never verify a candidate `k₂` for it. For `β` the encapsulating slot the true value is
+  `RO(pt(k₂*))`; for the other slot it is `RO(pt(k_o))`. An adversary that guesses `k₂'`, queries the
+  combiner at `pt(k₂')`, and then asks `PCO` on the output learns whether `k₂' = k_o`: a guessing
+  oracle for the unintended key, exactly the `UKG` list-of-guesses ability.
+* **So the same extra terms remain**: the unintended-key game `UKG` (still a new assumption), the
+  `k₂*`-hit term paid by leg-2 IND-CCA / IND-PCA, and the pre-challenge ciphertext-guessing term.
+  What PCA does buy is the weaker adversary (no keys returned, one bit per query) and a smaller
+  leg-2 assumption (ANO-PCA instead of ANO-CCA).
+* **Design consequence.** If a wallet or indexer refused any match query whose leg-2 ciphertext equals
+  an announced ciphertext's, the `c₂*`-sharing queries would disappear and `UKG` with them. That is a
+  deployment choice, not something the proofs can assume.
 
 ## Modelling choices to carry into that milestone
 
