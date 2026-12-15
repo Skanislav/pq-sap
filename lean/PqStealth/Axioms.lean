@@ -12,6 +12,7 @@ import PqStealth.EcdhKEM
 import PqStealth.EcdhHybrid768
 import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
+import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -498,3 +499,18 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.Erc8441.vecToByteArray_size' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.vecToByteArray_size
+
+/-- info: 'PqStealth.Erc8441.vecToByteArray_injective' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.vecToByteArray_injective
+
+/-- info: 'PqStealth.Erc8441.concreteCombine_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.concreteCombine_eq
+
+/-- info: 'PqStealth.Erc8441.combineInput_injective' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combineInput_injective
+
+/-- info: 'PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca

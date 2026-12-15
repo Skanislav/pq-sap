@@ -12,6 +12,7 @@ import PqStealth.EcdhKEM
 import PqStealth.EcdhHybrid768
 import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
+import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR

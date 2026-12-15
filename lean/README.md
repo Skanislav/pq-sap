@@ -29,6 +29,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Match oracle | `MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary |
 | secp256k1 DH leg | `Secp256k1KEM` | `ecdhKEM` at Mathlib's `𝔽_p`-points of `y² = x³ + 7`; the SEC 2 generator is on the curve; the hybrid collapse restated with this leg. Takes `Nat.Prime p` and `n • P = 0` as explicit hypotheses |
 | Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
+| Combiner link | `HybridCombineLink` | The byte combiner `hybridCombine` at the type of the abstract `combine`, factoring through an injective byte preimage |
 | Hybrid with DH leg | `EcdhHybrid768` | `hybrid768_anonAdvantage_le_anoCca` with `ecdhKEM` as leg 1 |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |

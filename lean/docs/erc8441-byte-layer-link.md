@@ -14,6 +14,14 @@ Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hy
   nonsingular (kernel `decide`). Free-rider and correctness specialise, and
   `secp256k1_hybrid768_anonAdvantage_le_anoCca` restates the hybrid collapse with this leg.
 
+* **Combiner as an instance of the abstract `combine`.** `HybridCombineLink`:
+  `concreteCombine` is `hybridCombine` after fixed-width packers (33 B points, 1184 B key, 1088 B
+  ciphertext, 32 B ECDH x-coordinate) and has the type of the abstract `combine`;
+  `concreteCombine_eq` says it is SHA3-256 of the byte preimage `combineInput`;
+  `combineInput_injective` says that preimage determines the six inputs when the packers are
+  injective. A random oracle on the bytes is therefore a random oracle on the six-tuple.
+  `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` states the hybrid collapse with it.
+
 ## Assumed (explicit hypotheses, not axioms)
 
 * `Nat.Prime Secp256k1.p`: needed for Mathlib's point group. Not proved (256-bit prime).
@@ -25,9 +33,12 @@ Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hy
 
 ## Not connected
 
-* **No theorem says `hybridCombine` on bytes is an instance of the abstract `combine`.** That
-  needs byte encodings of curve points and ML-KEM keys and ciphertexts, with their decoding
-  and rejection rules. Mathlib points carry no 33-byte compressed encoding here.
+* **The packers themselves.** `CombinerPackers` is a parameter. There is no compressed-point
+  encoding (33 B, `0x02`/`0x03` ‖ x, with its decoding and rejection rules) and no concrete
+  ML-KEM key or ciphertext packer here; their injectivity is a hypothesis of
+  `combineInput_injective`.
+* **The game-level step.** That a random oracle on bytes may be replaced by one on tuples is
+  argued from `combineInput_injective`, not proved as a game equivalence.
 * **Point validation is by type only.** A `Point` is the identity or an on-curve point. Decoding
   bytes to a `Point` is not modelled, and the identity is a legal ciphertext in this model.
 * **The offset, view tag, address derivation and announcement layout** are executable
