@@ -43,9 +43,17 @@ Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
 
 ## Not proved
 
-- **Active (CCA) anonymity** of the hybrid, and ML-KEM IND-CCA and ANO-CCA. A
-  bound quantified over all adversaries is vacuous for a computational
-  assumption, even with a query budget, so these need a named reduction.
+- **Active attacks.** The unlinkability game has no decapsulation oracle, so
+  its anonymity term is the CPA advantage; it is stated through the ANO-CCA game
+  only because the two are equal for an adversary that never queries the oracle
+  (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`). A CCA anonymity bound for
+  the **hybrid**, ML-KEM **IND-CCA**, and a match / no-match (plaintext-checking)
+  oracle are not proved; the last is the residual threat model in
+  [`lean/docs/match-oracle-threat-model.md`](lean/docs/match-oracle-threat-model.md).
+  ML-KEM ANO-CCA against an oracle-querying adversary is bounded by SPR terms in
+  `SPRTwoHop` under named hypotheses. A bound quantified over all adversaries is
+  vacuous for a computational assumption, even with a query budget, so these need
+  a named reduction.
 - Timing and other side channels. No game here models them.
 
 ## Build and check

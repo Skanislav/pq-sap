@@ -1,5 +1,11 @@
 # CCA anonymity of the parallel hybrid — design record
 
+> **Parked (2026-12-15): not on the critical path.** The headline unlinkability chain needs only
+> the CPA advantage (an oracle-ignoring adversary; `kem-generic-security.md`). This CCA hybrid
+> analysis is kept as a record. The residual active threat is modelled by a weaker match oracle:
+> `match-oracle-threat-model.md`. A later review also found the statement below needs four fixes
+> (see `cca-hybrid-statement.md`, "Review findings").
+
 Status: **design only.** No theorem here is claimed until it lands in
 `lean/PqStealth/` behind a `lake build`. Companion to `fo-anonymity-lift.md`
 (the ANO-CPA → ANO-CCA lift for a single KEM) and to `HybridKEM.lean` (the

@@ -36,6 +36,11 @@ Worth stating explicitly, because it is what makes the schema portable:
 - **No specific hardness assumption.** The schema asks for IND-CCA and ANO-CCA
   as *outcomes*. Whether a given KEM reaches them via module-LWE, plain LWE,
   ring-LWE, or a classical/quantum hybrid is the KEM's business.
+- **CCA is what the schema asks for, CPA is what the proofs consume.** The unlinkability game
+  gives the adversary only announcements, no decapsulation oracle, so its anonymity term is the
+  CPA advantage (see `lean/docs/kem-generic-security.md`, "The CPA → CCA anonymity bridge").
+  A one-bit match / no-match signal is the residual active case
+  (`lean/docs/match-oracle-threat-model.md`).
 - **No algebraic structure *for receiving*.** LWE over `ℤ_q^n`, RLWE over `R_q`,
   MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps` interface,
   and detection works for all three.

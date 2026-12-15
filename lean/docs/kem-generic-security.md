@@ -85,5 +85,10 @@ the pre-challenge phase is `pure`, and the post-challenge `simulateQ` collapses 
 cryptographic loss enters the bridge.
 
 That equality is what lets `unlinkAdvantage_le_of_anoCca` state its anonymity term as an
-ANO-CCA advantage with no extra hypothesis. A further bridge, `UpstreamANO`, relates our
+ANO-CCA advantage with no extra hypothesis. **So the "ANO-CCA" in our unlinkability and
+hybrid theorems is, numerically, the CPA advantage of an oracle-ignoring adversary.** The ERC
+names ANO-CCA / IND-CCA as its stated assumption, which is stronger than what these proofs
+consume: a real decapsulation oracle is not available to an outsider who only sees
+announcements. The residual active threat, a match / no-match signal, is a weaker
+plaintext-checking oracle; see `match-oracle-threat-model.md`. A further bridge, `UpstreamANO`, relates our
 ciphertext-only ANO games to VCVio's key-revealing `KeyEncapMech.ANO`.
