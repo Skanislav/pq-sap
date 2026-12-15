@@ -182,7 +182,7 @@ def run_v3(d2: dict) -> None:
     sp = bytes.fromhex("11" * 32)
     fill = bytes.fromhex("44" * 32)
     seeds02 = [
-        sp + sp + fill,        # equals viewing_ec_seed
+        sp + sp + fill + kz,   # equals viewing_ec_seed
         sp + fill + sp + kz,   # equals d
         sp + fill + fill + sp, # equals z
     ]
