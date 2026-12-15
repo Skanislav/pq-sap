@@ -1,6 +1,6 @@
 # KEM anonymity from SPR: the two-hop route, and what is missing upstream
 
-Scope: KEM anonymity foundations, relevant to key-exchange review. Dated gap descriptions below are research history; the current declaration map and limits are in [ERC evidence](../../docs/ERC_EVIDENCE.md) and the [Lean overview](../README.md).
+Scope: KEM anonymity foundations, relevant to key-exchange review. Dated gap descriptions below are research history; the current declaration map and limits are in the [Lean overview](../README.md).
 
 Background for `PqStealth/KEMAnonymity.lean`, `PqStealth/AnonymityFromSPR.lean`,
 `PqStealth/SharedSecretHiding.lean` and the ML-KEM modules. It records the
@@ -87,8 +87,7 @@ announcement decomposes into five named advantages:
   (`SharedSecretHiding`; → MLWE is paper-level, VCVio's own K-PKE lemma being a
   `sorry` placeholder);
 * the auxiliary-data key-independence term — the blinding argument
-  (`ConstructionA`; needs a random-oracle model of the address hash, see
-  `announcement-model.md`);
+  (a term of the earlier scheme-2 design, whose module is no longer in this repository);
 * two SPR terms — each → 2·MLWE by the two-hop argument above.
 
 No unnamed slack: this is the complete reduction skeleton of the scheme's
@@ -285,9 +284,9 @@ straight into the SPR terms of
 `mlkem768_unlinkAdvantage_le_full_decomposition`. Neither name claims
 `SPR ≤ 2·MLWE`: the bound has four terms, two of which are not lattice terms.
 
-The `## The capstone` section above, and `docs/DECISIONS.md` D-013, still read
+The `## The capstone` section above still reads
 as if the SPR terms were already `2·MLWE`; with this file landed they are
-`2·MLWE + 2 named non-lattice terms` per branch, and both places should be
+`2·MLWE + 2 named non-lattice terms` per branch, so that section should be
 corrected.
 
 ### The two problems
