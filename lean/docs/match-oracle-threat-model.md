@@ -52,6 +52,13 @@ never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle 
   VCVio #785 steps 0 and 1 are about exactly that. A leg-2 ANO-PCA bound is the natural thing for
   that work to supply. ML-KEM work happens upstream, not here.
 
+## Which signal the game models
+
+The deployed match bit checks `(view tag, address)`, both computable from the shared secret `k` and the
+public spending key, so a full-match signal is simulated by `PCO(β, c, k)` and `ANO_PCA` covers it. A
+**view-tag-only prefilter** answers `[H(k)[0] = t]` and `PCO` cannot simulate that: it is covered by
+the embedding into the CCA game, not by `ANO_PCA` as defined.
+
 ## The hybrid PCA reduction: the simplification mostly does not materialise
 
 *Conjecture, checked on paper (2026-12-15) and largely refuted.* The hope was that with a match oracle
@@ -68,10 +75,17 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
   `RO(pt(k₂*))`; for the other slot it is `RO(pt(k_o))`. An adversary that guesses `k₂'`, queries the
   combiner at `pt(k₂')`, and then asks `PCO` on the output learns whether `k₂' = k_o`: a guessing
   oracle for the unintended key, exactly the `UKG` list-of-guesses ability.
-* **So the same extra terms remain**: the unintended-key game `UKG` (still a new assumption), the
-  `k₂*`-hit term paid by leg-2 IND-CCA / IND-PCA, and the pre-challenge ciphertext-guessing term.
-  What PCA does buy is the weaker adversary (no keys returned, one bit per query) and a smaller
-  leg-2 assumption (ANO-PCA instead of ANO-CCA).
+* **`UKG` remains** (still a new assumption). The other two CCA terms look different under PCA, **to be
+  verified with the row-by-row table** (pre or post, `β = b` or `¬b`, `c₂ = c₂*` or not; real game vs
+  `B_A`) before they are relied on:
+  * the pre-challenge ciphertext-guessing term `qDpre·γ` should disappear: it came from the
+    decapsulation oracle handing back the challenge key `K*`, and an `ANO_PCA_Adversary` never sees
+    `K*`; `B_A` can answer pre-challenge queries exactly with leg 2's unmasked match oracle and cache
+    each verified `(β, c₂, k₂)` for the post-phase;
+  * the `k₂*`-hit term is an "output `k₂*` given `c₂*`" event, so leg-2 OW-PCA, not IND-CCA, should
+    pay for it.
+  PCA also buys the weaker adversary (one bit per query, no keys) and a smaller leg-2 assumption
+  (ANO-PCA instead of ANO-CCA).
 * **Design consequence.** If a wallet or indexer refused any match query whose leg-2 ciphertext equals
   an announced ciphertext's, the `c₂*`-sharing queries would disappear and `UKG` with them. That is a
   deployment choice, not something the proofs can assume.
