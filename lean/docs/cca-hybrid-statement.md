@@ -39,8 +39,14 @@ queries before it (`qDpre`).
   holds, but it skips the checked-interface key-hash test: the statement covers the semantic model,
   not byte-exact FIPS 203. The leg-1 instance is not chosen (`dhShapeKEM.decaps` is `pure none`, so it
   cannot serve), and only toy `Unit` KEMs witness the hypotheses; the `CtSpread` witness is unfinished.
-* The combiner's six inputs match `KEM.parallel`'s `combine`; they have not been diffed field by field
-  against ERC-8441's SHA3-256 encoding.
+* **Combiner domain: checked (2026-12-15).** `Erc8441Concrete.hybridCombine` is
+  `SHA3-256(ds ‖ ssEc ‖ ssPq ‖ epk ‖ ct ‖ viewingPkEc ‖ ek)`. With `pk₁ = viewingPkEc`,
+  `pk₂ = ek`, `c₁ = epk`, `c₂ = ct`, `k₁ = ssEc`, `k₂ = ssPq`, those are exactly the six inputs of
+  `combinerSpec`, plus the constant domain separator `ds`. Modelling the hash as a random oracle on
+  the *tuple* is faithful only because the byte encoding is injective on tuples: every field has a
+  fixed length (33, 32, 32, 33, 1088, 1184 bytes), so equal concatenations have equal fields. That
+  injectivity, and the step from SHA3-256 to a random oracle, are not proved here; the byte layer
+  (`Erc8441Concrete`) is also not yet connected to `Scheme3` by any theorem.
 * `indLiftProb` / `indLiftBase` are global instances in the draft; scope them before it moves to the build.
 
 ## The Lean (draft, with `sorry`)
