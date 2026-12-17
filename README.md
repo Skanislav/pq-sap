@@ -41,6 +41,7 @@ The stack stays open for external review; it is not merged into `main`.
 | 2 | [#60](https://github.com/Skanislav/pq-sap/pull/60) | #63 | The ERC-8441 scheme-3 model and constants, and a Python implementation that replays the ERC's published vectors. | No theorem links the byte layer to `Scheme3`; the combiner is an assumption. |
 | 3 | [#69](https://github.com/Skanislav/pq-sap/pull/69) | #60 | The DH leg as a concrete first leg: generic, and over Mathlib's secp256k1 points. Combiner preimage injectivity. The PCA table check (docs). | `Nat.Prime p` and the point order are explicit hypotheses. |
 | 4 | [#70](https://github.com/Skanislav/pq-sap/pull/70) | #69 | The ERC-8441 byte combiner at the type of the abstract `combine`. | Packer injectivity is unsatisfiable at the infinite ML-KEM types; the game-level random-oracle step is unproved. |
+| 5 | [#72](https://github.com/Skanislav/pq-sap/pull/72) | #70 | Packer injectivity on size-correct ML-KEM values, with a witness. SPR-CCA and the named reduction of Xagawa's Theorem 2.5 (ePrint 2021/1323). Scheme-3 detection soundness through SPR-CCA, smoothness and an aux-collision term. δ-completeness. Design notes aligned with the literature. | The CCA-context SPR-CCA bound for ML-KEM (Xagawa's Theorem 4.1 shape), the smoothness and collision terms, and ML-KEM's δ are named, not bounded. No theorem links the byte layer to `Scheme3`. |
 
 ## Not proved
 
