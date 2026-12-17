@@ -14,6 +14,7 @@ import PqStealth.SPRTwoHop
 import PqStealth.HybridMLKEM
 import PqStealth.Reorder
 import PqStealth.KEMProfile
+import PqStealth.UnintendedKeyMLKEM
 
 /-!
 # Build-checked axiom audit
@@ -359,6 +360,11 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA
+
+/-! ## Unintended-key bound for ML-KEM (`UnintendedKeyMLKEM`) -/
+
+/-- info: 'PqStealth.KEM.UKG_Advantage_le_jpred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.UKG_Advantage_le_jpred
 
 /-! ## Random-oracle combiner hybrid (`HybridRO`) -/
 

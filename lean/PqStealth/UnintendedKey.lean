@@ -20,8 +20,8 @@ a hypothesis over all adversaries (which holds only at a trivial `ε`).
   at most `q` entries and contains the *other* key's decapsulation of the challenge ciphertext.
 * `UKG_Advantage`: the winning probability.
 
-This module defines the game only. Nothing here bounds its advantage for ML-KEM-768; that bound
-is the open `badOther` term.
+This module defines the game only. The ML-KEM-768 bound is `UKG_Advantage_le_jpred` in
+`PqStealth/UnintendedKeyMLKEM.lean`.
 -/
 
 open MeasureTheory OracleComp
