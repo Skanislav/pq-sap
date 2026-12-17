@@ -48,8 +48,8 @@ variable {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type} [DecidableEq K]
 
 /-- the match oracle answered from a decapsulation handler -/
 def pcoOfDecaps (dec : (Bool × C) → OracleComp spec (Option K)) :
-    (Bool × C × K) → OracleComp spec Bool :=
-  fun x => (fun o => decide (o = some x.2.2)) <$> dec (x.1, x.2.1)
+    QueryImpl ((Bool × C × K) →ₒ Bool) (OracleComp spec) :=
+  ⟨fun x => (fun o => decide (o = some x.2.2)) <$> dec (x.1, x.2.1)⟩
 
 /-- Pre-challenge match-oracle implementation: real decapsulation under the key selected by the
 Boolean, compared with the guess. -/
@@ -89,9 +89,10 @@ noncomputable def ANO_PCA_Advantage [OracleSpec.AnswerMeasure spec] [DecidableEq
 /-- the embedding handler -/
 def pcaToCcaImpl : QueryImpl (pcaOracleSpec spec C K) (OracleComp (anonOracleSpec spec C K)) :=
   (HasQuery.toQueryImpl (spec := spec) (m := OracleComp (anonOracleSpec spec C K))) +
-    fun x : Bool × C × K => (fun o => decide (o = some x.2.2)) <$>
+    (⟨fun x : Bool × C × K => (fun o => decide (o = some x.2.2)) <$>
       (query (spec := anonOracleSpec spec C K) (Sum.inr (x.1, x.2.1)) :
-        OracleComp (anonOracleSpec spec C K) (Option K))
+        OracleComp (anonOracleSpec spec C K) (Option K))⟩ :
+      QueryImpl ((Bool × C × K) →ₒ Bool) (OracleComp (anonOracleSpec spec C K)))
 
 /-- The CCA adversary that answers each match query with one decapsulation query. -/
 def ANO_PCA_Adversary.toANO_CCA (adv : ANO_PCA_Adversary spec PK C K) :

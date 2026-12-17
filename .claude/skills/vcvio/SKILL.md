@@ -7,7 +7,7 @@ description: Use when reading, writing, or proving anything against the VCVio Le
 
 Condensed from VCVio's own agent guide (`AGENTS.md` + `docs/agents/*.md`, upstream `main`
 `ea9916db`, read 2026-08-19). The pinned copy we build against lives at
-`lean/.lake/packages/VCVio/` (pin `a5f474fd`, 2026-07-15, Lean 4.32.0) and its
+`lean/.lake/packages/VCVio/` (pin `17fee88a`, 2026-12-17, Lean 4.36.0) and its
 `docs/agents/` may lag what is written here — when a name doesn't resolve, grep the pin.
 
 Open the `references/` file for the area you are touching (table at the end). This page is the
@@ -123,7 +123,7 @@ Full text: `references/contributing.md`. The non-negotiables:
 
 ## 7. This repo (lean/PqStealth) — VCVio-specific facts
 
-- Pinned, not floating: `lean/lakefile.toml` `rev = a5f474fd…`, manifest frozen. A bump is a
+- Pinned, not floating: `lean/lakefile.toml` `rev = 17fee88a…`, manifest frozen. A bump is a
   reviewed act — procedure, sensitive files, and the axiom-guard behaviour are in
   `lean/docs/vcvio-pin.md`. Don't run `lake update` casually.
 - Things we carry because upstream lacks them (with proposed upstream changes):

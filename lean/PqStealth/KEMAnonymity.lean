@@ -223,7 +223,8 @@ def anoPreChallengeImpl {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
     (kem : KEMScheme (OracleComp spec) K PK SK C) (sk0 sk1 : SK) :
     QueryImpl (anonOracleSpec spec C K) (OracleComp spec) :=
   (HasQuery.toQueryImpl (spec := spec) (m := OracleComp spec)) +
-    (fun (bc : Bool × C) => if bc.1 then kem.decaps sk1 bc.2 else kem.decaps sk0 bc.2)
+    (⟨fun (bc : Bool × C) => if bc.1 then kem.decaps sk1 bc.2 else kem.decaps sk0 bc.2⟩ :
+      QueryImpl ((Bool × C) →ₒ Option K) (OracleComp spec))
 
 /-- Post-challenge ANO-CCA oracle implementation: the challenge ciphertext maps
 to `none` under either key, everything else decapsulates for real. -/
@@ -232,8 +233,9 @@ def anoPostChallengeImpl {ι : Type} {spec : OracleSpec ι} {K PK SK C : Type}
     (sk0 sk1 : SK) (cStar : C) :
     QueryImpl (anonOracleSpec spec C K) (OracleComp spec) :=
   (HasQuery.toQueryImpl (spec := spec) (m := OracleComp spec)) +
-    (fun (bc : Bool × C) => if bc.2 = cStar then return none
-      else if bc.1 then kem.decaps sk1 bc.2 else kem.decaps sk0 bc.2)
+    (⟨fun (bc : Bool × C) => if bc.2 = cStar then return none
+      else if bc.1 then kem.decaps sk1 bc.2 else kem.decaps sk0 bc.2⟩ :
+      QueryImpl ((Bool × C) →ₒ Option K) (OracleComp spec))
 
 /-- ANO-CCA experiment: the hidden bit picks which key encapsulates the
 challenge ciphertext; both decapsulation oracles stay live throughout, each
