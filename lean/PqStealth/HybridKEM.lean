@@ -898,7 +898,7 @@ theorem anonAdvantage_eq_zero_of_freeRider {PK SK C K : Type} (kem : KEM PK SK C
     exact hbr pk0 pk1
   unfold PFunctor.FreeM.boolDistAdvantage
   rw [hmeq, MeasureTheory.Measure.boolDist_self]
-  simp
+  simp only [ENNReal.toReal_zero]
 
 /-! ## Collapsing a free-riding first leg
 
@@ -1226,6 +1226,8 @@ theorem pkEmbeddingKEM_not_freeRider :
   simp only [pkEmbeddingKEM, map_eq_bind_pure_comp, Function.comp_def,
     pure_bind, evalDist_pure] at hh
   have := congrArg (fun μ : MeasureTheory.Measure (Bool × Bool) => μ {((true, true))}) hh
-  simp at this
+  simp only [MeasurableSet.singleton, MeasureTheory.Measure.dirac_apply', Set.mem_singleton_iff,
+    Set.indicator_of_mem, Pi.one_apply, Prod.mk.injEq, Bool.false_eq_true, and_false, not_false_eq_true,
+    Set.indicator_of_notMem, one_ne_zero] at this
 
 end PqStealth

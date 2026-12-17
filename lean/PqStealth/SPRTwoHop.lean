@@ -352,7 +352,7 @@ theorem sprAdv_le_two_hop_decomposition (b : Bool) :
         ProbComp.boolDistAdvantage_triangle _ _ _
     _ = ProbComp.boolDistAdvantage G₀' G₄ := by
         rw [show ProbComp.boolDistAdvantage G₀ G₀' = 0 by
-          simpa [G₀, G₀'] using KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b,
+          simpa only [G₀, G₀'] using KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b,
           zero_add]
     _ ≤ ProbComp.boolDistAdvantage G₀' G₁ + ProbComp.boolDistAdvantage G₁ G₄ :=
         ProbComp.boolDistAdvantage_triangle _ _ _
