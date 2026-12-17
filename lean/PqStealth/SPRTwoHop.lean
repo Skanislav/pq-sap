@@ -255,7 +255,7 @@ theorem KEM.boolDistAdvantage_anonBranch_anonBranchReordered (b : Bool) :
     (kem.anonSetup >>= kem.anonBranch adv b).boolDistAdvantage
       (kem.anonBranchReordered adv b) = 0 := by
   rw [PFunctor.FreeM.boolDistAdvantage, kem.evalDist_anonSetup_bind_anonBranch adv b]
-  simp
+  simp only [MeasureTheory.Measure.boolDist_self, toReal_zero]
 
 end Reorder
 
@@ -654,7 +654,7 @@ theorem encodingRegularity_mlkem768CompressedUniformCiphertext (b : Bool) :
       mlkem768CompressedUniformCiphertext b = 0 := by
   simp only [encodingRegularity, mlkem768CompressedUniformCiphertext,
     PFunctor.FreeM.boolDistAdvantage]
-  simp
+  simp only [MeasureTheory.Measure.boolDist_self, toReal_zero]
 
 /-- **ML-KEM-768 SPR against the compressed-uniform simulator.** FIPS 203
 compression makes a uniform-byte simulator observably different, so this exact

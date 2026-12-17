@@ -244,7 +244,7 @@ theorem scheme3HybridKEM_anonAdvantage_lift
         hybridKem.anonBranch adv b ((a.1.viewingPub, a.1.encapsulationKey),
           (a.2.viewingPub, a.2.encapsulationKey)) := by
     intro b a
-    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM, scheme3AdvLift]
+    cases b <;> simp only [KEM.anonBranch, scheme3HybridKEM, scheme3AdvLift, ite_true, ite_false, Bool.false_eq_true, bind_assoc, pure_bind]
   have h : 𝒟[(scheme3HybridKEM spendingPubGen hybridKem).AnonExp (scheme3AdvLift adv)] =
       𝒟[hybridKem.AnonExp adv] := by
     simp only [KEM.AnonExp, hbranch]
@@ -300,7 +300,7 @@ theorem scheme3HybridKEM_anonAdvantage_reduce
           else (a.1.viewingPub, a.1.encapsulationKey)) >>= fun ck =>
         adv a.1 a.2 { ephemeralPub := ck.1.1, kemCiphertext := ck.1.2 } := by
     intro b a
-    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM]
+    cases b <;> simp only [KEM.anonBranch, scheme3HybridKEM, ite_true, ite_false, Bool.false_eq_true, bind_assoc, pure_bind]
   -- The two spending-key draws commute past everything the hybrid game samples.
   have swap : ∀ F : SpendingPub → SpendingPub →
       (ViewingPub × EncapsulationKey) × (ViewingSecret × DecapsulationKey) →
