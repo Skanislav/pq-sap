@@ -2,11 +2,22 @@ import PqStealth.Blinding
 import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
+import PqStealth.UpstreamANO
+import PqStealth.MatchOracle
+import PqStealth.HybridKEM
+import PqStealth.EcdhKEM
+import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
 import PqStealth.SPRTwoHop
+import PqStealth.HybridMLKEM
 import PqStealth.Reorder
+import PqStealth.KEMProfile
+import PqStealth.UnintendedKey
+import PqStealth.UnintendedKeyMLKEM
+import PqStealth.CCAHybridSim
+import PqStealth.CCAHybridReal
 import PqStealth.Axioms
 
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
@@ -14,6 +25,8 @@ import PqStealth.Axioms
 Importing this module brings in the whole development and, via
 `PqStealth.Axioms`, runs the axiom audit as part of the build. The modules are the
 algebraic core (`Blinding`, `Invariants`), the game layer (`Games`, `Reorder`,
-`KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`) and the ML-KEM-768
-reduction to MLWE (`MLKEM`, `SPRTwoHop`). Design essays: `docs/`.
+`KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`), the ML-KEM-768
+reduction to MLWE (`MLKEM`, `SPRTwoHop`) and the generic KEM layer with the
+parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`), plus `HybridRO`, the same hybrid with its combiner as a random oracle. Design essays:
+`docs/`.
 -/

@@ -1,8 +1,7 @@
-import Mathlib.Data.Matrix.Mul
-import Mathlib.Data.ZMod.ValMinAbs
 import PqStealth.Blinding
 import LatticeCrypto.MLDSA.Params
 import LatticeCrypto.MLDSA.Encoding
+import LatticeCrypto.MLDSA.Concrete.Encoding
 import LatticeCrypto.MLKEM.Params
 
 /-!
@@ -14,11 +13,11 @@ relation TOGETHER WITH the coefficient bound IS possession of an ML-DSA signing
 key, and the blinded secret is such a key; the stealth public key roundtrips,
 and so do both meta-address wire formats as CONCRETE byte strings at their
 spec lengths — `0x01` at 5,633 B and the commitment form `0x02` at 1,217 B
-(`docs/DECISIONS.md` D-024, Lean items 1-3).
+(entry D-024 of the removed scheme-2 decision log, `docs/DECISIONS.md` at `c8aa14f`).
 
 Assumed: the two inner packers (`pack23` of full-precision `t`, the ML-KEM
 encapsulation key) are parameters with roundtrip hypotheses — VCVio has no
-fixed-length byte encoder with a proven law (`docs/encodings.md`).
+fixed-length byte encoder with a proven law.
 -/
 
 open LatticeCrypto Matrix
@@ -121,13 +120,25 @@ theorem blinded_is_signing_key {k l : ℕ}
 
 open MLDSA.Encoding
 
-/-- The stealth public key roundtrips: decoding the encoded `(rho, t1)` returns
-it unchanged — a direct consequence of VCVio's public-key encoding law. -/
-theorem stealth_pk_roundtrips {p : Params} {prims : Primitives p}
-    (enc : Encoding p prims) (laws : enc.Laws)
-    (rho : Bytes 32) (t1 : Vector prims.Power2High p.k) :
-    enc.pkDecode (enc.pkEncode rho t1) = (rho, t1) :=
-  laws.pkDecode_pkEncode rho t1
+/-- The stealth `t1` payload roundtrips through the concrete ML-DSA `t1` codec
+whenever every coefficient fits the pack width `simpleWidth (2^10 - 1) = 10`
+(`Nat.log2 (q − 1) + 1 − d = 22 + 1 − 13`): this is the range every
+`power2Round`-produced `t1` satisfies, since `power2RoundCoeff`'s high parts are
+`< 2^10` (`q − 1 < 2^23 = 1024 · 2^13`, and the `+1` round-up path needs the
+coefficient in the top `2^13` window, where the residue stays ≤ `2048 < 4096`).
+
+Upstream's concrete ML-DSA carriers are the unbounded `Rq`, so the abstract
+`Encoding.Laws` bundle no longer exists; the vector-level `pkEncode`/`pkDecode`
+assembly lemmas are `private` upstream (`LatticeCrypto/MLDSA/Concrete/Encoding`),
+keeping only the per-polynomial codec roundtrip — the mathematical core — outside.
+This theorem states exactly that public core. -/
+theorem stealth_t1_roundtrip (f : MLDSA.Concrete.Power2High)
+    (hf : ∀ j : Fin ringDegree,
+      (f.get j).val < 2 ^ MLDSA.Concrete.simpleWidth
+        (2 ^ (Nat.log2 (MLDSA.modulus - 1) + 1 - MLDSA.droppedBits) - 1)) :
+    MLDSA.Concrete.polyT1Unpack (MLDSA.Concrete.polyT1Pack f) = f :=
+  MLDSA.Concrete.simpleBitUnpackPoly_simpleBitPackPoly f
+    (2 ^ (Nat.log2 (MLDSA.modulus - 1) + 1 - MLDSA.droppedBits) - 1) hf
 
 /-! ### Fixed-offset splitting of byte strings -/
 
@@ -143,12 +154,12 @@ theorem splitBytes_append {m n : ℕ} (a : Bytes m) (b : Bytes n) :
     refine Vector.ext fun i hi => ?_
     simp only [Vector.getElem_cast, Vector.getElem_extract, Nat.zero_add,
       Vector.getElem_append]
-    rw [dif_pos hi]
+    rw [dite_eq_left hi]
   have h₂ : ((a ++ b).extract m (m + n)).cast (by omega) = b := by
     refine Vector.ext fun i hi => ?_
     simp only [Vector.getElem_cast, Vector.getElem_extract, Vector.getElem_append,
       Nat.add_sub_cancel_left]
-    rw [dif_neg (by omega)]
+    rw [dite_eq_right (by omega)]
   rw [splitBytes, h₁, h₂]
 
 /-! ### The meta-address wire format -/
@@ -214,12 +225,12 @@ theorem meta_address_roundtrips_5633 {T Ek : Type*}
       = (version, rho, t, ek) :=
   meta_address_roundtrips packT unpackT hT packEk unpackEk hEk version rho t ek
 
-/-! ### The commitment layout (format `0x02`, D-024)
+/-! ### The commitment layout (format `0x02`)
 
-This is the format the ERC specifies, not the D-012 ZK-spend variant it grew out
+This is the format the ERC specifies, not the ZK-spend variant it grew out
 of: the 32-byte field is the recipient's published `spend_key` commitment and the
-address is rebuilt from it with the opener. D-012's "ZK-spend" framing is
-superseded (D-024, D-025). -/
+address is rebuilt from it with the opener. The earlier "ZK-spend" framing is
+superseded. -/
 
 /-- The commitment meta-address, `version(1) ‖ spend_key(32) ‖ ek`: the full-precision
 `t` of format `0x01` is replaced by a 32-byte commitment to the spending key. -/
@@ -245,7 +256,7 @@ theorem meta_address_commit_roundtrips {Ek : Type*} {nek : ℕ}
   rfl
 
 /-- Format `0x02` at ML-KEM-768: `1 + 32 + 1184 = 1217` bytes, the 4.6× shrink
-recorded in `docs/DECISIONS.md` D-024 (first computed in D-012). -/
+over the 5,633-byte format `0x01`. -/
 theorem metaAddressCommit_size_mlkem768 :
     1 + (32 + MLKEM.Params.publicKeyBytes MLKEM.mlkem768) = 1217 := rfl
 

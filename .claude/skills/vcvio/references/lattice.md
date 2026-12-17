@@ -1,7 +1,7 @@
 # LatticeCrypto layout and workflows
 
 Condensed from VCVio `docs/agents/lattice.md` @ main `ea9916db` (2026-08-19). **Pin vs main
-differences are flagged** — we build against `a5f474fd`.
+differences are flagged** — these notes were verified against `a5f474fd` and not re-run at `17fee88a`, the current pin.
 
 ## Layers
 - `LatticeCrypto/`: generic lattice algebra, hardness assumptions, scheme specs, security

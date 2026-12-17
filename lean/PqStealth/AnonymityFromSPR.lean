@@ -9,11 +9,13 @@ carries no information about the hidden bit -- and, chaining into
 `unlinkAdvantage_ofKEMFull_le`, the full decomposition of stealth unlinkability
 into five named advantages with no unnamed slack.
 
-Assumed: the SPR terms are decomposed in `SPRTwoHop` into two MLWE hops (both
-identities proved) plus two named residual terms (primitive idealization,
-simulator gap); lifting to ANO-CCA must track ML-KEM's implicit-rejection FO
-transform. Neither VCVio nor FIPS 203 supplies `anonymity → MLWE`.
-See `docs/spr-two-hop.md`.
+Assumed: the SPR terms are decomposed in `SPRTwoHop` into three MLWE hops
+(keyHopAdv, ctHopAdv, keyRestorationAdv) plus two named residual terms
+(primitive idealization, key-generation idealization); the encoding term
+vanishes by the compressed-uniform simulator. Lifting to ANO-CCA must track
+ML-KEM's implicit-rejection FO transform — the naive `ANO-CCA ≤ ANO-CPA + ε` is
+false by the Maram–Xagawa counterexample; the honest extended-anonymity shape is
+what the ANO-CCA layer states. See `docs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec
