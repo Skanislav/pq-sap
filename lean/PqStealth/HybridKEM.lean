@@ -1185,7 +1185,6 @@ by asking whether the predicate is *inhabited* and whether it *fails* where it
 should. These two declarations are that check, kept in-tree so the next
 formulation change trips over them.
 
-This mirrors the negative-control discipline of `Controls.lean`.
 -/
 
 /-- A Diffie–Hellman-shaped KEM with a genuine key type: `encaps pk = (r, dh r pk)`.

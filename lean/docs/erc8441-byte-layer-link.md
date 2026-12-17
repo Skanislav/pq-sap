@@ -19,15 +19,22 @@ Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hy
   ciphertext, 32 B ECDH x-coordinate) and has the type of the abstract `combine`;
   `concreteCombine_eq` says it is SHA3-256 of the byte preimage `combineInput`;
   `combineInput_injective` says that preimage determines the six inputs when the packers are
-  injective. Distinct tuples therefore have distinct preimages. The hybrid collapse holds for
+  injective on size-correct values (`CombinerPackers.InjOn`). Distinct tuples therefore have
+  distinct preimages. The hybrid collapse holds for
   every `combine`, so `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` is that theorem
   specialised to `concreteCombine`; it does not use the injectivity or model SHA3-256.
 
-**Caveat: `CombinerPackers.Injective` is unsatisfiable at the ML-KEM types.** The concrete
-ML-KEM-768 ciphertext (and encapsulation key) are `ByteArray`-backed and infinite
-(`infinite_mlkem768Ciphertext`), so no function into a fixed-width vector is injective, and
-`combineInput_injective` is vacuous there. It is meaningful for the point and ECDH-secret packers.
-The honest statement is injectivity on size-correct values, which is not proved yet.
+**The packers are injective on size-correct ML-KEM values.** `CombinerPackers.InjOn` requires
+injectivity everywhere for the point and ECDH packers, and on `mlkem768WellFormedEk` /
+`mlkem768WellFormedCt` for the ML-KEM key and ciphertext packers. The concrete ML-KEM-768 packers
+`mlkem768EkPacker` and `mlkem768CtPacker` are injective on those sets
+(`HybridCombineLink.lean:149 mlkem768EkPacker_injOn`, `HybridCombineLink.lean:162
+mlkem768CtPacker_injOn`). `combinerPackers_injOn_witness` (`HybridCombineLink.lean:180`) shows the
+hypothesis is satisfiable there. The concrete ciphertext type is infinite
+(`infinite_mlkem768Ciphertext`), so no injection into a fixed-width vector exists on all values;
+the restriction to size-correct values is what makes the packers injective. Not proved: that honest
+keys and ciphertexts are size-correct, and the compressed-point encoding. (`combineInput_injective`
+takes the `InjOn` hypothesis at `HybridCombineLink.lean:94`.)
 
 **Game-level step.** That a random oracle on bytes may stand in for one on tuples is needed only
 by the parked CCA-hybrid argument. `HybridRO` holds simulation and correctness lemmas
@@ -45,10 +52,10 @@ random-oracle argument.
 
 ## Not connected
 
-* **The packers themselves.** `CombinerPackers` is a parameter. There is no compressed-point
-  encoding (33 B, `0x02`/`0x03` ‖ x, with its decoding and rejection rules) and no concrete
-  ML-KEM key or ciphertext packer here; their injectivity is a hypothesis of
-  `combineInput_injective`.
+* **The packers themselves.** There is no compressed-point encoding (33 B, `0x02`/`0x03` ‖ x,
+  with its decoding and rejection rules); the point and ECDH packers are parameters. The ML-KEM key
+  and ciphertext packers are concrete (`mlkem768EkPacker`, `mlkem768CtPacker`) and injective on
+  size-correct values; that honestly generated values are size-correct is not proved.
 * **The game-level step.** That a random oracle on bytes may be replaced by one on tuples is
   argued from `combineInput_injective`, not proved as a game equivalence.
 * **Point validation is by type only.** A `Point` is the identity or an on-curve point. Decoding

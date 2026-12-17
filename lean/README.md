@@ -11,7 +11,7 @@ does not require building Lean: every headline statement is listed in
 ## Reading paths
 
 - **KEM anonymity:** `Games` and `KEMAnonymity`, then `SharedSecretHiding`,
-  `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop`. Note: [`docs/spr-two-hop.md`](docs/spr-two-hop.md).
+  `AnonymityFromSPR`, `SPRCCA`, `MLKEM`, `SPRTwoHop`. Note: [`docs/spr-two-hop.md`](docs/spr-two-hop.md).
 - **Maintaining the proofs:** [pin policy](docs/vcvio-pin.md),
   [upstream notes](docs/vcvio-upstream.md), [tooling](docs/tooling.md).
 
@@ -29,11 +29,18 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Match oracle | `MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary |
 | secp256k1 DH leg | `Secp256k1KEM` | `ecdhKEM` at Mathlib's `𝔽_p`-points of `y² = x³ + 7`; the SEC 2 generator is on the curve; the hybrid collapse restated with this leg. Takes `Nat.Prime p` and `n • P = 0` as explicit hypotheses |
 | Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
-| Combiner link | `HybridCombineLink` | The byte combiner `hybridCombine` at the type of the abstract `combine`, factoring through a byte preimage that is injective given injective packers (not satisfiable at the infinite ML-KEM types; see the link doc) |
+| Combiner link | `HybridCombineLink` | The byte combiner `hybridCombine` at the type of the abstract `combine`; its byte preimage determines the six inputs when the packers are injective on size-correct ML-KEM values (`CombinerPackers.InjOn`, witness `combinerPackers_injOn_witness`) |
 | Hybrid with DH leg | `EcdhHybrid768` | `hybrid768_anonAdvantage_le_anoCca` with `ecdhKEM` as leg 1 |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
+| SPR-CCA | `SPRCCA` | SPR-CCA (Xagawa, ePrint 2021/1323, Def. 2.9) and the named reduction from the per-branch anonymity term (Theorem 2.5) |
+| Detection | `DetectionSoundness` | Smoothness (SSMT-CCA) and the false-positive bound for KEM-built schemes and scheme 3 |
+| Completeness | `DeltaCompleteness` | δ-correctness of KEMs, parallel composition, δ-completeness of KEM-built schemes |
+| Scheme 3 | `Scheme3`, `Scheme3Wire`, `Erc8441Concrete` | Scheme-3 announcement model; wire-format invariants (ERC-8441 §2–§3); the concrete byte layer |
+| Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid KEMs; the random-oracle combiner; the hybrid's ciphertext anonymity down to MLWE |
+| ANO-CCA assumption | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | ERC-8441's ANO-CCA assumption as a named term; KEM-generic unlinkability through a named ANO-CCA reduction; our ANO games against VCVio's `KeyEncapMech.ANO`; the closed ML-KEM-768 unlinkability bound |
+| Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
-| Proof support | `Reorder` | Reordering of independent draws |
+| Proof support | `Reorder`, `ByteSplit` | Reordering of independent draws; fixed-offset splitting of byte vectors |
 | Audit | `Axioms` | Frozen axiom lists for the headline declarations |
 
 ## Build and verification for maintainers

@@ -2,6 +2,7 @@ import PqStealth.Blinding
 import LatticeCrypto.MLDSA.Params
 import LatticeCrypto.MLDSA.Encoding
 import LatticeCrypto.MLDSA.Concrete.Encoding
+import PqStealth.ByteSplit
 import LatticeCrypto.MLKEM.Params
 
 /-!
@@ -12,12 +13,10 @@ and the signer bound doubles (`beta' = tau·(2·eta) = 2·beta`); the ownership
 relation TOGETHER WITH the coefficient bound IS possession of an ML-DSA signing
 key, and the blinded secret is such a key; the stealth public key roundtrips,
 and so do both meta-address wire formats as CONCRETE byte strings at their
-spec lengths — `0x01` at 5,633 B and the commitment form `0x02` at 1,217 B
-(entry D-024 of the removed scheme-2 decision log, `docs/DECISIONS.md` at `c8aa14f`).
+spec lengths — `0x01` at 5,633 B and the commitment form `0x02` at 1,217 B.
 
 Scope: the ML-DSA signing-key and blinding content is from the earlier scheme-2 design. ERC-8441
-schemeId 3 (`Scheme3`, `ANOAssumption`) does not import this module; the one consumer on that side
-is `Scheme3Wire`, which uses the byte-splitting helpers (`splitBytes_append`) only.
+schemeId 3 does not import this module; the byte-splitting helpers live in `ByteSplit`.
 
 Assumed: the two inner packers (`pack23` of full-precision `t`, the ML-KEM
 encapsulation key) are parameters with roundtrip hypotheses — VCVio has no
@@ -143,28 +142,6 @@ theorem stealth_t1_roundtrip (f : MLDSA.Concrete.Power2High)
     MLDSA.Concrete.polyT1Unpack (MLDSA.Concrete.polyT1Pack f) = f :=
   MLDSA.Concrete.simpleBitUnpackPoly_simpleBitPackPoly f
     (2 ^ (Nat.log2 (MLDSA.modulus - 1) + 1 - MLDSA.droppedBits) - 1) hf
-
-/-! ### Fixed-offset splitting of byte strings -/
-
-/-- Split a byte string of length `m + n` at offset `m`. -/
-def splitBytes {m n : ℕ} (v : Bytes (m + n)) : Bytes m × Bytes n :=
-  ((v.extract 0 m).cast (by omega), (v.extract m (m + n)).cast (by omega))
-
-/-- Splitting a concatenation at the seam returns the two halves — the only
-byte-level fact the wire-format roundtrips need. -/
-theorem splitBytes_append {m n : ℕ} (a : Bytes m) (b : Bytes n) :
-    splitBytes (a ++ b) = (a, b) := by
-  have h₁ : ((a ++ b).extract 0 m).cast (by omega) = a := by
-    refine Vector.ext fun i hi => ?_
-    simp only [Vector.getElem_cast, Vector.getElem_extract, Nat.zero_add,
-      Vector.getElem_append]
-    rw [dite_eq_left hi]
-  have h₂ : ((a ++ b).extract m (m + n)).cast (by omega) = b := by
-    refine Vector.ext fun i hi => ?_
-    simp only [Vector.getElem_cast, Vector.getElem_extract, Vector.getElem_append,
-      Nat.add_sub_cancel_left]
-    rw [dite_eq_right (by omega)]
-  rw [splitBytes, h₁, h₂]
 
 /-! ### The meta-address wire format -/
 

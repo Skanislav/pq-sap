@@ -23,6 +23,8 @@ import PqStealth.HybridMLKEM
 import PqStealth.Reorder
 import PqStealth.KEMProfile
 import PqStealth.Erc8441Concrete
+import PqStealth.SPRCCA
+import PqStealth.DetectionSoundness
 
 
 /-!
@@ -114,6 +116,23 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.parallel_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_perfectlyCorrect
 
+/-! ## δ-correctness and δ-completeness (`DeltaCompleteness`) -/
+
+/-- info: 'PqStealth.KEM.deltaCorrect_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_one
+
+/-- info: 'PqStealth.KEM.deltaCorrect_zero_of_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_zero_of_correctOnSupport
+
+/-- info: 'PqStealth.KEM.deltaCorrect_zero_of_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_zero_of_perfectlyCorrect
+
+/-- info: 'PqStealth.KEM.parallel_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_deltaCorrect
+
+/-- info: 'PqStealth.completeWithin_ofKEMFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.completeWithin_ofKEMFull
+
 /-! ## Shared-secret hiding as a real-or-random bias (`SharedSecretHiding`) -/
 
 /-- info: 'PqStealth.sharedSecretHiding_eq_rorBias' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -160,8 +179,8 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-! ## ERC-8441 scheme-3 abstract model (`Scheme3`) -/
 
-/-- info: 'PqStealth.scheme3_perfectlyComplete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_perfectlyComplete
+/-- info: 'PqStealth.scheme3_completeWithin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_completeWithin
 
 /-- info: 'PqStealth.scheme3_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le
@@ -192,11 +211,11 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.mlkem768_scan_is_total_and_pure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_scan_is_total_and_pure
 
-/-- info: 'PqStealth.scheme3HybridKEM_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_perfectlyCorrect
+/-- info: 'PqStealth.scheme3HybridKEM_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_deltaCorrect
 
-/-- info: 'PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect
+/-- info: 'PqStealth.scheme3HybridKEMOfComponents_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMOfComponents_deltaCorrect
 
 /-- info: 'PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition
@@ -512,5 +531,26 @@ none, by design.
 /-- info: 'PqStealth.Erc8441.combineInput_injective' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combineInput_injective
 
+/-- info: 'PqStealth.Erc8441.mlkem768EkPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem768EkPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.mlkem768CtPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem768CtPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.combinerPackers_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers_injOn_witness
+
 /-- info: 'PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage
+
+/-- info: 'PqStealth.mlkem768_ANO_CCA_Advantage_le_SPR_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_ANO_CCA_Advantage_le_SPR_CCA
+
+/-- info: 'PqStealth.falsePositiveRate_ofKEMFull_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_ofKEMFull_le
+
+/-- info: 'PqStealth.scheme3_falsePositiveRate_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_falsePositiveRate_le

@@ -13,18 +13,18 @@ oracle on its six inputs (`combinerSpec`). ERC-8441 instead hashes a byte string
 This module connects the two. `concreteCombine` is `hybridCombine` composed with fixed-width
 packers, with the type of the abstract `combine`; `concreteCombine_eq` says it factors through the
 byte preimage; and `combineInput_injective` says that preimage determines the six inputs when the
-packers are injective. So distinct tuples have distinct preimages, which is the fact the
-identification of a random oracle on bytes with one on the six-tuple needs.
+packers are injective on size-correct values (`CombinerPackers.InjOn`). So distinct tuples have
+distinct preimages, which is the fact the identification of a random oracle on bytes with one on the
+six-tuple needs.
 
 The hybrid theorem restated at the end does not use that fact: `hybrid768_anonAdvantage_le_anoCca`
 holds for every `combine`, so `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` is that
 theorem specialised, not a bound that depends on the combiner.
 
-Taken as given: the packers and SHA3-256 as a random oracle. `CombinerPackers.Injective` cannot
-hold at the concrete ML-KEM-768 key and ciphertext types: they are backed by `ByteArray` and are
-infinite (`infinite_mlkem768Ciphertext`), so no map into a fixed-width vector is injective. The
-statement is vacuous there; an honest version needs injectivity on well-formed values only. Not proved here: the compressed-point
-encoding itself, and the game-level step that replaces a random oracle on bytes by one on tuples.
+Taken as given: SHA3-256 as a random oracle. Injectivity is required only on size-correct ML-KEM
+values; `combinerPackers_injOn_witness` shows the hypothesis is satisfiable there. Not proved here:
+that honest keys and ciphertexts are size-correct, the compressed-point encoding, and the game-level
+step that replaces a random oracle on bytes by one on tuples.
 -/
 
 namespace PqStealth.Erc8441
@@ -56,11 +56,12 @@ structure CombinerPackers (ViewingPub EncKey EphemeralPub KemCt EcdhSecret : Typ
   /-- The ECDH shared secret, the x-coordinate alone. -/
   ecdhSecret : EcdhSecret → Vector UInt8 32
 
-/-- The packers are injective: the encodings lose no information. -/
-def CombinerPackers.Injective {V E P C S : Type} (pk : CombinerPackers V E P C S) : Prop :=
-  Function.Injective pk.viewing ∧ Function.Injective pk.encKey ∧
-    Function.Injective pk.ephemeral ∧ Function.Injective pk.kemCt ∧
-    Function.Injective pk.ecdhSecret
+/-- The packers are injective where the protocol needs them: everywhere for the point and ECDH
+packers, on `wfE`/`wfC` for the ML-KEM key and ciphertext packers. -/
+def CombinerPackers.InjOn {V E P C S : Type} (pk : CombinerPackers V E P C S)
+    (wfE : Set E) (wfC : Set C) : Prop :=
+  Function.Injective pk.viewing ∧ Set.InjOn pk.encKey wfE ∧
+    Function.Injective pk.ephemeral ∧ Set.InjOn pk.kemCt wfC ∧ Function.Injective pk.ecdhSecret
 
 variable {V E P C S : Type}
 
@@ -90,23 +91,103 @@ theorem concreteCombine_eq (pk : CombinerPackers V E P C S) (ds : ByteArray)
 
 /-- **The preimage determines the six inputs** when the packers are injective, so a random oracle
 on the bytes is a random oracle on the tuple. -/
-theorem combineInput_injective {pk : CombinerPackers V E P C S} (hpk : pk.Injective)
+theorem combineInput_injective {pk : CombinerPackers V E P C S} {wfE : Set E} {wfC : Set C}
+    (hpk : pk.InjOn wfE wfC)
     (ds : ByteArray) {v v' : V} {e e' : E} {p p' : P} {c c' : C} {s s' : S}
-    {q q' : MLKEM.SharedSecret}
+    {q q' : MLKEM.SharedSecret} (he : e ∈ wfE) (he' : e' ∈ wfE) (hc : c ∈ wfC) (hc' : c' ∈ wfC)
     (h : combineInput pk ds v e p c s q = combineInput pk ds v' e' p' c' s' q') :
     v = v' ∧ e = e' ∧ p = p' ∧ c = c' ∧ s = s' ∧ q = q' := by
-  obtain ⟨hv, he, hp, hc, hs⟩ := hpk
+  obtain ⟨hv, hEk, hp, hCt, hs⟩ := hpk
   have sz : ∀ {n : Nat} (x : Vector UInt8 n), (vecToByteArray x).size = n := vecToByteArray_size
   obtain ⟨-, hs₁, hq₁, hp₁, hc₁, hv₁, he₁⟩ :=
     hybridCombine_preimage_injective (by rfl) (by rw [sz, sz]) (by rw [sz, sz])
       (by rw [sz, sz]) (by rw [sz, sz]) (by rw [sz, sz]) h
-  exact ⟨hv (vecToByteArray_injective hv₁), he (vecToByteArray_injective he₁),
-    hp (vecToByteArray_injective hp₁), hc (vecToByteArray_injective hc₁),
+  exact ⟨hv (vecToByteArray_injective hv₁), hEk he he' (vecToByteArray_injective he₁),
+    hp (vecToByteArray_injective hp₁), hCt hc hc' (vecToByteArray_injective hc₁),
     hs (vecToByteArray_injective hs₁), vecToByteArray_injective hq₁⟩
 
+/-- Equal pointwise packings of two byte arrays of fixed sizes force equal parts. -/
+theorem appendPack_inj {m n : Nat} {x x' y y' : Array UInt8} (hx : x.size = m) (hx' : x'.size = m)
+    (hy : y.size = n) (hy' : y'.size = n)
+    (h : ∀ i : Nat, i < m + n → (x ++ y).getD i 0 = (x' ++ y').getD i 0) :
+    x = x' ∧ y = y' := by
+  have hsize : (x ++ y).size = m + n := by simp only [Array.size_append, hx, hy]
+  have hsize' : (x' ++ y').size = m + n := by simp only [Array.size_append, hx', hy']
+  have hxy : x ++ y = x' ++ y' := by
+    apply Array.ext (hsize.trans hsize'.symm)
+    intro i h1 h2
+    have hget := h i (hsize ▸ h1)
+    simp only [Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem h1,
+      Array.getElem?_eq_getElem h2, Option.getD_some] at hget
+    exact hget
+  exact Array.append_inj hxy (hx.trans hx'.symm)
+
+/-- Size-correct ML-KEM-768 encapsulation keys: the encoded `t̂` is 1152 B (the rest of the 1184 B
+key is the seed `ρ`). -/
+def mlkem768WellFormedEk :
+    Set (MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) :=
+  {e | ByteArray.size e.tHatEncoded = 1152}
+
+/-- Size-correct ML-KEM-768 ciphertexts: the `u` component is 960 B and the `v` component 128 B. -/
+def mlkem768WellFormedCt :
+    Set (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) :=
+  {c | ByteArray.size c.uEncoded = 960 ∧ ByteArray.size c.vEncoded = 128}
+
+/-- The ML-KEM-768 encapsulation key packed as `t̂ ‖ ρ`, 1184 B. -/
+def mlkem768EkPacker
+    (e : MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) :
+    Vector UInt8 1184 :=
+  Vector.ofFn fun i => ((e.tHatEncoded : ByteArray).data ++ e.rho.toArray).getD i.val 0
+
+/-- The ML-KEM-768 ciphertext packed as `u ‖ v`, 1088 B. -/
+def mlkem768CtPacker
+    (c : MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) :
+    Vector UInt8 1088 :=
+  Vector.ofFn fun i => ((c.uEncoded : ByteArray).data ++ (c.vEncoded : ByteArray).data).getD i.val 0
+
+/-- The key packer is injective on size-correct encapsulation keys. -/
+theorem mlkem768EkPacker_injOn : Set.InjOn mlkem768EkPacker mlkem768WellFormedEk := by
+  rintro ⟨t, r⟩ he ⟨t', r'⟩ he' h
+  have hsz : (t : ByteArray).data.size = 1152 := he
+  have hsz' : (t' : ByteArray).data.size = 1152 := he'
+  obtain ⟨ht, hr⟩ := appendPack_inj hsz hsz' r.size_toArray r'.size_toArray (fun i hi => by
+    have hget := congrArg (fun v : Vector UInt8 1184 => v[i]'(by omega)) h
+    simpa only [mlkem768EkPacker, Vector.getElem_ofFn] using hget)
+  have ht' : t = t' := ByteArray.ext ht
+  have hr' : r = r' := Vector.toArray_inj.mp hr
+  subst ht' hr'
+  rfl
+
+/-- The ciphertext packer is injective on size-correct ciphertexts. -/
+theorem mlkem768CtPacker_injOn : Set.InjOn mlkem768CtPacker mlkem768WellFormedCt := by
+  rintro ⟨u, v⟩ hc ⟨u', v'⟩ hc' h
+  have hc1 : ByteArray.size u = 960 ∧ ByteArray.size v = 128 := hc
+  have hc1' : ByteArray.size u' = 960 ∧ ByteArray.size v' = 128 := hc'
+  have hu : (u : ByteArray).data.size = 960 := hc1.1
+  have hv : (v : ByteArray).data.size = 128 := hc1.2
+  have hu' : (u' : ByteArray).data.size = 960 := hc1'.1
+  have hv' : (v' : ByteArray).data.size = 128 := hc1'.2
+  obtain ⟨hu_eq, hv_eq⟩ := appendPack_inj hu hu' hv hv' (fun i hi => by
+    have hget := congrArg (fun w : Vector UInt8 1088 => w[i]'(by omega)) h
+    simpa only [mlkem768CtPacker, Vector.getElem_ofFn] using hget)
+  have hu_eq' : u = u' := ByteArray.ext hu_eq
+  have hv_eq' : v = v' := ByteArray.ext hv_eq
+  subst hu_eq' hv_eq'
+  rfl
+
+/-- The packers, as a `CombinerPackers` on the ERC-8441 widths, are injective on size-correct ML-KEM
+values; the point and ECDH packers are the identity on their fixed-width types. -/
+theorem combinerPackers_injOn_witness :
+    (⟨id, mlkem768EkPacker, id, mlkem768CtPacker, id⟩ : CombinerPackers (Vector UInt8 33)
+      (MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 33)
+      (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 32)).InjOn
+      mlkem768WellFormedEk mlkem768WellFormedCt :=
+  ⟨Function.injective_id, mlkem768EkPacker_injOn, Function.injective_id,
+    mlkem768CtPacker_injOn, Function.injective_id⟩
+
 /-- The hybrid collapse theorem over secp256k1 with the ERC-8441 byte combiner as `combine`. The
-packers must be injective for the tuple-oracle reading of `combine` to be faithful
-(`combineInput_injective`); the bound itself holds for any packers. -/
+packers must be injective on size-correct values for the tuple-oracle reading of `combine` to be
+faithful (`CombinerPackers.InjOn`, `combineInput_injective`); the bound itself holds for any packers. -/
 theorem secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca {K : Type}
     (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) (f : Secp256k1Point → K)
     (pk : CombinerPackers Secp256k1Point

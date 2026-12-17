@@ -83,6 +83,19 @@ theorem _root_.MeasureTheory.Measure.boolDistAdvantage_triangle {μ ν ρ : Meas
           (Measure.boolDist_triangle μ ν ρ)
     _ = _ := ENNReal.toReal_add (Measure.boolDist_ne_top μ ν) (Measure.boolDist_ne_top ν ρ)
 
+/-- The mass of `true` under `μ` is at most the mass under `ν` plus the distinguishing
+advantage of `μ` from `ν`, at the real level. -/
+theorem _root_.MeasureTheory.Measure.apply_true_toReal_le_add_boolDistAdvantage
+    {μ ν : Measure Bool} [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    (μ {true}).toReal ≤ (ν {true}).toReal + μ.boolDistAdvantage ν := by
+  unfold MeasureTheory.Measure.boolDistAdvantage
+  calc (μ {true}).toReal ≤ (ν {true} + μ.boolDist ν).toReal :=
+        ENNReal.toReal_mono
+          (ENNReal.add_ne_top.mpr ⟨measure_ne_top ν _, Measure.boolDist_ne_top μ ν⟩)
+          (Measure.apply_true_le_add_boolDist μ ν)
+    _ = (ν {true}).toReal + (μ.boolDist ν).toReal :=
+        ENNReal.toReal_add (measure_ne_top ν _) (Measure.boolDist_ne_top μ ν)
+
 /-- The triangle inequality for computations: the measures behind the games are
 probability measures (lossless denotation), hence finite. -/
 theorem _root_.PFunctor.FreeM.boolDistAdvantage_triangle (p q r : ProbComp Bool) :

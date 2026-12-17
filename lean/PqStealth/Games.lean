@@ -100,7 +100,8 @@ def PerfectlyComplete : Prop := Pr{let x ← S.CorrectExp}[x = true] = 1
 /-! ## The false-positive experiment
 
 Detection soundness's counterpart to `CorrectExp`: the scanner is not the
-recipient. Quantitative bounds for the real scans live in `Soundness`. -/
+recipient. `falsePositiveRate_ofKEMFull_le` (`DetectionSoundness`) bounds it for
+KEM-built schemes. -/
 
 /-- False-positive experiment: two independent recipients, an announcement
 addressed to the second, scanned with the first one's private state. `true` is a
@@ -112,22 +113,18 @@ def FalsePositiveExp : ProbComp Bool := do
   S.scan sk0 c
 
 /-- False-positive rate: how often a non-recipient's scan fires. `.toReal`
-because every advantage in the development is an `ℝ`, and this number is added
-to distinguishing advantages in `Soundness`. -/
+because every advantage in the development is an `ℝ`. -/
 noncomputable def falsePositiveRate : ℝ := (Pr{let x ← S.FalsePositiveExp}[x = true]).toReal
 
 /-- Detection soundness within `ε`: a non-recipient false-positives with
 probability at most `ε`. The counterpart of `PerfectlyComplete`.
 
-`ε` is an arbitrary real, deliberately: every theorem in `Soundness.lean` proves
-this for a *concrete*, closed-form `ε` (`1/256 + decapsRoR` for a one-byte tag
-through `soundWithin_ofKEMFull_byteTag`), and the definition is unbounded so that
-a *bad* scheme can also be shown to fail it (`Controls.lean` instantiates the
-all-ones scan, whose rate is `1`). There is no asymptotic shape here — no
-negligible-function calculus, no security parameter — because none of the
-statements need one; a bound of the form `ε = ε(n)` would be a different
-definition, not a strengthening of this one. Read a `SoundWithin ε` theorem
-together with the concrete `ε` the paper-level description quotes. -/
+`ε` is an arbitrary real, deliberately: `DetectionSoundness` bounds the rate by named
+advantages rather than a closed form, and a scheme whose scan always fires fails every `ε < 1`. There is no
+asymptotic shape here — no negligible-function calculus, no security parameter — because
+none of the statements need one; a bound of the form `ε = ε(n)` would be a different
+definition, not a strengthening of this one. Read a `SoundWithin ε` theorem together with
+the concrete `ε` the paper-level description quotes. -/
 def SoundWithin (ε : ℝ) : Prop := S.falsePositiveRate ≤ ε
 
 /-! ## Unlinkability (recipient anonymity) -/
