@@ -100,7 +100,8 @@ def SimState.init : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K := ⟨∅, fun _ 
 /-- The parameters of the simulator: the public keys, the leg decapsulation backends, the
 challenge ciphertext (`none` before the challenge) and whether the challenge answers are fresh. -/
 structure SimCfg {ιS : Type} (S : OracleSpec ιS) (PK₁ PK₂ C₁ C₂ K₁ K₂ : Type) where
-  /-- The hybrid public key of each slot. -/
+  /-- The hybrid public key of each slot, as the combiner sees it: the legs' public keys derived
+  from the slot's secret keys, matching what `parallelRO` decapsulation feeds the combiner. -/
   pk : Bool → PK₁ × PK₂
   /-- Leg 1 decapsulation under slot `β`. -/
   dec₁ : Bool → C₁ → OracleComp S (Option K₁)
@@ -179,10 +180,10 @@ variable [DecidableEq PK₁] [DecidableEq PK₂] [DecidableEq C₁] [DecidableEq
 
 /-- The configuration of the simulator when it runs against the honest legs: leg decapsulation is
 the legs' own, with the given keys. -/
-def realCfg (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+def realCfg (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
     (keys₁ : Bool → PK₁ × SK₁) (keys₂ : Bool → PK₂ × SK₂) (chall : Option (C₁ × C₂))
     (fresh : Bool) : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ where
-  pk β := ((keys₁ β).1, (keys₂ β).1)
+  pk β := (p₁ (keys₁ β).2, p₂ (keys₂ β).2)
   dec₁ β c := kem₁.decaps (keys₁ β).2 c
   dec₂ β c := kem₂.decaps (keys₂ β).2 c
   chall := chall
@@ -241,7 +242,7 @@ noncomputable def gamePre : ProbComp (HybPre A.State PK₁ SK₁ PK₂ SK₂ C�
   let b₁ ← kem₂.keygen
   let keys₁ : Bool → PK₁ × SK₁ := fun β => if β then a₁ else a₀
   let keys₂ : Bool → PK₂ × SK₂ := fun β => if β then b₁ else b₀
-  let r ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ keys₁ keys₂ none false))
+  let r ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false))
     (A.preChallenge (a₀.1, b₀.1) (a₁.1, b₁.1))).run SimState.init
   let b ← ($ᵗ Bool : ProbComp Bool)
   let e₁ ← kem₁.encaps (keys₁ b).1
@@ -255,7 +256,7 @@ noncomputable def realTail (π : HybPre A.State PK₁ SK₁ PK₂ SK₂ C₁ C�
   let r ← (roQuery (S := unifSpec) (K := K)
     ((π.keys₁ π.b).1, (π.keys₂ π.b).1, π.c₁s, π.c₂s, π.k₁s, π.k₂s)).run π.sim
   let z ← (simulateQ (simImpl (K := K)
-      (realCfg kem₁ kem₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) false))
+      (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) false))
     (A.postChallenge π.st (π.c₁s, π.c₂s) r.1)).run r.2
   pure ⟨π.keys₁, π.keys₂, π.b, z.1, π.c₂s, π.k₂s, z.2⟩
 
@@ -264,7 +265,7 @@ noncomputable def freshTail (π : HybPre A.State PK₁ SK₁ PK₂ SK₂ C₁ C�
     ProbComp (HybRun PK₁ SK₁ PK₂ SK₂ C₁ C₂ K₁ K₂ K) := do
   let kStar ← ($ᵗ K : ProbComp K)
   let z ← (simulateQ (simImpl (K := K)
-      (realCfg kem₁ kem₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) true))
+      (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) true))
     (A.postChallenge π.st (π.c₁s, π.c₂s) kStar)).run π.sim
   pure ⟨π.keys₁, π.keys₂, π.b, z.1, π.c₂s, π.k₂s, z.2⟩
 
@@ -285,13 +286,13 @@ noncomputable def gameSim : ProbComp (HybRun PK₁ SK₁ PK₂ SK₂ C₁ C₂ K
   let b₁ ← kem₂.keygen
   let keys₁ : Bool → PK₁ × SK₁ := fun β => if β then a₁ else a₀
   let keys₂ : Bool → PK₂ × SK₂ := fun β => if β then b₁ else b₀
-  let r ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ keys₁ keys₂ none false))
+  let r ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false))
     (A.preChallenge (a₀.1, b₀.1) (a₁.1, b₁.1))).run SimState.init
   let b ← ($ᵗ Bool : ProbComp Bool)
   let e₂ ← kem₂.encaps (keys₂ b).1
   let c₁ ← Prod.fst <$> kem₁.encaps (keys₁ false).1
   let kStar ← ($ᵗ K : ProbComp K)
-  let z ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ keys₁ keys₂ (some (c₁, e₂.1)) true))
+  let z ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some (c₁, e₂.1)) true))
     (A.postChallenge r.1 (c₁, e₂.1) kStar)).run r.2
   pure ⟨keys₁, keys₂, b, z.1, e₂.1, e₂.2, z.2⟩
 
