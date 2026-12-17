@@ -120,11 +120,11 @@ noncomputable def falsePositiveRate : ℝ := (Pr{let x ← S.FalsePositiveExp}[x
 probability at most `ε`. The counterpart of `PerfectlyComplete`.
 
 `ε` is an arbitrary real, deliberately: `DetectionSoundness` bounds the rate by named
-advantages rather than a closed form, and a scheme whose scan always fires fails every `ε < 1`. There is no
-asymptotic shape here — no negligible-function calculus, no security parameter — because
-none of the statements need one; a bound of the form `ε = ε(n)` would be a different
-definition, not a strengthening of this one. Read a `SoundWithin ε` theorem together with
-the concrete `ε` the paper-level description quotes. -/
+advantages rather than a closed form, and a scheme whose scan always fires fails every
+`ε < 1`. There is no asymptotic shape here — no negligible-function calculus, no security
+parameter — because none of the statements need one; a bound of the form `ε = ε(n)` would be
+a different definition, not a strengthening of this one. Read a `SoundWithin ε` theorem
+together with the concrete `ε` the paper-level description quotes. -/
 def SoundWithin (ε : ℝ) : Prop := S.falsePositiveRate ≤ ε
 
 /-! ## Unlinkability (recipient anonymity) -/

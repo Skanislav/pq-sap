@@ -86,8 +86,8 @@ def concreteCombine (pk : CombinerPackers V E P C S) (ds : ByteArray)
 /-- `concreteCombine` is SHA3-256 of the byte preimage `combineInput`. -/
 theorem concreteCombine_eq (pk : CombinerPackers V E P C S) (ds : ByteArray)
     (v : V) (e : E) (p : P) (c : C) (s : S) (q : MLKEM.SharedSecret) :
-    (concreteCombine pk ds v e p c s q).toArray = (PqStealth.Crypto.Keccak.sha3_256 (combineInput pk ds v e p c s q)).data
-      := rfl
+    (concreteCombine pk ds v e p c s q).toArray =
+      (PqStealth.Crypto.Keccak.sha3_256 (combineInput pk ds v e p c s q)).data := rfl
 
 /-- **The preimage determines the six inputs** when the packers are injective, so a random oracle
 on the bytes is a random oracle on the tuple. -/

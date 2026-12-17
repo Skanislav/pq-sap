@@ -712,7 +712,11 @@ ML-KEM-768 instance the runtime-coherence bundle discharges at `probComp`
 (`probComp_heval_*`, `probComp_hnf`), so this is assumption-free wiring: no
 instance hypotheses, no `sorry`. The SPR terms themselves are the
 open-but-named quantities here — bounded for the CPA context by
-`sprAdv_le_three_mlwe_compressed` above; their CCA-context refinement is open: `SPRCCA` restates each as an SPR-CCA advantage (Xagawa, ePrint 2021/1323, Def. 2.9) of a named reduction, and Xagawa's Theorem 4.1 is the paper bound for the SXY shape FIPS 203 instantiates, up to deriving `K` and `r` from one hash of `m ‖ H(ek)` (quantum ROM, not machine-checked). -/
+`sprAdv_le_three_mlwe_compressed` above; their CCA-context refinement is open: `SPRCCA`
+restates each as an SPR-CCA advantage (Xagawa, ePrint 2021/1323, Def. 2.9) of a named
+reduction, and Xagawa's Theorem 4.1 is the paper bound for the SXY shape FIPS 203
+instantiates, up to deriving `K` and `r` from one hash of `m ‖ H(ek)` (quantum ROM, not
+machine-checked). -/
 
 /-- **The ML-KEM-768 ANO-CCA bound for the full deployed adversary**: any
 adversary with live Bool-keyed decapsulation oracles has advantage at most

@@ -4,9 +4,9 @@ import PqStealth.SPRTwoHop
 # SPR-CCA game and the Theorem 2.5 reduction
 
 Xagawa's SPR-CCA game (ePrint 2021/1323, Def. 2.9) in two-phase form: pre-challenge decapsulation
-queries are unmasked, and post-challenge queries mask `cStar`. The game is ciphertext-only and single-key, and
-each per-branch term of the CCA-context anonymity bound is an SPR-CCA advantage of a named
-adversary (Theorem 2.5: the two-hop step of `KEM.ANO_CCA_Advantage_le_of_spr_full`).
+queries are unmasked, and post-challenge queries mask `cStar`. The game is ciphertext-only and
+single-key, and each per-branch term of the CCA-context anonymity bound is an SPR-CCA advantage
+of a named adversary (Theorem 2.5: the two-hop step of `KEM.ANO_CCA_Advantage_le_of_spr_full`).
 
 The reduction's keygen swap uses `OracleComp.evalDist_bind_bind_swap`, which is stated for
 the `𝒟` semantics. The equalities are therefore proved at `unifSpec` and
