@@ -21,6 +21,7 @@ import PqStealth.KEMProfile
 import PqStealth.Erc8441Concrete
 
 import PqStealth.UnintendedKeyMLKEM
+import PqStealth.CombinerCollision
 
 /-!
 # Build-checked axiom audit
@@ -480,3 +481,8 @@ none, by design.
 
 /-- info: 'PqStealth.KEM.parallelROWith_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallelROWith_perfectlyCorrect
+
+/-! ## Combiner collision bound (`CombinerCollision`) -/
+
+/-- info: 'PqStealth.KEM.combiner_collision_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.combiner_collision_le

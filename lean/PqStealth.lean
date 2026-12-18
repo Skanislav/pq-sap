@@ -24,6 +24,7 @@ import PqStealth.UnintendedKey
 import PqStealth.UnintendedKeyMLKEM
 import PqStealth.CCAHybridSim
 import PqStealth.CCAHybridReal
+import PqStealth.CombinerCollision
 import PqStealth.Axioms
 
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
