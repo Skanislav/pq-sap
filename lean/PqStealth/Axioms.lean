@@ -426,8 +426,9 @@ length theorems; those are not guarded here. Spot-checked, the digest-length and
 `natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
 that is a check, not a guard — a regression there would not fail the build.
 
-The genuinely un-auditable part is `Crypto/KAT`: its eight KAT theorems are
-`native_decide` over SHA-256/SHA3-256 computations, which `decide` cannot reduce.
+The genuinely un-auditable parts are `Crypto/KAT` (seven theorems) and
+`Erc8441VectorReplay` (eight theorems). All of them are `native_decide` over
+SHA-256/SHA3-256 computations, which `decide` cannot reduce.
 A guard there would assert kernel backing the kernel cannot give, so there is
 none, by design.
 -/
