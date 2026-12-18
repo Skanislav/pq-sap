@@ -8,23 +8,31 @@ import Mathlib.Algebra.Field.ZMod
 /-!
 # The DH leg over secp256k1, from Mathlib's elliptic-curve points
 
-`ecdhKEM` instantiated at the group of `𝔽_p`-points of `y² = x³ + 7` (Mathlib's
+The textbook DH KEM instantiated at the group of `𝔽_p`-points of `y² = x³ + 7` (Mathlib's
 `WeierstrassCurve.Affine.Point`), with scalars `ZMod n`.
 
-What is proved here: the SEC 2 generator lies on the curve (kernel `decide`), and the three
-`ecdhKEM` lemmas specialise to this group.
+Guard A (ciphertext validity): encapsulation samples the ephemeral scalar uniformly from the
+nonzero scalars, so the ciphertext `r • g` is never the identity; decapsulation rejects the
+identity as a ciphertext (`none`), as a real secp256k1 decoder does. Generic `ecdhKEM` is
+unchanged; this file defines its own secp256k1 KEM with these two changes.
+
+What is proved here: the SEC 2 generator lies on the curve (kernel `decide`), the nonzero-scalar
+sampler's support excludes `0`, the ciphertext is nonzero, and the three KEM properties hold for
+this group.
 
 What is taken as a hypothesis, because it is a fact about the SEC 2 constants that this file does
 not prove:
 * `hp : Nat.Prime p`: Mathlib's point group needs a field, and `p` is 256-bit.
 * `hord : PointOrderDividesN hp`: every point has order dividing `n`. This is what makes `ZMod n`
-  act on the points; for secp256k1 it holds because the group has prime order `n` (cofactor 1).
-Neither is an axiom: they are explicit hypotheses of every theorem below, so nothing here hides
-them. They are satisfiable only if the SEC 2 facts hold, which this file does not check.
+  act on the points.
+* `hn : Nat.Prime n`: the scalar field is a field, so `r • g = 0` with `r ≠ 0` forces `g = 0`.
+  It also makes the nonzero-scalar sampler well defined.
+None is an axiom: they are explicit hypotheses of every theorem below. They are satisfiable only if
+the SEC 2 facts hold, which this file does not check.
 
 Point validation is by type: a `Point` is the identity or a point satisfying the curve equation.
 Decoding bytes to a `Point` is not modelled, so the 33-byte compressed encoding and its rejection
-rules are out of scope here. The identity is a legal ciphertext in this model.
+rules are out of scope here.
 -/
 
 open PqStealth.Erc8441
@@ -64,6 +72,12 @@ abbrev Secp256k1Point := secp256k1Curve.Point
 def generator : Secp256k1Point :=
   .some generatorX generatorY generator_nonsingular
 
+/-- The generator is not the identity. -/
+theorem generator_ne_zero : generator ≠ 0 := by
+  unfold generator
+  intro h
+  cases h
+
 instance : NeZero Secp256k1.n := ⟨by decide⟩
 
 /-- The point group, from primality of `p` (Mathlib's group law needs a field). -/
@@ -85,36 +99,84 @@ def PointOrderDividesN (hp : Nat.Prime Secp256k1.p) : Prop :=
   letI := pointGroup hp
   AddCommGroup.zmodModule (n := Secp256k1.n) (show ∀ P : Secp256k1Point, Secp256k1.n • P = 0 from hord)
 
-/-- The textbook DH KEM over secp256k1: secret `ZMod n`, public key and ciphertext points, and
-shared secret `f (r • pk)` for a key-derivation map `f` on points. -/
+/-- A uniform nonzero scalar: VCVio's enumeration sampler on the subtype `{x : ZMod n // x ≠ 0}`,
+pushed to `ZMod n`. Under `Nat.Prime n` the subtype is nonempty. -/
+noncomputable def nonzeroScalar (hn : Nat.Prime Secp256k1.n) : ProbComp (ZMod Secp256k1.n) :=
+  haveI : Fact (Nat.Prime Secp256k1.n) := ⟨hn⟩
+  haveI : Nonempty {x : ZMod Secp256k1.n // x ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
+  letI := SampleableType.subtype (ZMod Secp256k1.n) (· ≠ 0)
+  Subtype.val <$> ($ᵗ {x : ZMod Secp256k1.n // x ≠ 0} : ProbComp {x : ZMod Secp256k1.n // x ≠ 0})
+
+/-- Every sampled nonzero scalar is nonzero. -/
+theorem nonzeroScalar_ne_zero (hn : Nat.Prime Secp256k1.n) {r : ZMod Secp256k1.n}
+    (h : r ∈ support (nonzeroScalar hn)) : r ≠ 0 := by
+  have : Fact (Nat.Prime Secp256k1.n) := ⟨hn⟩
+  have : Nonempty {x : ZMod Secp256k1.n // x ≠ 0} := ⟨⟨1, one_ne_zero⟩⟩
+  let _ := SampleableType.subtype (ZMod Secp256k1.n) (· ≠ 0)
+  simp only [nonzeroScalar, support_map, Set.mem_image, support_uniformSample,
+    Set.mem_univ, true_and] at h
+  obtain ⟨x, rfl⟩ := h
+  exact x.2
+
+/-- A nonzero scalar times the generator is not the identity: `r • g = 0` with `r ≠ 0` forces
+`g = 0` in a group where the scalar field is a field. -/
+theorem smul_generator_ne_zero (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp)
+    (hn : Nat.Prime Secp256k1.n) {r : ZMod Secp256k1.n} (hr : r ≠ 0) :
+    letI := pointGroup hp
+    letI := scalarModule hp hord
+    r • generator ≠ (0 : Secp256k1Point) := by
+  let _ := pointGroup hp
+  let _ := scalarModule hp hord
+  have : Fact (Nat.Prime Secp256k1.n) := ⟨hn⟩
+  intro h
+  exact generator_ne_zero ((smul_eq_zero.mp h).resolve_left hr)
+
+/-- The textbook DH KEM over secp256k1 with guard A: secret `ZMod n`, public key `sk • g`;
+encapsulation samples a nonzero `r` and returns `r • g` with shared secret `f (r • pk)`;
+decapsulation rejects the identity ciphertext and otherwise returns `f (sk • c)`. -/
 noncomputable def secp256k1KEM {K : Type} (hp : Nat.Prime Secp256k1.p)
-    (hord : PointOrderDividesN hp) (f : Secp256k1Point → K) :
+    (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K) :
     KEM Secp256k1Point (ZMod Secp256k1.n) Secp256k1Point K :=
   letI := pointGroup hp
   letI := scalarModule hp hord
-  KEM.ecdhKEM (ZMod Secp256k1.n) Secp256k1Point K generator f
+  { keygen := (KEM.ecdhKEM (ZMod Secp256k1.n) Secp256k1Point K generator f).keygen
+    encaps := fun pk => do
+      let r ← nonzeroScalar hn
+      pure (r • generator, f (r • pk))
+    decaps := fun sk c => pure (if c = 0 then none else some (f (sk • c))) }
 
 /-- The secp256k1 DH leg's ciphertext marginal does not depend on the recipient key. -/
 theorem secp256k1KEM_freeRider {K : Type} (hp : Nat.Prime Secp256k1.p)
-    (hord : PointOrderDividesN hp) (f : Secp256k1Point → K) :
-    CiphertextFreeRider (secp256k1KEM hp hord f) :=
-  letI := pointGroup hp
-  letI := scalarModule hp hord
-  KEM.ecdhKEM_freeRider generator f
+    (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K) :
+    CiphertextFreeRider (secp256k1KEM hp hord hn f) := by
+  let _ := pointGroup hp
+  let _ := scalarModule hp hord
+  intro _ pk pk'
+  simp only [secp256k1KEM, map_eq_bind_pure_comp, Function.comp_def, bind_assoc, pure_bind]
 
 /-- Honest decapsulation recovers the encapsulated secret on the secp256k1 DH leg. -/
 theorem secp256k1KEM_correctOnSupport {K : Type} (hp : Nat.Prime Secp256k1.p)
-    (hord : PointOrderDividesN hp) (f : Secp256k1Point → K) :
-    (secp256k1KEM hp hord f).CorrectOnSupport :=
-  letI := pointGroup hp
-  letI := scalarModule hp hord
-  KEM.ecdhKEM_correctOnSupport generator f
+    (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K) :
+    (secp256k1KEM hp hord hn f).CorrectOnSupport := by
+  let _ := pointGroup hp
+  let _ := scalarModule hp hord
+  intro pk sk hks c k hck kOpt hkOpt
+  have hpk : sk • generator = pk := KEM.ecdhKEM_pkConsistent generator f pk sk hks
+  simp only [secp256k1KEM, support_bind, support_pure, Set.mem_iUnion, Set.mem_singleton_iff,
+    Prod.mk.injEq] at hck hkOpt
+  obtain ⟨r, hr, hc, hk⟩ := hck
+  have hr0 : r ≠ 0 := nonzeroScalar_ne_zero hn hr
+  have hne : r • generator ≠ (0 : Secp256k1Point) := smul_generator_ne_zero hp hord hn hr0
+  subst hc hk hpk
+  simp only [hne, ↓reduceIte] at hkOpt
+  rw [hkOpt, smul_comm]
 
 /-- The hybrid collapse theorem with the first leg fixed to the secp256k1 DH KEM. The only
-unproved inputs are the two SEC 2 facts (`hp`, `hord`) and the ML-KEM-768 ANO-CCA term on the
+unproved inputs are the SEC 2 facts (`hp`, `hord`, `hn`) and the ML-KEM-768 ANO-CCA term on the
 right. -/
 theorem secp256k1_hybrid768_anonAdvantage_le_anoCca {K : Type}
-    (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) (f : Secp256k1Point → K)
+    (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n)
+    (f : Secp256k1Point → K)
     (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)
     (encapsulationPublicOfSecret :
       DecapsulationKey mlkem768 mlkem768Encoding → EncapsulationKey mlkem768 mlkem768Encoding)
@@ -123,12 +185,12 @@ theorem secp256k1_hybrid768_anonAdvantage_le_anoCca {K : Type}
     (adv : StealthScheme.UnlinkAdv
       (Secp256k1Point × EncapsulationKey mlkem768 mlkem768Encoding)
       (Secp256k1Point × Ciphertext mlkem768 mlkem768Encoding)) :
-    hybrid768AnonAdvantage (secp256k1KEM hp hord f) viewingPublicOfSecret
+    hybrid768AnonAdvantage (secp256k1KEM hp hord hn f) viewingPublicOfSecret
       encapsulationPublicOfSecret combine adv ≤
       KEM.ANO_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp
-        ((KEM.unlinkToANO (KEM.redAdv₂ (secp256k1KEM hp hord f) adv)).toANO_CCA
+        ((KEM.unlinkToANO (KEM.redAdv₂ (secp256k1KEM hp hord hn f) adv)).toANO_CCA
           (K := SharedSecret)) :=
-  hybrid768_anonAdvantage_le_anoCca (secp256k1KEM hp hord f) viewingPublicOfSecret
-    encapsulationPublicOfSecret combine (secp256k1KEM_freeRider hp hord f) adv
+  hybrid768_anonAdvantage_le_anoCca (secp256k1KEM hp hord hn f) viewingPublicOfSecret
+    encapsulationPublicOfSecret combine (secp256k1KEM_freeRider hp hord hn f) adv
 
 end PqStealth.Erc8441
