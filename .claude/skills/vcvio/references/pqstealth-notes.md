@@ -6,8 +6,8 @@ only says where to look and what is VCVio-specific.
 ## The pin
 | | |
 |---|---|
-| `lean/lakefile.toml` | `require VCVio … rev = "a5f474fd0e9a26266cc599d100267411690dfeb7"` |
-| toolchain | `lean/lean-toolchain` (Lean 4.32.0) |
+| `lean/lakefile.toml` | `require VCVio … rev = "17fee88aeef82af4e59466f95ee485aa662d384d"` |
+| toolchain | `lean/lean-toolchain` (Lean 4.36.0) |
 | manifest | frozen (`lean/lake-manifest.json`) |
 | local VCVio checkout | `lean/.lake/packages/VCVio/`; grep there for the API we actually build against |
 

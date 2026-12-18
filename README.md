@@ -32,28 +32,22 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
 
 ## In review
 
-Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
+Open pull requests, stacked bottom to top. Each targets the branch below it, so review in this order.
+The stack stays open for external review; it is not merged into `main`.
 
-- #63: the KEM-generic security layer and the parallel-hybrid anonymity
-  theorem, down to MLWE for the concrete ML-KEM-768 hybrid.
-- (#65, the random-oracle-combiner hybrid, and #66, the CCA design record, are folded into #63.)
-- #60: the ERC-8441 scheme-3 model and constants, and a Python implementation
-  that replays the ERC's published vectors.
+| Order | PR | Base | What it adds | Still assumed or open |
+|---|---|---|---|---|
+| 1 | [#63](https://github.com/Skanislav/pq-sap/pull/63) | `main` | The KEM-generic security layer and the parallel-hybrid anonymity theorem, down to MLWE for the concrete ML-KEM-768 hybrid. Includes the match-oracle game (`MatchOracle`), the textbook DH leg (`EcdhKEM`) and the threat-model notes. Folds in the former #65 (random-oracle combiner hybrid) and #66 (CCA design record). | CCA anonymity of the hybrid (parked, not needed for unlinkability); ML-KEM IND-CCA and ANO-CCA. |
+| 2 | [#60](https://github.com/Skanislav/pq-sap/pull/60) | #63 | The ERC-8441 scheme-3 model and constants, and a Python implementation that replays the ERC's published vectors. | No theorem links the byte layer to `Scheme3`; the combiner is an assumption. |
+| 3 | [#69](https://github.com/Skanislav/pq-sap/pull/69) | #60 | The DH leg as a concrete first leg: generic, and over Mathlib's secp256k1 points. Combiner preimage injectivity. The PCA table check (docs). | `Nat.Prime p` and the point order are explicit hypotheses. |
+| 4 | [#70](https://github.com/Skanislav/pq-sap/pull/70) | #69 | The ERC-8441 byte combiner at the type of the abstract `combine`. | Packer injectivity is unsatisfiable at the infinite ML-KEM types; the game-level random-oracle step is unproved. |
+| 5 | [#72](https://github.com/Skanislav/pq-sap/pull/72) | #70 | Packer injectivity on size-correct ML-KEM values, with a witness. SPR-CCA and the named reduction of Xagawa's Theorem 2.5 (ePrint 2021/1323). Scheme-3 detection soundness through SPR-CCA, smoothness and an aux-collision term. δ-completeness. Design notes aligned with the literature. | The CCA-context SPR-CCA bound for ML-KEM (Xagawa's Theorem 4.1 shape), the smoothness and collision terms, and ML-KEM's δ are named, not bounded. No theorem links the byte layer to `Scheme3`. |
 
 ## Not proved
 
-- **Active attacks.** The unlinkability game has no decapsulation oracle, so
-  its anonymity term is the CPA advantage; it is stated through the ANO-CCA game
-  only because the two are equal for an adversary that never queries the oracle
-  (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`). A CCA anonymity bound for
-  the **hybrid**, ML-KEM **IND-CCA**, and a match / no-match (plaintext-checking)
-  oracle are not proved; the last is the residual threat model in
-  [`lean/docs/match-oracle-threat-model.md`](lean/docs/match-oracle-threat-model.md).
-  For an oracle-querying adversary `SPRTwoHop` only bounds ML-KEM ANO-CCA by two SPR terms
-  (wiring with no extra hypotheses); those terms are reduced to MLWE for the CPA context only,
-  and their CCA refinement is open. A bound quantified over all adversaries is
-  vacuous for a computational assumption, even with a query budget, so these need
-  a named reduction.
+- **Active (CCA) anonymity** of the hybrid, and ML-KEM IND-CCA and ANO-CCA. A
+  bound quantified over all adversaries is vacuous for a computational
+  assumption, even with a query budget, so these need a named reduction.
 - Timing and other side channels. No game here models them.
 
 ## Build and check

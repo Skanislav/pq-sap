@@ -20,6 +20,7 @@ import PqStealth.Reorder
 import PqStealth.KEMProfile
 import PqStealth.Erc8441Concrete
 
+import PqStealth.UnintendedKeyMLKEM
 
 /-!
 # Build-checked axiom audit
@@ -466,6 +467,11 @@ none, by design.
 
 /-- info: 'PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA
+
+/-! ## Unintended-key bound for ML-KEM (`UnintendedKeyMLKEM`) -/
+
+/-- info: 'PqStealth.KEM.UKG_Advantage_le_jpred' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.UKG_Advantage_le_jpred
 
 /-! ## Random-oracle combiner hybrid (`HybridRO`) -/
 

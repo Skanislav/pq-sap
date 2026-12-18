@@ -15,11 +15,11 @@ backs.
 | | |
 |---|---|
 | Package | `Verified-zkEVM/VCVio` |
-| Revision | `a5f474fd0e9a26266cc599d100267411690dfeb7` |
-| Upstream date | 2026-07-15 |
-| Toolchain | `leanprover/lean4:v4.32.0` |
-| Validated | 2026-07-25 (week-1 gate: `lake build LatticeCrypto` in the VCVio checkout, green) |
-| Transitive deps | frozen in `lake-manifest.json` (mathlib `v4.32.0`, loom2, PolyFun, …) |
+| Revision | `17fee88aeef82af4e59466f95ee485aa662d384d` |
+| Upstream date | 2026-12-17 (VCVio `main`, "feat(pvcgen): split uniform pairs and factor masked payoffs (#1555)") |
+| Toolchain | `leanprover/lean4:v4.36.0` (`lean/lean-toolchain`, unchanged by this bump) |
+| Validated | 2026-12-17: full `lake build` green in the `vcvio-bump` worktree, no `sorry` or warning in `PqStealth/` (uncommitted at time of writing) |
+| Transitive deps | frozen in `lake-manifest.json` (mathlib `fc4f59e5`, PolyFun `3004f89b`, …) |
 
 `lakefile.toml` also sets `autoImplicit = false`, `relaxedAutoImplicit = false`
 and `linter.missingDocs = true` package-wide (issue #14), matching VCVio's own
@@ -36,7 +36,7 @@ package options.
    and compiles from source; a cold build is hours, not minutes.
 4. `lake build` — must be green with no `warning:` or `error:` from
    `PqStealth/`.
-5. **The axiom guard re-runs itself.** There is no separate command: the 181
+5. **The axiom guard re-runs itself.** There is no separate command: the 122
    `#guard_msgs (whitespace := lax) in #print axioms …` blocks in
    `PqStealth/Axioms.lean` are part of the build, and a changed axiom list or a
    `sorry` anywhere in a headline theorem's dependency cone is a compile error.
@@ -55,6 +55,18 @@ package options.
      keeping a parallel one.
 7. Record the new pin and validation date in `README.md` ("Pin" section) and in
    the table above.
+
+## Bump log
+
+- **2026-12-17: `de1c84d6` → `17fee88a`.** `lake update VCVio` also moved PolyFun
+  `7f64d8b2` → `3004f89b`; mathlib (`fc4f59e5`) and the toolchain did not move.
+  Upstream API change that touched three files: the second summand of
+  `HasQuery.toQueryImpl + f` must now be a `QueryImpl` structure, not a bare
+  function. Fixed by wrapping the handler as `⟨fun … ⟩` with an explicit
+  `QueryImpl` type ascription in `KEMAnonymity.lean` (`anoPreChallengeImpl`,
+  `anoPostChallengeImpl`), `MatchOracle.lean` (`pcoOfDecaps`, now returns a
+  `QueryImpl`; `pcaToCcaImpl`), and `HybridRO.lean` (`fixedCombinerImpl`). No
+  theorem statement changed and no `Axioms.lean` guard moved.
 
 **Cadence:** once a month, or whenever upstream announces KEM anonymity or
 proves one of the ML-KEM security placeholders.
@@ -111,7 +123,10 @@ retracted on 2026-08-19 — VCVio's programming-oracle bridge exists at the pin.
 
 Ordered by how loudly it fails.
 
-- **`PqStealth/Axioms.lean` — 181 frozen `#print axioms` messages.** Failing
+- **Every `HasQuery.toQueryImpl + f` handler — `KEMAnonymity.lean`, `MatchOracle.lean`,
+  `HybridRO.lean`.** The second summand must be a `QueryImpl` structure (see the bump log
+  above). A bump that changes this again fails at these three definitions first.
+- **`PqStealth/Axioms.lean` — 122 frozen `#print axioms` guard blocks.** Failing
   loudly is the whole point, but note the *shape* is fragile too: the blocks use
   a 3-line form with `#print axioms` indented onto a continuation line. That is
   structurally incompatible with mathlib's `style.commandStart` linter — with

@@ -75,6 +75,23 @@ theorem evalDist_pull₆ [MeasurableSpace β] (o₁ : ProbComp α₁) (o₂ : Pr
           o₅ >>= fun e => k a b c d e f] :=
         evalDist_bind_bind_swap o₁ o₆ _
 
+/-- Reorder four independent draws `(a, b, c, d)` into `(b, d, a, c)`: swap the first two, then
+the last two, then the middle pair. -/
+theorem evalDist_perm₄ [MeasurableSpace β] (o₁ : ProbComp α₁) (o₂ : ProbComp α₂)
+    (o₃ : ProbComp α₃) (o₄ : ProbComp α₄) (k : α₁ → α₂ → α₃ → α₄ → ProbComp β) :
+    𝒟[do let a ← o₁; let b ← o₂; let c ← o₃; let d ← o₄; k a b c d] =
+      𝒟[do let b ← o₂; let d ← o₄; let a ← o₁; let c ← o₃; k a b c d] := by
+  calc 𝒟[do let a ← o₁; let b ← o₂; let c ← o₃; let d ← o₄; k a b c d]
+      = 𝒟[do let b ← o₂; let a ← o₁; let c ← o₃; let d ← o₄; k a b c d] :=
+        evalDist_bind_bind_swap o₁ o₂ _
+    _ = 𝒟[do let b ← o₂; let a ← o₁; let d ← o₄; let c ← o₃; k a b c d] :=
+        evalDist_bind_congr_of_support _ _ _ fun b _ =>
+          evalDist_bind_congr_of_support _ _ _ fun a _ =>
+            evalDist_bind_bind_swap o₃ o₄ (k a b)
+    _ = 𝒟[do let b ← o₂; let d ← o₄; let a ← o₁; let c ← o₃; k a b c d] :=
+        evalDist_bind_congr_of_support _ _ _ fun b _ =>
+          evalDist_bind_bind_swap o₁ o₄ (fun a d => o₃ >>= fun c => k a b c d)
+
 /-- An unused uniform draw does not change the output distribution (upstream's general
 `OracleComp.evalDist_bind_const`, proved for every `AnswerMeasure` specification). -/
 theorem evalDist_uniformSample_bind_const {α γ : Type} [SampleableType α] [MeasurableSpace γ]

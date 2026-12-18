@@ -20,6 +20,10 @@ import PqStealth.Reorder
 import PqStealth.Erc8441Concrete
 import PqStealth.KEMProfile
 import PqStealth.Crypto.KAT
+import PqStealth.UnintendedKey
+import PqStealth.UnintendedKeyMLKEM
+import PqStealth.CCAHybridSim
+import PqStealth.CCAHybridReal
 import PqStealth.Axioms
 
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid

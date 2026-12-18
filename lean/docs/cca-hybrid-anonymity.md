@@ -101,7 +101,10 @@ Pr[badOther] ≤ (named term, see below)
   ML-KEM that value is the implicit-rejection output derived from the secret
   `z`, so this term needs its own named hypothesis (an unpredictability bound on
   the rejection value under the unintended key). It is the cross-key
-  consistency risk, and it is in the statement because it is concrete.
+  consistency risk, and it is in the statement because it is concrete. The game
+  is `UKG_Game` and its ML-KEM-768 bound is `UKG_Advantage_le_jpred`
+  (`unintended-key-bound.md`): a reduction to a two-key prediction game on the
+  rejection function, plus the wrong-key re-encryption accept probability.
 - The decapsulation-query count `qD` enters the leg-2 reduction and the
   consistency of fresh answers across repeated queries; this is where query
   counting does real work (it does not, and cannot, repair the ε forms; see

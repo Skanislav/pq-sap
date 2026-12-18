@@ -103,7 +103,7 @@ noncomputable def fixedCombinerImpl
     QueryImpl (combinerROSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) ProbComp :=
   (HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) +
     (show QueryImpl (combinerSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) ProbComp from
-      fun x => (pure (h x) : ProbComp K))
+      ⟨fun x => (pure (h x) : ProbComp K)⟩)
 
 /-- Uniform sampling passes through the fixed-function handler untouched, so a
 lifted component computation is unchanged. -/
