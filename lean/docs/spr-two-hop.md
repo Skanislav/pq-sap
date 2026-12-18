@@ -23,10 +23,10 @@ both public keys and the ciphertext. The distinguisher is exactly
 adversary have the same shape.
 
 Still open beyond that file: anonymity → MLWE for ML-KEM, the deeper piece
-VCVio does not cover (Grubbs–Maram–Paterson), which is where the novel work
+VCVio does not cover (see `fo-anonymity-lift.md`), which is where the novel work
 sits.
 
-## The SPR route (Grubbs–Maram–Paterson EC'22; Maram–Xagawa PKC'23)
+## The SPR route (Xagawa EC'22; Maram–Xagawa PKC'23)
 
 Neither VCVio nor FIPS 203 supplies `anonymity → MLWE` for ML-KEM. The route
 the literature takes goes through SPR — *strong pseudorandomness* of
@@ -34,6 +34,8 @@ ciphertexts: a challenge ciphertext is indistinguishable from one produced by a
 key-independent simulator (for ML-KEM: uniform bytes). If ciphertexts are
 indistinguishable from key-independent, they cannot reveal which key they were
 made for.
+
+The route is Xagawa (ePrint 2021/1323): Theorem 2.5 is the two SPR hops plus one identical-distribution step that `KEM.anonAdvantage_le_sprAdv` and `KEM.ANO_CCA_Advantage_le_of_spr_full` prove, and §4 gives SPR-CCA of the FO variants from strong disjoint-simulatability. Grubbs–Maram–Paterson (EC'22) prove ANON-CCA directly by simulating both decapsulation oracles. That needs `K = H(μ, c)` and collision-freeness of `T[PKE, G]` ([GMP21a] Theorem 5, as cited by Xagawa, whose Theorem 2.4 restates it). Maram–Xagawa (PKC'23, ePrint 2022/1696) carry the SPR route to round-3 Kyber.
 
 `AnonymityFromSPR.lean` machine-checks that implication and leaves the lattice
 content as two named per-branch SPR quantities:
@@ -69,13 +71,11 @@ Both hops land on VCVio's `LearningWithErrors.advantage`.
   is now `KEM.ANO_CCA_Advantage_le_of_spr_full` (`KEMAnonymity.lean`) with the
   concrete instance `mlkem768_ANO_CCA_Advantage_le_sprTerms` (`SPRTwoHop.lean`);
   what it consumes is exactly the two per-branch SPR terms computed here, so the
-  residual is this file's named terms, not a new game. The FO/implicit-rejection
-  subtlety (Maram–Xagawa's counterexample to a naive `ANO-CCA ≤ ANO-CPA + ε`) is
-  why the lift carries a key-independent simulator and a bad event rather than a
-  black-box FO step — see `fo-anonymity-lift.md`.
-* FIPS 203's final KDF hashes only the message-derived secret and does **not**
-  hash the ciphertext. That is what makes the modular route applicable; a
-  ciphertext-hashing KDF would need a different argument.
+  residual is this file's named terms, not a new game. Bounding those CCA-context terms at ML-KEM-768 is the open step; `SPRCCA` restates them as SPR-CCA advantages of named reductions, and `fo-anonymity-lift.md` records what the literature proves and what closing it here takes.
+* FIPS 203 sets `K = G₀(m ‖ H(ek))` and rejects with `J(z ‖ c)`, so the key does not hash the ciphertext.
+* That is the SXY shape of Xagawa's Theorem 4.1, which reaches SPR-CCA from strong disjoint-simulatability and δ-correctness with one decapsulation oracle.
+* GMP's two-oracle simulation needs `K = H(μ, c)` and does not apply.
+* Round-3 Kyber's `K = H(K̄, H'(c))` is the pre-key / nested-RO case that Xagawa's Appendix L leaves open in the QROM; FIPS 203 removed it. Maram–Xagawa (PKC'23, Theorem 2) later proved it SPR-CCA in the QROM.
 
 ## The capstone
 

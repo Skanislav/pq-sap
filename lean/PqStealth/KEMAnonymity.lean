@@ -34,9 +34,12 @@ variant here is the deployed-adversary refinement.
 `ANO_CCA_Advantage_le_of_spr_full` extends the bound to the **full CCA
 adversary** — one that queries the decapsulation oracle: the hidden-bit
 decomposition and SPR triangle were generic in the adversary all along.
-Bounding the SPR terms themselves at ML-KEM-768 (seeded-MLWE chain plus the
-ROM/PRF and collision terms of Maram–Xagawa's Theorem 2, per
-the Maram–Xagawa Theorem 2 paper verification) is what remains.
+Bounding the SPR terms themselves at ML-KEM-768 is what remains. For the CPA context,
+`SPRTwoHop` reduces them to three MLWE hops plus two named idealization terms (primitive,
+key-generation); the CCA context instead needs an SPR-CCA bound, whose paper form for FIPS
+203's SXY transform is Xagawa's Theorem 4.1 (ePrint 2021/1323). Maram–Xagawa (ePrint
+2022/1696) prove the analogous bound for round-3 Kyber's `K = H(K̄, H'(c))` shape, which
+FIPS 203 does not use.
 `anonymity → MLWE` for ML-KEM is the open piece (`AnonymityFromSPR`).
 -/
 
@@ -577,13 +580,10 @@ adversary's ANO-CCA advantage is bounded by the same two per-branch SPR terms:
 distinguishing honest encapsulation under key `b` from the key-independent
 simulator `sim`, in the full CCA context with live decapsulation oracles.
 
-This is the shape Maram–Xagawa (PKC 2023, eprint 2022/1696) need on the way to
-their SPR-CCA ⇒ ANO-CCA corollary: what remains to close the deployed-adversary
-claim is bounding the SPR terms themselves for ML-KEM-768 — the seeded-MLWE
-chain of `SPRTwoHop` plus the ROM/PRF and collision terms their Theorem 2
-names. Same runtime-coherence hypotheses as the lifted variant; proved with
-the identical tactic structure (verified against the paper text, see
-Maram–Xagawa, eprint 2022/1696). -/
+This is Xagawa's Theorem 2.5 (SPR-CCA ⇒ ANON-CCA, ePrint 2021/1323), which Maram–Xagawa
+(PKC 2023, ePrint 2022/1696) also use; `SPRCCA` restates the two terms as SPR-CCA advantages
+of named reductions. What remains is bounding those terms at ML-KEM-768. Same
+runtime-coherence hypotheses as the lifted variant. -/
 theorem ANO_CCA_Advantage_le_of_spr_full {ι : Type} {spec : OracleSpec ι}
     [OracleSpec.UniformAnswerMeasure spec]
     {K PK SK C : Type} [DecidableEq C]
@@ -738,8 +738,7 @@ def StealthScheme.ofKEMFull [DecidableEq Aux] (kem : KEM PK SK C K)
     pure (k?.elim false fun k => decide (ca.2 = auxGen k sk.2))
 
 /-- **Detection completeness.** A recipient always detects an announcement
-addressed to them, given only VCVio's `KEMScheme.PerfectlyCorrect`. That
-hypothesis is doing the work: `deadKEM_ofKEMFull_not_perfectlyComplete`. -/
+addressed to them, given only VCVio's `KEMScheme.PerfectlyCorrect`. -/
 theorem perfectlyComplete_ofKEMFull [DecidableEq K] [DecidableEq Aux]
     (kem : KEM PK SK C K) (auxGen : K → PK → Aux)
     (hkem : kem.PerfectlyCorrect ProbCompRuntime.probComp) :

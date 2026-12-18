@@ -46,14 +46,35 @@ Open pull requests, stacked in this order, add the rest of the ERC-8441 work:
   its anonymity term is the CPA advantage; it is stated through the ANO-CCA game
   only because the two are equal for an adversary that never queries the oracle
   (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`). A CCA anonymity bound for
-  the **hybrid**, ML-KEM **IND-CCA**, and a match / no-match (plaintext-checking)
-  oracle are not proved; the last is the residual threat model in
+  the **hybrid** and ML-KEM **IND-CCA** are not proved. Against a match / no-match
+  (plaintext-checking) oracle only the embedding into ANO-CCA is proved
+  (`ANO_PCA_Advantage_eq_ANO_CCA`); the residual threat model is
   [`lean/docs/match-oracle-threat-model.md`](lean/docs/match-oracle-threat-model.md).
-  For an oracle-querying adversary `SPRTwoHop` only bounds ML-KEM ANO-CCA by two SPR terms
-  (wiring with no extra hypotheses); those terms are reduced to MLWE for the CPA context only,
-  and their CCA refinement is open. A bound quantified over all adversaries is
-  vacuous for a computational assumption, even with a query budget, so these need
-  a named reduction.
+  advantages of named reductions (`mlkem768_ANO_CCA_Advantage_le_SPR_CCA`; Xagawa,
+  ePrint 2021/1323, Theorem 2.5). The repo's ANO-CCA adversary never receives the
+  challenge key, so this is Xagawa's wANON-CCA, which that proof covers a fortiori.
+  SPR is reduced to MLWE for the CPA context only; the CCA-context bound is open
+  (its paper form for the SXY shape FIPS 203 instantiates, up to deriving `K` and `r`
+  from one hash of `m ‖ H(ek)`, is Xagawa's Theorem 4.1, in the quantum ROM). A bound
+  quantified over all adversaries is vacuous for a computational assumption, even with
+  a query budget, so these need a named reduction.
+- **Detection soundness** is bounded only through named terms.
+  `scheme3_falsePositiveRate_le` gives an SPR advantage, a smoothness (SSMT-CCA)
+  advantage and an aux-collision probability. The two reductions make no decapsulation
+  query, so these are CPA-context advantages (Xagawa's GOAL-CPA, Def. 2.9). The SPR term
+  includes the key, so `sprAdv_le_three_mlwe_compressed`, which is ciphertext-only, does
+  not cover it. None is bounded for the ML-KEM-768 hybrid.
+- **Completeness.** `scheme3_completeWithin` bounds missed detections by the hybrid KEM's
+  decapsulation failure `δ`. For the ECDH/ML-KEM hybrid, `δ = δ₁ + δ₂`
+  (`scheme3HybridKEMOfComponents_deltaCorrect`). The ECDH leg has `δ₁ = 0`
+  (`KEM.ecdhKEM_correctOnSupport` with `KEM.deltaCorrect_zero_of_correctOnSupport`).
+  ML-KEM-768's `δ₂` (`2⁻¹⁶⁴·⁸`, FIPS 203 Table 1) is a hypothesis.
+- **Byte layer.** The combiner packers are injective on size-correct ML-KEM values
+  (`combinerPackers_injOn_witness`); that honest keys and ciphertexts are
+  size-correct, the compressed-point encoding, and the step from a random oracle on
+  bytes to one on tuples are not proved. SHA3-256 is modelled as a random oracle.
+  No theorem links the byte layer to `Scheme3`.
+- **secp256k1.** `Nat.Prime p` and the point order are explicit hypotheses.
 - Timing and other side channels. No game here models them.
 
 ## Build and check
