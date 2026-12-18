@@ -1,4 +1,5 @@
 import PqStealth.HybridKEM
+import PqStealth.HybridRO
 
 /-!
 # ERC-8441 scheme 3 announcement model
@@ -203,6 +204,68 @@ theorem scheme3HybridKEMOfComponents_perfectlyCorrect
   scheme3HybridKEM_perfectlyCorrect spendingPubGen _ <|
     KEM.parallel_perfectlyCorrect ecdhKem mlkem viewingPublicOfSecret
       encapsulationPublicOfSecret combine hviewing hencapsulation hecdh hmlkem
+
+/-- The scheme-3 hybrid KEM whose combiner is the random-oracle hybrid with its oracle
+answered by the fixed function `h` (`KEM.parallelROWith`). It is the object the
+random-oracle security statements are about; `scheme3HybridKEMROWith_eq` shows it is the
+`KEM.parallel` hybrid with combiner `fun a b c d e f => h (a, b, c, d, e, f)`. -/
+noncomputable def scheme3HybridKEMROWith
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret : Type}
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret : DecapsulationKey → EncapsulationKey)
+    (h : ViewingPub × EncapsulationKey × EphemeralPub × KemCiphertext × EcdhSecret × KemSecret →
+      HybridSecret) :
+    KEM
+      (Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey)
+      (Scheme3TrackingKey ViewingSecret DecapsulationKey)
+      (Scheme3Ciphertext EphemeralPub KemCiphertext)
+      HybridSecret :=
+  scheme3HybridKEM spendingPubGen
+    (KEM.parallelROWith ecdhKem mlkem viewingPublicOfSecret encapsulationPublicOfSecret h)
+
+/-- Fixing the oracle turns the random-oracle scheme-3 hybrid into the pure one. -/
+theorem scheme3HybridKEMROWith_eq
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret : Type}
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret : DecapsulationKey → EncapsulationKey)
+    (h : ViewingPub × EncapsulationKey × EphemeralPub × KemCiphertext × EcdhSecret × KemSecret →
+      HybridSecret) :
+    scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem viewingPublicOfSecret
+        encapsulationPublicOfSecret h =
+      scheme3HybridKEMOfComponents spendingPubGen ecdhKem mlkem viewingPublicOfSecret
+        encapsulationPublicOfSecret fun a b c d e f => h (a, b, c, d, e, f) := by
+  unfold scheme3HybridKEMROWith scheme3HybridKEMOfComponents
+  rw [KEM.parallelROWith_eq_parallel]
+
+/-- The random-oracle scheme-3 hybrid is perfectly correct under every fixed oracle. -/
+theorem scheme3HybridKEMROWith_perfectlyCorrect
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret : Type}
+    [DecidableEq EcdhSecret] [DecidableEq KemSecret] [DecidableEq HybridSecret]
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret : DecapsulationKey → EncapsulationKey)
+    (h : ViewingPub × EncapsulationKey × EphemeralPub × KemCiphertext × EcdhSecret × KemSecret →
+      HybridSecret)
+    (hviewing : ecdhKem.PublicKeyBound viewingPublicOfSecret)
+    (hencapsulation : mlkem.PublicKeyBound encapsulationPublicOfSecret)
+    (hecdh : ecdhKem.PerfectlyCorrect ProbCompRuntime.probComp)
+    (hmlkem : mlkem.PerfectlyCorrect ProbCompRuntime.probComp) :
+    (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem viewingPublicOfSecret
+      encapsulationPublicOfSecret h).PerfectlyCorrect ProbCompRuntime.probComp := by
+  rw [scheme3HybridKEMROWith_eq]
+  exact scheme3HybridKEMOfComponents_perfectlyCorrect spendingPubGen ecdhKem mlkem
+    viewingPublicOfSecret encapsulationPublicOfSecret _ hviewing hencapsulation hecdh hmlkem
 
 /-! ## Anonymity through the spending-key wrapper -/
 
