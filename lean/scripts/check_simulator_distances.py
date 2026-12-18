@@ -17,11 +17,11 @@ constants -- not small quantities that a proof could absorb:
    at `0.9262656353` from the honest compressed-ciphertext distribution.
 
 3. The scheme-3 `epk` leg: a 33-byte SEC1-compressed secp256k1 point is only one
-   of `2^264` 33-byte strings; exactly `2*(p-1)/2 = p-1` of them decode (both
-   parity tags, every valid x-coordinate; `-7` is not a cube mod `p`, so
-   `x^3 + 7 = 0` has no solution and every on-curve x contributes exactly one
-   of the two tags). A uniform-33-byte `epk` simulator is therefore at
-   `1 - (p-1)/2^264 = 255/256` from the honest ephemeral-key distribution.
+   of `2^264` 33-byte strings; exactly `n - 1` of them decode, one per affine
+   point (the cofactor is 1, so there are `n - 1` affine points, and `n` is
+   within `2^129` of `p`). A uniform-33-byte `epk` simulator is therefore at
+   `1 - (n-1)/2^264`, which is `255/256` to far more than the quoted digits,
+   from the honest ephemeral-key distribution.
 
 Stdlib only. Exit 1 on any drift, so a
 docstring that quotes a stale constant fails CI.
@@ -42,6 +42,8 @@ LEAN = ROOT / "lean" / "PqStealth"
 Q = 3329
 # secp256k1 field prime
 P_SECP256K1 = 2**256 - 2**32 - 977
+# secp256k1 group order; the curve has cofactor 1, so `n - 1` affine points
+N_SECP256K1 = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 # A compressed SEC1 point is 33 bytes: a 1-byte tag and a 32-byte x-coordinate.
 EPK_BITS = 264
 
@@ -136,9 +138,9 @@ def joint_tv(du: int, nu: int, dv: int, nv: int) -> float:
 
 def epk_uniform_bytes_tv() -> float:
     """TV between uniform 33-byte strings and a uniform valid compressed
-    secp256k1 point. Every on-curve x is reachable under both parity tags, and
-    `x^3 + 7 = 0` is unsolvable, so the valid encodings number `p - 1`."""
-    valid = P_SECP256K1 - 1
+    secp256k1 point. Each affine point has exactly one compressed encoding and
+    the cofactor is 1, so the valid encodings number `n - 1`."""
+    valid = N_SECP256K1 - 1
     tv = 1 - Decimal(valid) / Decimal(1 << EPK_BITS)
     return float(tv)
 
@@ -179,10 +181,8 @@ def main() -> int:
          32 * 10 * 3 * 8 // 10 == 768),
         ("v half is 256 coefficients (32*dv bytes = 128 B = 1024 bits / dv)",
          32 * 4 * 8 // 4 == 256),
-        ("epk valid encodings = p - 1 (no solution to x^3 + 7 = 0)",
-         # Euler's criterion for cubes (p = 1 mod 3): -7 is a cube iff
-         # (-7)^((p-1)/3) = 1 mod p.
-         pow((-7) % P_SECP256K1, (P_SECP256K1 - 1) // 3, P_SECP256K1) != 1),
+        ("epk valid encodings n - 1 is within 2^130 of p - 1 (Hasse bound)",
+         abs(N_SECP256K1 - P_SECP256K1 - 1) < 2**130),
         ("the u half dominates the total distance: adding v moves it below 1e-5",
          abs(joint_tv(10, 768, 4, 256) - product_tv(768, 10)) < 1e-5),
     ]

@@ -444,10 +444,15 @@ oracle, so `decapsInternal`, `jReject` and the `c = c'` re-encryption check neve
 appear in any game of the chain. The implicit-rejection caveat belongs to the
 ANO-CCA lift (Maram–Xagawa), not to this file.
 
-The per-branch SPR bound chains into
-`unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
+`ClosedUnlinkability.lean` proves the full composition:
+`mlkem768_unlinkAdvantage_le_three_mlwe_compressed` chains the per-branch
+SPR bound into `unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
 compressed-uniform simulator, so the ML-KEM-768 stealth unlinkability advantage
 is bounded by the two hiding terms, key independence, both named
 idealizations, and six seeded-MLWE advantages (keyHopAdv/ctHopAdv per branch,
 keyRestorationAdv per restoration). The encoding term vanishes by
 `encodingRegularity_mlkem768CompressedUniformCiphertext`.
+
+`Scheme3.scheme3_unlinkAdvantage_le_of_sprTerms` is the ERC-8441 scheme-3
+instance of the same shape: the four-term unlinkability bound with the
+anonymity slot replaced by the SPR-decomposed form above.

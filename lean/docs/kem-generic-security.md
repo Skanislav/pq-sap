@@ -64,7 +64,7 @@ that bounds the anonymity term by MLWE is **not landed**: the CPA part is
 The generic layer proves *no KEM secure*. It proves that the stealth-address
 argument depends on a KEM only through its IND-CCA and ANO-CCA advantages, and it
 exposes the ANO-CCA one as the term a new KEM must bound. The concrete reductions
-(seeded-MLWE decomposition of the SPR terms in `SPRTwoHop`, the implicit-rejection FO
+(seeded-MLWE decomposition of the SPR terms in `SPRTwoHop` and `ClosedUnlinkability`, the implicit-rejection FO
 lift of ANO-CPA to ANO-CCA) stay KEM-specific and stay where they were. A FrodoKEM or
 NewHope instantiation would bring its own analyses.
 
