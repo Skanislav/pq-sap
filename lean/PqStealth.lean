@@ -14,6 +14,8 @@ import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
+import PqStealth.SHA3ROGameLink
+import PqStealth.ByteTupleROGame
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM

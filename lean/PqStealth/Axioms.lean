@@ -14,6 +14,8 @@ import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
+import PqStealth.SHA3ROGameLink
+import PqStealth.ByteTupleROGame
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
@@ -554,3 +556,22 @@ none, by design.
 
 /-- info: 'PqStealth.scheme3_falsePositiveRate_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_falsePositiveRate_le
+
+/-! ## Idealized SHA3 random-oracle game (`SHA3ROGameLink`) -/
+
+/-- info: 'PqStealth.KEM.sampledCombinerGame_eq_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.sampledCombinerGame_eq_lazy
+
+/-- info: 'PqStealth.KEM.repeatedSHA3Game_eq_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.repeatedSHA3Game_eq_lazy
+
+/-! ## Adaptive byte-preimage and tuple random-oracle games (`ByteTupleROGame`) -/
+
+/-- info: 'PqStealth.ByteTupleROGame.adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.adaptive_evalDist
+
+/-- info: 'PqStealth.ByteTupleROGame.combiner_adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.combiner_adaptive_evalDist
+
+/-- info: 'PqStealth.ByteTupleROGame.mlkem768_adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.mlkem768_adaptive_evalDist

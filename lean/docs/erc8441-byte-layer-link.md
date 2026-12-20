@@ -36,28 +36,35 @@ the restriction to size-correct values is what makes the packers injective. Not 
 keys and ciphertexts are size-correct, and the compressed-point encoding. (`combineInput_injective`
 takes the `InjOn` hypothesis at `HybridCombineLink.lean:94`.)
 
-**Game-level step.** That a random oracle on bytes may stand in for one on tuples is needed only
-by the parked CCA-hybrid argument. `HybridRO` holds simulation and correctness lemmas
-(`parallelROWith_eq_parallel`, `parallelROWith_perfectlyCorrect`), none of which uses a
-random-oracle argument.
+**Game-level step.** `sampledCombinerGame_eq_lazy` identifies, for every adaptive game over the
+six-tuple combiner interface, a uniformly sampled complete function with VCVio's lazy random
+oracle. `ByteTupleROGame.adaptive_evalDist` couples the answers and restricted caches for every
+adaptive game routed through an injective byte encoder. `combiner_adaptive_evalDist` applies this
+to well-formed six-tuples with `CombinerPackers.InjOn`; `mlkem768_adaptive_evalDist` supplies the
+concrete size-correct ML-KEM-768 packers and protocol domain separator. These are equalities
+between *ideal* lazy random-oracle games, not claims about deterministic SHA3-256.
+`HybridRO` supplies the fixed-function handler and its simulation/correctness lemmas.
 
 ## Assumed (explicit hypotheses, not axioms)
 
 * `Nat.Prime Secp256k1.p`: needed for Mathlib's point group. Not proved (256-bit prime).
 * `PointOrderDividesN`: every point is killed by `n`, i.e. the group has order `n`. Not proved
   (it needs point counting for secp256k1).
-* SHA3-256 as a random oracle for the combiner. Not modelled: `hybridCombine` is a function on
-  bytes, and the hybrid theorems quantify over an abstract `combine`.
+* The *concrete deterministic* SHA3-256 function is not shown to have random-oracle output
+  distributions. `SHA3ROGameLink` models SHA3 as an independently sampled function instead;
+  this is an idealization, not a theorem about the deployed hash.
 * ML-KEM-768 ANO-CCA (the right-hand side of the headline bound).
 
 ## Not connected
 
 * **The packers themselves.** There is no compressed-point encoding (33 B, `0x02`/`0x03` ‖ x,
-  with its decoding and rejection rules); the point and ECDH packers are parameters. The ML-KEM key
-  and ciphertext packers are concrete (`mlkem768EkPacker`, `mlkem768CtPacker`) and injective on
-  size-correct values; that honestly generated values are size-correct is not proved.
-* **The game-level step.** That a random oracle on bytes may be replaced by one on tuples is
-  argued from `combineInput_injective`, not proved as a game equivalence.
+  with its decoding and rejection rules) on this branch; the point and ECDH packers are parameters.
+  The ML-KEM key and ciphertext packers are concrete (`mlkem768EkPacker`, `mlkem768CtPacker`) and
+  injective on size-correct values; that honestly generated values are size-correct is not proved.
+* **Unrestricted byte-to-tuple substitution.** The proved adaptive game equality requires
+  injectivity on the queried input domain; the ML-KEM instance restricts queries to size-correct
+  keys and ciphertexts. It does not justify arbitrary malformed inputs or identify concrete
+  SHA3-256 with the sampled oracle.
 * **Point validation is by type only.** A `Point` is the identity or an on-curve point. Decoding
   bytes to a `Point` is not modelled, and the identity is a legal ciphertext in this model.
 * **The offset, view tag, address derivation and announcement layout** are executable
