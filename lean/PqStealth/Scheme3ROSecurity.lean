@@ -1628,6 +1628,261 @@ theorem experiment_real_ideal_tv_le_min [SampleableType EcdhSecret] [SampleableT
     (hitProbability_ideal_le_ecdh spendingPubGen ecdhKem mlkem viewTag stealthAddress adv q hq)
     (hitProbability_ideal_le_mlkem spendingPubGen ecdhKem mlkem viewTag stealthAddress adv q hq)
 
+/-- Adapt an adversary to a partial address function without passing a failure to it.
+The failed branch performs no oracle queries. -/
+def guardAdversary
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address) :
+    Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag (Option Address) :=
+  fun m₀ m₁ ann =>
+    match ann.2.2 with
+    | none => pure false
+    | some address => adv m₀ m₁ (ann.1, (ann.2.1, address))
+
+omit [DecidableEq ViewingPub] [DecidableEq EncapsulationKey] [DecidableEq EphemeralPub]
+  [DecidableEq KemCiphertext] [DecidableEq EcdhSecret] [DecidableEq KemSecret]
+  [SampleableType HybridSecret] in
+/-- The guarded adapter preserves the original direct-query budget. -/
+theorem guardAdversary_makesAtMostQueries
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address)
+    (q : ℕ) (hq : MakesAtMostQueries adv q) :
+    MakesAtMostQueries (guardAdversary adv) q := by
+  intro m₀ m₁ ann
+  cases h : ann.2.2 with
+  | none =>
+    simpa only [guardAdversary, h] using
+      (isQueryBoundP_pure (spec := KEM.combinerROSpec ViewingPub EncapsulationKey EphemeralPub
+        KemCiphertext EcdhSecret KemSecret HybridSecret) (fun t => t.isRight) false q)
+  | some address =>
+    simpa only [guardAdversary, h] using hq m₀ m₁ (ann.1, (ann.2.1, address))
+
+/-- One-shot passive game with an aborting partial address derivation. Failure is not
+shown to the adversary, and success retains both the verdict and the direct-query hit flag. -/
+noncomputable def guardedExperiment
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address)
+    (real : Bool) : ProbComp (Option (Bool × Bool)) := do
+  let sp₀ ← spendingPubGen
+  let e₀ ← ecdhKem.keygen
+  let p₀ ← mlkem.keygen
+  let sp₁ ← spendingPubGen
+  let e₁ ← ecdhKem.keygen
+  let p₁ ← mlkem.keygen
+  let b ← ($ᵗ Bool : ProbComp Bool)
+  let m₀ : Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey :=
+    ⟨sp₀, e₀.1, p₀.1⟩
+  let m₁ : Scheme3MetaAddress SpendingPub ViewingPub EncapsulationKey :=
+    ⟨sp₁, e₁.1, p₁.1⟩
+  let m := if b then m₁ else m₀
+  let ec ← ecdhKem.encaps m.viewingPub
+  let pq ← mlkem.encaps m.encapsulationKey
+  let challenge := (m.viewingPub, m.encapsulationKey, ec.1, pq.1, ec.2, pq.2)
+  let (secret, cache) ← if real then
+    ((KEM.combinerSpec ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret).randomOracle challenge).run ∅
+    else do
+      let secret ← ($ᵗ HybridSecret : ProbComp HybridSecret)
+      pure (secret, ∅)
+  match stealthAddress m.spendingPub secret with
+  | none => pure none
+  | some address =>
+    let ann : Scheme3Announcement EphemeralPub KemCiphertext ViewTag Address :=
+      (⟨ec.1, pq.1⟩, (viewTag secret, address))
+    let (guess, finalState) ← runAdversary challenge adv m₀ m₁ ann (cache, false)
+    pure (some (b == guess, finalState.2))
+
+/-- The guarded games agree until the ideal adversary hits the challenge; on guard failure
+both games abort before running an adversary. -/
+theorem guardedExperiment_until_bad_coupling
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address) :
+    RelTriple (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv false)
+      (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv true)
+      (fun i r => (∃ x, i = some x ∧ x.2 = true) ∨ i = r) := by
+  simp only [guardedExperiment, Bool.false_eq_true, ↓reduceIte, randomOracle.run_eq,
+    KEM.empty_cache_apply, bind_assoc, pure_bind]
+  repeat' first
+    | (apply relTriple_bind (relTriple_refl _); intro a b hab; subst b)
+  split
+  · exact relTriple_pure_pure (Or.inr rfl)
+  · apply relTriple_bind (trackingImpl_coupling _ _ _ _ (stateRelated_empty_seeded _ _))
+    intro i r hir
+    apply relTriple_pure_pure
+    rcases hir with hb | ⟨heq, hs⟩
+    · exact Or.inl ⟨_, rfl, hb⟩
+    · right
+      simp only [heq, hs.1, hs.2.1]
+
+omit [DecidableEq ViewingPub] [DecidableEq EncapsulationKey] [DecidableEq EphemeralPub]
+  [DecidableEq KemCiphertext] [DecidableEq EcdhSecret] [DecidableEq KemSecret]
+  [SampleableType HybridSecret] in
+/-- Any coupling agreeing outside an ideal bad event bounds the output total variation. -/
+theorem until_bad_tv {α : Type} [MeasurableSpace α] (real ideal : ProbComp α) (bad : α → Prop)
+    (h : RelTriple ideal real (fun i r => bad i ∨ i = r)) :
+    measureETVDist real ideal ≤ Pr{let i ← ideal}[bad i] := by
+  refine iSup_le fun A => ?_
+  have hA (oa : ProbComp α) :
+      𝒟[oa] A.1 = Pr{let z ← oa}[z ∈ A.1] := by
+    have he := prEvent_eq_evalDist oa (· ∈ A.1) A.2.mem
+    rw [Set.ofPred_mem_eq] at he
+    exact he.symm
+  rw [hA, hA]
+  apply ENNReal.absDiff_le_iff.2
+  constructor
+  · calc
+      Pr{let r ← real}[r ∈ A.1] ≤ Pr{let i ← ideal}[i ∈ A.1 ∨ bad i] :=
+        prEvent_le_of_relTriple (relTriple_symm h) (by
+          intro r i hri hr
+          rcases hri with hi | hir
+          · exact Or.inr hi
+          · exact Or.inl (hir ▸ hr))
+      _ ≤ Pr{let i ← ideal}[i ∈ A.1] + Pr{let i ← ideal}[bad i] :=
+        prEvent_or_le ideal _ _
+  · have hgood :
+        Pr{let i ← ideal}[i ∈ A.1 ∧ ¬ bad i] ≤ Pr{let r ← real}[r ∈ A.1] :=
+      prEvent_le_of_relTriple h (by
+        intro i r hir hi
+        rcases hir with hb | heq
+        · exact (hi.2 hb).elim
+        · exact heq ▸ hi.1)
+    calc
+      Pr{let i ← ideal}[i ∈ A.1] ≤
+          Pr{let i ← ideal}[(i ∈ A.1 ∧ ¬ bad i) ∨ bad i] :=
+        prEvent_mono _ _ _ (by
+          intro i hi
+          by_cases hb : bad i
+          · exact Or.inr hb
+          · exact Or.inl ⟨hi, hb⟩)
+      _ ≤ Pr{let i ← ideal}[i ∈ A.1 ∧ ¬ bad i] +
+            Pr{let i ← ideal}[bad i] := prEvent_or_le ideal _ _
+      _ ≤ Pr{let r ← real}[r ∈ A.1] + Pr{let i ← ideal}[bad i] :=
+        add_le_add hgood le_rfl
+
+/-- The guarded one-shot game's real/ideal distance is bounded by its ideal hit event. -/
+theorem guardedExperiment_real_ideal_tv_le_hit
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address) :
+    measureETVDist
+      (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv true)
+      (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv false) ≤
+    Pr{let i ← guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv false}[
+      ∃ x, i = some x ∧ x.2 = true] :=
+  until_bad_tv _ _ _ (guardedExperiment_until_bad_coupling spendingPubGen ecdhKem mlkem
+    viewTag stealthAddress adv)
+
+/-- The guarded game's hit flag has the same law as the total-address game's hit flag
+with the zero-query guard adapter. -/
+theorem guardedExperiment_hit_eq_wrapped
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address) (real : Bool) :
+    (fun z : Option (Bool × Bool) => z.elim false Prod.snd) <$>
+        guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv real =
+      Prod.snd <$> experiment spendingPubGen ecdhKem mlkem viewTag stealthAddress
+        (guardAdversary adv) real := by
+  cases real <;>
+    simp only [guardedExperiment, experiment, Bool.false_eq_true, ↓reduceIte,
+      randomOracle.run_eq, KEM.empty_cache_apply, map_eq_bind_pure_comp, bind_assoc, pure_bind]
+  all_goals
+    repeat' first | (apply bind_congr; intro _)
+    split <;> simp_all only [guardAdversary, runAdversary, simulateQ_pure, StateT.run_pure,
+      bind_assoc, pure_bind, Option.elim_none, Option.elim_some, Function.comp_apply]
+
+/-- The guarded hit event has exactly the probability of the wrapped total game's hit. -/
+theorem guardedExperiment_hitProbability_eq
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address) (real : Bool) :
+    Pr{let i ← guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv real}[
+      ∃ x, i = some x ∧ x.2 = true] =
+    hitProbability spendingPubGen ecdhKem mlkem viewTag stealthAddress (guardAdversary adv)
+      real := by
+  have hevents (i : Option (Bool × Bool)) :
+      (∃ x, i = some x ∧ x.2 = true) ↔ i.elim false Prod.snd = true := by
+    cases i with
+    | none =>
+      constructor
+      · rintro ⟨_, h, _⟩
+        cases h
+      · intro h
+        cases h
+    | some x =>
+      constructor
+      · rintro ⟨_, h, hx⟩
+        cases h
+        exact hx
+      · intro hx
+        exact ⟨x, rfl, hx⟩
+  calc
+    _ = Pr{let i ← (guardedExperiment spendingPubGen ecdhKem mlkem viewTag
+        stealthAddress adv real)}[i.elim false Prod.snd = true] :=
+      prEvent_congr _ _ _ hevents
+    _ = Pr{let b ← ((fun z : Option (Bool × Bool) => z.elim false Prod.snd) <$>
+        guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv real)}[
+        b = true] := by rw [prEvent_map]
+    _ = Pr{let b ← (Prod.snd <$> experiment spendingPubGen ecdhKem mlkem viewTag
+        stealthAddress (guardAdversary adv) real)}[b = true] := by
+      rw [guardedExperiment_hit_eq_wrapped]
+    _ = _ := by rw [prEvent_map, hitProbability]
+
+/-- The guarded game's real/ideal distance is bounded by the same minimum of averaged
+component hit bounds, for the zero-query guard adapter. -/
+theorem guardedExperiment_real_ideal_le_min
+    [SampleableType EcdhSecret] [SampleableType KemSecret]
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewTag : HybridSecret → ViewTag)
+    (stealthAddress : SpendingPub → HybridSecret → Option Address)
+    (adv : Adversary SpendingPub ViewingPub EncapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret ViewTag Address)
+    (q : ℕ) (hq : MakesAtMostQueries adv q) :
+    measureETVDist
+      (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv true)
+      (guardedExperiment spendingPubGen ecdhKem mlkem viewTag stealthAddress adv false) ≤
+    min
+      ((ecdhHitBound spendingPubGen ecdhKem mlkem viewTag stealthAddress
+          (guardAdversary adv) q false +
+        ecdhHitBound spendingPubGen ecdhKem mlkem viewTag stealthAddress
+          (guardAdversary adv) q true) / 2)
+      ((mlkemHitBound spendingPubGen ecdhKem mlkem viewTag stealthAddress
+          (guardAdversary adv) q false +
+        mlkemHitBound spendingPubGen ecdhKem mlkem viewTag stealthAddress
+          (guardAdversary adv) q true) / 2) := by
+  refine (guardedExperiment_real_ideal_tv_le_hit spendingPubGen ecdhKem mlkem viewTag
+    stealthAddress adv).trans ?_
+  rw [guardedExperiment_hitProbability_eq]
+  exact le_min
+    (hitProbability_ideal_le_ecdh spendingPubGen ecdhKem mlkem viewTag stealthAddress
+      (guardAdversary adv) q (guardAdversary_makesAtMostQueries adv q hq))
+    (hitProbability_ideal_le_mlkem spendingPubGen ecdhKem mlkem viewTag stealthAddress
+      (guardAdversary adv) q (guardAdversary_makesAtMostQueries adv q hq))
+
 end Game
 end Scheme3ROSecurity
 end PqStealth

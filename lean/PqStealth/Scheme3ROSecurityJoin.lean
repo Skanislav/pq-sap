@@ -1,3 +1,4 @@
+import PqStealth.MLKEM
 import PqStealth.Scheme3ROSecurity
 
 /-! Passive Scheme 3 announcements in the fixed-function and lazy-oracle models.
@@ -308,3 +309,47 @@ end LazyOracle
 
 end Scheme3ROSecurityJoin
 end PqStealth
+
+namespace PqStealth.Scheme3ROSecurityJoin
+
+open MLKEM MLKEM.Concrete
+
+/-- Fixed-function passive announcement bound at ML-KEM-1024. The hybrid IND-CPA,
+auxiliary-key dependence, and ciphertext anonymity terms remain explicit residuals. -/
+theorem announcement_unlinkAdvantage_le_indCpa_1024
+    {SpendingPub ViewingPub ViewingSecret EphemeralPub EcdhSecret ViewTag Address : Type}
+    [DecidableEq ViewTag] [DecidableEq Address]
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret :
+      DecapsulationKey mlkem1024 mlkem1024Encoding → EncapsulationKey mlkem1024 mlkem1024Encoding)
+    (h : ViewingPub × EncapsulationKey mlkem1024 mlkem1024Encoding × EphemeralPub ×
+      Ciphertext mlkem1024 mlkem1024Encoding × EcdhSecret × SharedSecret → SharedSecret)
+    (viewTag : SharedSecret → ViewTag)
+    (stealthAddress : SpendingPub → SharedSecret → Address)
+    (adv : StealthScheme.UnlinkAdv
+      (Scheme3MetaAddress SpendingPub ViewingPub (EncapsulationKey mlkem1024 mlkem1024Encoding))
+      (Scheme3Announcement EphemeralPub (Ciphertext mlkem1024 mlkem1024Encoding)
+        ViewTag Address)) :
+    (StealthScheme.scheme3
+      (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem1024KEM viewingPublicOfSecret
+        encapsulationPublicOfSecret h) viewTag stealthAddress).unlinkAdvantage adv ≤
+      (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv
+          (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem1024KEM viewingPublicOfSecret
+            encapsulationPublicOfSecret h) (scheme3Aux viewTag stealthAddress) adv true)).toReal +
+      auxKeyIndependence
+        (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem1024KEM viewingPublicOfSecret
+          encapsulationPublicOfSecret h) (scheme3Aux viewTag stealthAddress) adv +
+      (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem1024KEM viewingPublicOfSecret
+        encapsulationPublicOfSecret h).anonAdvantage
+          (adv.cipherOf (scheme3Aux viewTag stealthAddress)) +
+      (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
+        (indCpaAdv
+          (scheme3HybridKEMROWith spendingPubGen ecdhKem mlkem1024KEM viewingPublicOfSecret
+            encapsulationPublicOfSecret h) (scheme3Aux viewTag stealthAddress) adv false)).toReal :=
+  announcement_unlinkAdvantage_le_indCpa spendingPubGen ecdhKem mlkem1024KEM
+    viewingPublicOfSecret encapsulationPublicOfSecret h viewTag stealthAddress adv
+
+end PqStealth.Scheme3ROSecurityJoin

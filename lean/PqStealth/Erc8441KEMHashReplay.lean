@@ -28,11 +28,11 @@ def hashG (input : ByteArray) : Seed32 × Seed32 :=
   (byteArrayToVector digest 0 32, byteArrayToVector digest 32 32)
 
 /-- FFI-free primitive bundle used only by the scanner replay. -/
-def primitives : Primitives mlkem768 mlkem768Encoding where
-  gKeygen := fun d => hashG ((vectorToByteArray d).push mlkem768.k.toUInt8)
+def primitives : Primitives mlkem1024 mlkem1024Encoding where
+  gKeygen := fun d => hashG ((vectorToByteArray d).push mlkem1024.k.toUInt8)
   sampleNTT := fun rho j i => sampleNTT rho j.val i.val
-  prfEta1 := prfCBD mlkem768.eta1
-  prfEta2 := prfCBD mlkem768.eta2
+  prfEta1 := prfCBD mlkem1024.eta1
+  prfEta2 := prfCBD mlkem1024.eta2
   gEncaps := fun m h => hashG (vectorToByteArray m ++ vectorToByteArray h)
   hEncapsulationKey := fun t rho =>
     byteArrayToVector (sha3_256 ((show ByteArray from t) ++ vectorToByteArray rho)) 0 32

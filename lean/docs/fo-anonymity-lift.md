@@ -1,14 +1,14 @@
 # The FO anonymity lift — `ANO-CCA` for adversaries that query decapsulation
 
-Scope: the open arrow in the ML-KEM recipient-anonymity chain: bounding the CCA-context SPR terms. Design record; no theorem is claimed here that is not in `lean/PqStealth/`.
+Scope: historical design analysis of the ML-KEM recipient-anonymity chain and CCA-context SPR terms. The active profile is Scheme 3 / ML-KEM-1024 reference profile (PR #25), distinct from the published ERC draft's ML-KEM-768. No theorem is claimed here that is not in `lean/PqStealth/`; this note is not an active source map.
 
 ## Where the chain bottoms out
 
 - `ANO_CCA_Advantage_le_of_spr` (`KEMAnonymity.lean`) bounds the ANO-CCA advantage of a CPA adversary lifted into the CCA game (`adv.toANO_CCA`, which never queries decapsulation) by the two per-branch SPR terms.
 - `ANO_CCA_Advantage_le_of_spr_full` (`KEMAnonymity.lean`) extends the bound to a decapsulation-querying adversary.
 - `mlkem768_ANO_CCA_Advantage_le_sprTerms` (`SPRTwoHop.lean`) instantiates the bound at ML-KEM-768. Its CPA-context terms are bounded by seeded MLWE, up to named idealization terms.
-- `KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage` and `mlkem768_ANO_CCA_Advantage_le_SPR_CCA` (`SPRCCA`) restate those terms as SPR-CCA advantages of named reductions.
-- Open: bounding `KEM.SPR_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp mlkem768CompressedUniformCiphertext B` for the reductions `B` that `SPRCCA` names.
+- The separate CCA status note records historical work and is not an active source dependency or a result for the 1024 reference profile.
+- Open: the classical-ROM CCA-context SPR residuals for ML-KEM-768; no such historical result is reused as evidence for ML-KEM-1024.
 
 ## What the literature proves about the lift
 

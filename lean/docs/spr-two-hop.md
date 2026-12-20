@@ -67,11 +67,12 @@ Both hops land on VCVio's `LearningWithErrors.advantage`.
 
 ### Caveats for the analysis
 
-* This is the **CPA-level** statement. The lift to a decap-*querying* adversary
-  is now `KEM.ANO_CCA_Advantage_le_of_spr_full` (`KEMAnonymity.lean`) with the
-  concrete instance `mlkem768_ANO_CCA_Advantage_le_sprTerms` (`SPRTwoHop.lean`);
-  what it consumes is exactly the two per-branch SPR terms computed here, so the
-  residual is this file's named terms, not a new game. Bounding those CCA-context terms at ML-KEM-768 is the open step; `SPRCCA` restates them as SPR-CCA advantages of named reductions, and `fo-anonymity-lift.md` records what the literature proves and what closing it here takes.
+* This is historical **CPA-level ML-KEM-768** analysis. Its CCA-context
+  discussion and names do not describe the active ML-KEM-1024 reference
+  profile (PR #25), and none of these 768 results is reused as 1024 evidence.
+  The separate CCA status note is retained only as history; this file is not an
+  active source map. The active profile retains its own named conditional
+  assumptions and residuals.
 * FIPS 203 sets `K = G₀(m ‖ H(ek))` and rejects with `J(z ‖ c)`, so the key does not hash the ciphertext.
 * That is the SXY shape of Xagawa's Theorem 4.1, which reaches SPR-CCA from strong disjoint-simulatability and δ-correctness with one decapsulation oracle.
 * GMP's two-oracle simulation needs `K = H(μ, c)` and does not apply.

@@ -1,61 +1,32 @@
-# erc8441_ref — second implementation conformance harness (python)
+# ERC-8441 Scheme 3 / ML-KEM-1024 reference profile (PR #25)
 
-Clean-room reference implementation of **ERC-8441 schemeId 3** (hybrid
-ML-KEM-768 + secp256k1 stealth addresses) plus a runner that replays the
-ERC's own 29 published vectors (section-1 + section-2) byte-for-byte,
-anchored to NIST ACVP ML-KEM-768 cases for KEM behavior.
-
-Status: **30/30 checks PASS** (self-test included; exit 0).
+This isolated harness replays the frozen reference profile at merge
+`9e9b3bd615f5ef73c672b1e6d24b58856c314853`. It is not the currently
+published ERC draft profile (ML-KEM-768). The exact fixture provenance and
+SHA-256 digests are in `data/HASHES.txt`; ACVP source revision is
+`c719d09ba78c58c8a2083f0967c23fafb2e088bc`.
 
 ## Run
 
 ```sh
-cd python/erc8441_ref
-../.venv/bin/python run_vectors.py
+python run_vectors.py
+python run_vectors.py --row V3-01 --row V3-20
+python -m unittest -v test_profile
 ```
 
-## What is proven by this
+The full runner covers the frozen 30-row inventory only. It does not claim
+coverage of all 167 NIST cases. `--row` can be repeated; requested order is
+preserved, and unknown or duplicate IDs fail with exit 2 before fixture access.
 
-- Keygen: 128-byte seed, scalar/length/equality validation, determinism
-  against ACVP keygen tcId 26's `(d, z)` (V3-01/02/02a/09/10).
-- Meta-address decoding: 1250 B, both points on secp256k1, tag 0x02/0x03
-  only (V3-03/11/12).
-- Combiner: `SHA3-256(DS ‖ ss_ec ‖ ss_pq ‖ epk ‖ ct ‖ viewing_pk_ec ‖ ek)`,
-  DS first, every input bound (V3-05/06/06a/06b/07). `kyber_py` also
-  reproduces NIST's ACVP encapsulation-26 `(k, c)` from the same `(ek, m)`
-  (V3-06a internal check).
-- ECDH: x-coordinate-only, identical on both sides (V3-04).
-- Announcement wire: `epk ‖ ct` = 1121 B, view tag = metadata[0], trailing
-  token metadata ignored (V3-08/08a).
-- Scan: entry-point shape checks are skips, never errors; bad epk points
-  skip at entry; view-tag mismatch skips but records ss/derived tag; wrong
-  announced address skips; honest announcement matches to the derived
-  address (V3-08a/14/14b/15/17/18). ACVP decapsulation rows (tcId 86/88,
-  including implicit-rejection modified-ciphertext cases) drive the KEM
-  side via the expanded-dk form with the FIPS 203 layout
-  (`ek = dk[1152:2336]`, `K = SHA3-256(ek) = dk[2336:2368]`).
-- Offset: `H(ss) = SHA256("pq-stealth/offset/v1" ‖ ss)`, big-endian, with
-  the fail-not-reduce range check 0 < H < n (V1-01..05, section-1).
-- View tag: `SHA256("pq-stealth/view-tag/v1" ‖ ss)[0]`, 1 byte (V1-07).
-- Stealth key pair: `stealth_pk = spending_pk + H(ss)·G`, `stealth_sk =
-  (spending_sk + H(ss)) mod n`, near-n spending keys included, and the
-  pair self-consistency `stealth_sk·G = stealth_pk` (V3-16).
-- Address: keccak of the uncompressed stealth point minus the 0x04 prefix,
-  last 20 bytes, with EIP-55 checksum (V3-13).
-- ek validation: an ek failing FIPS 203's encapsulation input check is an
-  error at encapsulation and no announcement is made (V3-19).
+## Scope
 
-## Conformance posture
+The active profile uses 128-byte input seeds; 1634-byte meta-addresses;
+1601-byte `ephemeralPubKey` values; and ML-KEM-1024 EK, expanded DK, and
+ciphertext sizes 1568, 3168, and 1568 bytes. The local harness claims only
+byte-level agreement with the listed pinned vectors and the behavior exercised
+by those rows. Fixture execution is not a security proof. Historical 768
+vectors are not loaded or used as fallback. CCA claims are out of scope.
 
-The ERC text marks the domain-separator constant (`V3-05`/`V3-19` rows) as
-`provisional` — its own implementation produced these bytes and an
-independent blinded re-derivation from the prose agreed, but *no outside
-implementation had adopted it*. As of this harness there is now a second,
-codebase-disjoint implementation agreeing byte-for-byte on the full
-29-vector suite, including the DS rows.
-
-Self-test: the pure-Python secp256k1 is cross-checked against coincurve
-(libsecp256k1), including the observation that libsecp's
-`ecdh` = SHA-256 over the 33-byte compressed shared point (SP 800-56A
-compressed OtherInput). Probes that document intermediate derivations are
-kept under `probes/`.
+V3-20 uses the five seed-format cases (tcIds 85, 88, 90, 93, 98) from
+FIPS 203-tr1 group 5 and checks their complete payment path. See the pinned
+fixture manifest for upstream licensing and source details.

@@ -40,8 +40,11 @@ import PqStealth.Erc8441VectorExtras
 import PqStealth.Erc8441EnvelopeReplay
 import PqStealth.Erc8441AddressReplay
 import PqStealth.Erc8441SeedReplay
+import PqStealth.Erc8441SeedValidationReplay
 import PqStealth.Erc8441MetaValidationReplay
 import PqStealth.Erc8441MLKEMValidationReplay
+import PqStealth.Erc8441MLKEMReplay
+import PqStealth.Erc8441ScannerReplay
 import PqStealth.Secp256k1Codec
 import PqStealth.SecpHybridCombineLink
 import PqStealth.Axioms
@@ -49,10 +52,10 @@ import PqStealth.Axioms
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
 
 Importing this module brings in the whole development and, via
-`PqStealth.Axioms`, runs the axiom audit as part of the build. The modules are the
-algebraic core (`Blinding`, `Invariants`), the game layer (`Games`, `Reorder`,
-`KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`), the ML-KEM-768
-reduction to MLWE (`MLKEM`, `SPRTwoHop`) and the generic KEM layer with the
-parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`), plus `HybridRO`, the same hybrid with its combiner as a random oracle. Design essays:
-`docs/`.
+`PqStealth.Axioms`, runs the axiom audit as part of the build. The development
+includes the Scheme 3 / ML-KEM-1024 reference profile (PR #25), historical
+ML-KEM-768 results including its reduction to MLWE, and generic KEM and
+random-oracle game layers. The supported byte-game results use an abstract
+byte-typed ECDH KEM; they do not establish concrete secp256k1 byte transport.
+Design essays: `docs/`.
 -/

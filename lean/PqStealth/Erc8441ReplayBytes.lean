@@ -24,10 +24,10 @@ def parseSeed (b : ByteArray) : Option (ByteArray × ByteArray × ByteArray × B
     some (b.extract 0 32, b.extract 32 64, b.extract 64 96, b.extract 96 128)
   else none
 
-/-- Accept exactly 1250-byte meta-address envelopes, splitting spending, viewing, and EK. -/
+/-- Accept exactly 1634-byte meta-address envelopes, splitting spending, viewing, and EK. -/
 def parseMeta (b : ByteArray) : Option (ByteArray × ByteArray × ByteArray) :=
-  if b.size = 1250 then
-    some (b.extract 0 33, b.extract 33 66, b.extract 66 1250)
+  if b.size = 1634 then
+    some (b.extract 0 33, b.extract 33 66, b.extract 66 1634)
   else none
 
 /-- Keccak-derived address from a 65-byte uncompressed point, checking width and prefix only. -/

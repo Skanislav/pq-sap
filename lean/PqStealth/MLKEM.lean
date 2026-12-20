@@ -5,7 +5,10 @@ import LatticeCrypto.MLKEM.KEM
 import Extern.MLKEM.Instance
 
 /-!
-# ML-KEM-768
+# ML-KEM adapters and historical ML-KEM-768 bounds
+
+The active reference profile uses `mlkem1024KEM`; the 768-specific results below
+describe the historical profile.
 
 Proved: the three `DecidableEq` instances VCVio's concrete encoding lacks (it
 sets all encoded types to `ByteArray` but as a plain `def`); that the concrete
@@ -38,6 +41,18 @@ instance instDecidableEqMlkem768EncodedU : DecidableEq mlkem768Encoding.EncodedU
 
 /-- Decidable equality on the encoded ciphertext component `v`. -/
 instance instDecidableEqMlkem768EncodedV : DecidableEq mlkem768Encoding.EncodedV :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+/-- Decidable equality on the ML-KEM-1024 encoded public-key component. -/
+instance instDecidableEqMlkem1024EncodedTHat : DecidableEq mlkem1024Encoding.EncodedTHat :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+/-- Decidable equality on the ML-KEM-1024 encoded ciphertext component `u`. -/
+instance instDecidableEqMlkem1024EncodedU : DecidableEq mlkem1024Encoding.EncodedU :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+/-- Decidable equality on the ML-KEM-1024 encoded ciphertext component `v`. -/
+instance instDecidableEqMlkem1024EncodedV : DecidableEq mlkem1024Encoding.EncodedV :=
   inferInstanceAs (DecidableEq ByteArray)
 
 /-! ## The concrete ciphertext type is infinite
@@ -215,6 +230,13 @@ def mlkem768KEM :
       (DecapsulationKey mlkem768 mlkem768Encoding)
       (Ciphertext mlkem768 mlkem768Encoding) SharedSecret :=
   MLKEM.asKEMScheme concreteNTTRingOps mlkem768Encoding mlkem768Primitives
+
+/-- The concrete FIPS 203 ML-KEM-1024 adapter. -/
+def mlkem1024KEM :
+    KEM (EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (DecapsulationKey mlkem1024 mlkem1024Encoding)
+      (Ciphertext mlkem1024 mlkem1024Encoding) SharedSecret :=
+  MLKEM.asKEMScheme concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
 
 section Capstones
 

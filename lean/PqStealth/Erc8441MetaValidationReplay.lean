@@ -20,7 +20,7 @@ structure ValidatedMeta where
   /-- Parsed viewing point. -/
   viewing : Ec.Point
   /-- Parsed and canonicality-checked ML-KEM encapsulation key. -/
-  ek : EncapsulationKey mlkem768 mlkem768Encoding
+  ek : EncapsulationKey mlkem1024 mlkem1024Encoding
 
 /-- Check the complete envelope and all three public-key fields before returning them. -/
 def validateMeta (raw : ByteArray) : Option ValidatedMeta := do
@@ -41,7 +41,7 @@ theorem checkedMeta_rejects {α : Type} (raw : ByteArray) (receive : ValidatedMe
 
 -- The published V3-03 and V3-12 inputs are V3-11 with only the viewing field replaced.
 private def withViewing (viewing : ByteArray) : ByteArray :=
-  metaV311.extract 0 33 ++ viewing ++ metaV311.extract 66 1250
+  metaV311.extract 0 33 ++ viewing ++ metaV311.extract 66 1634
 
 private def badTag : ByteArray :=
   hexBA "053c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1"
@@ -68,14 +68,14 @@ theorem v311_valid_meta :
         (show ByteArray from validated.ek.tHatEncoded), vectorToByteArray validated.ek.rho)) =
       some (hexBA "034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
         hexBA "023c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b1",
-        metaV311.extract 66 1218, metaV311.extract 1218 1250) := by
+        metaV311.extract 66 1602, metaV311.extract 1602 1634) := by
   native_decide
 
 /-- The full gate rejects wrong lengths, an invalid spending point, and a noncanonical EK. -/
 theorem malformed_meta_rejected :
-    (validateMeta (metaV311.extract 0 1249)).isNone = true ∧
+    (validateMeta (metaV311.extract 0 1633)).isNone = true ∧
     (validateMeta (metaV311.push 0)).isNone = true ∧
-    (validateMeta (nonpoint ++ metaV311.extract 33 1250)).isNone = true ∧
+    (validateMeta (nonpoint ++ metaV311.extract 33 1634)).isNone = true ∧
     (validateMeta (metaV311.extract 0 66 ++
       PqStealth.Erc8441MLKEMValidationReplay.invalidEK)).isNone = true := by
   native_decide

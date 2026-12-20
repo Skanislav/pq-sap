@@ -179,15 +179,17 @@ abbrev WellFormedInput (V E P C S : Type) (wfE : Set E) (wfC : Set C) :=
   V × { e : E // e ∈ wfE } × P × { c : C // c ∈ wfC } × S × MLKEM.SharedSecret
 
 /-- Pack the well-formed tuple into the byte preimage used by the combiner. -/
-def encodeCombiner {V E P C S : Type} {wfE : Set E} {wfC : Set C}
-    (pk : CombinerPackers V E P C S) (ds : ByteArray)
+def encodeCombiner {V E P C S : Type} {ekBytes ctBytes : Nat} {wfE : Set E} {wfC : Set C}
+    (pk : CombinerPackers V E P C S ekBytes ctBytes) (ds : ByteArray)
     (x : WellFormedInput V E P C S wfE wfC) : ByteArray :=
   combineInput pk ds x.1 x.2.1.val x.2.2.1 x.2.2.2.1.val x.2.2.2.2.1 x.2.2.2.2.2
 
 omit [DecidableEq ByteArray] in
 /-- The protocol preimage is injective on the size-correct ML-KEM input subset. -/
-theorem encodeCombiner_injective {V E P C S : Type} {wfE : Set E} {wfC : Set C}
-    (pk : CombinerPackers V E P C S) (hpk : pk.InjOn wfE wfC) (ds : ByteArray) :
+theorem encodeCombiner_injective {V E P C S : Type} {ekBytes ctBytes : Nat}
+    {wfE : Set E} {wfC : Set C}
+    (pk : CombinerPackers V E P C S ekBytes ctBytes) (hpk : pk.InjOn wfE wfC)
+    (ds : ByteArray) :
     Function.Injective (encodeCombiner (wfE := wfE) (wfC := wfC) pk ds) := by
   intro x y h
   rcases x with ⟨v, e, p, c, s, q⟩
@@ -202,12 +204,12 @@ theorem encodeCombiner_injective {V E P C S : Type} {wfE : Set E} {wfC : Set C}
 
 /-- The full adaptive game law for well-formed combiner inputs, with no global assumption on
 the (infinite) ciphertext representation and no claim about deterministic SHA3 output. -/
-theorem combiner_adaptive_evalDist {V E P C S K X : Type}
+theorem combiner_adaptive_evalDist {V E P C S K X : Type} {ekBytes ctBytes : Nat}
     {wfE : Set E} {wfC : Set C}
     [DecidableEq (WellFormedInput V E P C S wfE wfC)]
     [SampleableType K] [MeasurableSpace X]
-    (pk : CombinerPackers V E P C S) (hpk : pk.InjOn wfE wfC) (ds : ByteArray)
-    (program : OracleComp (WellFormedInput V E P C S wfE wfC →ₒ K) X) :
+    (pk : CombinerPackers V E P C S ekBytes ctBytes) (hpk : pk.InjOn wfE wfC)
+    (ds : ByteArray) (program : OracleComp (WellFormedInput V E P C S wfE wfC →ₒ K) X) :
     𝒟[(simulateQ (ByteArray →ₒ K).randomOracle
       (OracleComp.RandomOracleRouting.route (encodeCombiner pk ds) program)).run' ∅] =
     𝒟[(simulateQ (WellFormedInput V E P C S wfE wfC →ₒ K).randomOracle
@@ -253,7 +255,7 @@ theorem mlkem768_adaptive_evalDist {K X : Type}
         (Vector UInt8 33)
         (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding)
         (Vector UInt8 32))
-    combinerPackers_injOn_witness (asciiBytes domainSeparator) program
+    combinerPackers768_injOn_witness (asciiBytes domainSeparator) program
 
 end ByteTupleROGame
 end PqStealth

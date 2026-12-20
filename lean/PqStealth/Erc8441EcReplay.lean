@@ -170,11 +170,11 @@ theorem scalar_controls :
 
 /-- V3-16 checks the actual offset, both keypairs, address, and public-key addition. -/
 theorem v316_stealth_keypairs :
-    let ss := hexBA "7ae80633e684e840812f564d69fee6e33e61b213a7d48c83f52920b40745ccf6"
+    let ss := hexBA "36d2e223ec5427f889e1fb976edd11fd0643fbdcb005305c31c3372a466a4a8b"
     let spending := 0x1111111111111111111111111111111111111111111111111111111111111111
     let spk := hexBA "034f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa"
     (offsetScalar ss).map (fun t => bytesBE t.val 32) =
-      some (hexBA "c501747dcccfa828e8054d1a984a5532b811b637de79935b74a499eb353a1c4f") ∧
+      some (hexBA "77a1eb0808fc3ffc86822d9e2515e1554f4b3304208bf3f54a72d46c424f89b7") ∧
     (do let (sk, pk) ← stealthKey spending ss
         let input ← parseCompressed spk
         let tweak ← offsetScalar ss
@@ -183,14 +183,14 @@ theorem v316_stealth_keypairs :
         let address ← addressFromUncompressed (uncompressed pk)
         pure (bytesBE sk 32, compressed pk, address, compressed sum,
           (scalarMult spending generator).map compressed)) =
-      some (hexBA "d612858edde0b939f9165e2ba95b6643c922c748ef8aa46c85b5aafc464b2d60",
-        hexBA "029941deafc792c5eb388cc67340915f641ab29bff4c4ca0858254d14035e613f5",
-        hexBA "1c41f46a98415cd7d6db5d3dc110f658ab04ef22",
-        hexBA "029941deafc792c5eb388cc67340915f641ab29bff4c4ca0858254d14035e613f5",
+      some (hexBA "88b2fc191a0d510d97933eaf3626f266605c4415319d05065b83e57d53609ac8",
+        hexBA "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df",
+        hexBA "ab406ee684c8c7c1df9bc48f1704a1de3cc0b5b7",
+        hexBA "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df",
         some spk) ∧
     (stealthKey (Secp256k1.n - 1) ss).map (fun (sk, pk) => (bytesBE sk 32, compressed pk)) =
-      some (hexBA "c501747dcccfa828e8054d1a984a5532b811b637de79935b74a499eb353a1c4e",
-        hexBA "0355f5b492e9e4027df3f060d250eb4c08cbef171d74c319ce436c6171a3a8d527") := by
+      some (hexBA "77a1eb0808fc3ffc86822d9e2515e1554f4b3304208bf3f54a72d46c424f89b6",
+        hexBA "0338f3a09c2609a94bd98e9fb192ef4c1956d86f88fb30180ce6404f19c22fe080") := by
   native_decide
 
 end PqStealth.Erc8441.VectorReplay.Ec

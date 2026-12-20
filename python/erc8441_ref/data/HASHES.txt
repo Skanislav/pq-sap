@@ -1,13 +1,18 @@
-section-1.json        e05a67608ee48776b91b2e685342815c1f90fb3f77c70c78ecc3ba7cc158d151
-section-2.json        7f73be77a3ac54b0da36712db03876e6fc52a051fe5f1417658c8a0571c10d60
-ml-kem-768-acvp.json  51c2802f9958f4efdbd04daf6f565c0890eb343fb8d665cb0618f515138a606b
+Scheme 3 / ML-KEM-1024 reference profile (PR #25)
 
-Source URLs (verified 2026-11-17):
-- section-1.json / section-2.json:
-  https://raw.githubusercontent.com/ethereum/ERCs/master/assets/erc-8441/vectors/
-  (ERC merged 2026-10-29; assets commit 4878022; asset dir listing matches
-   byte sizes 3093 / 104208)
-- ml-kem-768-acvp.json:
-  https://raw.githubusercontent.com/namnc/pq-stealth-scheme3-public/main/vectors/tier1/ml-kem-768-acvp.json
-  (first implementation's vendored ACVP subset: 3 keygen + 3 encapsulation +
-   10 decapsulation + 10 encapsulation_key_check cases)
+Pinned reference merge: 9e9b3bd615f5ef73c672b1e6d24b58856c314853
+Pinned ACVP source revision: c719d09ba78c58c8a2083f0967c23fafb2e088bc
+
+SHA-256 (exact upstream bytes):
+section-1.json       e05a67608ee48776b91b2e685342815c1f90fb3f77c70c78ecc3ba7cc158d151
+section-2.json       8ab550da6749dc71b40414e078e6e4bf816acc275f6f320d40c45847cd1cf6bf
+keyGen.json          1708c2d54d17a53577cd56694c002ef7a6687baaf05d567a077fee770a56d713
+encapDecap.json      42d4cf0816c9998fd43259ffd28773944be096a94dff2140346fa3f6de75f055
+encapDecap-tr1.json  d27b2713e9080430de259dc7dead23cdbec7debf392f09c0d032d444fe94c87f
+
+The JSON files are copied verbatim from the frozen reference checkout:
+  vectors/{section-1.json,section-2.json}
+  crates/kem/tests/acvp/{keyGen.json,encapDecap.json,encapDecap-tr1.json}
+The upstream ACVP license notice is retained in LICENSE. The fixture set is
+not regenerated. Coverage is the frozen local vector inventory, not all NIST
+ACVP cases.

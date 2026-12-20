@@ -19,6 +19,8 @@ import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
 import PqStealth.SHA3ROGameLink
 import PqStealth.ByteTupleROGame
+import PqStealth.Scheme3ROSecurity
+import PqStealth.Scheme3ROSecurityJoin
 import PqStealth.Scheme3ROByteJoin
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -572,11 +574,11 @@ none, by design.
 /-- info: 'PqStealth.Erc8441.generator_codec_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_codec_roundtrip
 
-/-- info: 'PqStealth.Erc8441.secpMlkemCombine_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkemCombine_bytes
+/-- info: 'PqStealth.Erc8441.secpMlkem768Combine_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem768Combine_bytes
 
-/-- info: 'PqStealth.Erc8441.secpMlkem_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem_anonAdvantage_le_anoCca
+/-- info: 'PqStealth.Erc8441.secpMlkem768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem768_anonAdvantage_le_anoCca
 
 /-- info: 'PqStealth.scheme3HybridKEMROWith_eq' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMROWith_eq
@@ -606,8 +608,8 @@ none, by design.
 /-- info: 'PqStealth.Erc8441.mlkem768CtPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem768CtPacker_injOn
 
-/-- info: 'PqStealth.Erc8441.combinerPackers_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers_injOn_witness
+/-- info: 'PqStealth.Erc8441.combinerPackers768_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers768_injOn_witness
 
 /-- info: 'PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca
@@ -654,8 +656,98 @@ none, by design.
 /-- info: 'PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_real_ideal_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_real_ideal_le
 
-/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement
+/-- info: 'PqStealth.Scheme3ROByteJoin768.byteAnnouncement_eq_oracleAnnouncement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin768.byteAnnouncement_eq_oracleAnnouncement
+
+/-- info: 'PqStealth.Scheme3ROByteJoin768.byteAnnouncement_eq_real' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin768.byteAnnouncement_eq_real
+
+/-! ## ML-KEM-1024 reference profile
+
+The byte-game guards cover the supported-query transport for an abstract
+byte-typed ECDH KEM, not a concrete secp256k1 byte-encoding bridge.
+-/
+
+/-- info: 'PqStealth.mlkem1024KEM' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024KEM
+
+/-- info: 'PqStealth.mlkem1024_decaps_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_decaps_total
+
+/-- info: 'PqStealth.mlkem1024_scan_is_total_and_pure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_scan_is_total_and_pure
+
+/-- info: 'PqStealth.scheme3_ephemeralPubKey_length_eq_1601' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_ephemeralPubKey_length_eq_1601
+
+/-- info: 'PqStealth.scheme3_metaAddress_length_eq_1634' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_metaAddress_length_eq_1634
+
+/-- info: 'PqStealth.Erc8441.combiner_preimage_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combiner_preimage_length
+
+example : 1568 = 4 * 384 + 32 := PqStealth.Erc8441.ek_length
+example : 1634 = 33 + 33 + 1568 := PqStealth.Erc8441.meta_length
+example : 1601 = 33 + 1568 := PqStealth.Erc8441.announcement_payload_length
+example : 3294 = 28 + 32 + 32 + 33 + 1568 + 33 + 1568 :=
+  PqStealth.Erc8441.combiner_preimage_length
+
+/-- info: 'PqStealth.Erc8441.combineInput_1024_size' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combineInput_1024_size
+
+/-- info: 'PqStealth.Erc8441.mlkem1024_tHat_encoded_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024_tHat_encoded_size
+
+/-- info: 'PqStealth.Erc8441.mlkem1024_u_encoded_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024_u_encoded_size
+
+/-- info: 'PqStealth.Erc8441.mlkem1024_v_encoded_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024_v_encoded_size
+
+/-- info: 'PqStealth.Erc8441.mlkem1024KEM_keygen_support_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024KEM_keygen_support_wf
+
+/-- info: 'PqStealth.Erc8441.mlkem1024KEM_encaps_support_wf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024KEM_encaps_support_wf
+
+/-- info: 'PqStealth.Erc8441.mlkem1024EkPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024EkPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.mlkem1024CtPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024CtPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.combinerPackers1024_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers1024_injOn_witness
+
+/-- info: 'PqStealth.Erc8441.typedHybridCombine1024_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.typedHybridCombine1024_bytes
+
+/-- info: 'PqStealth.Erc8441.secpMlkem1024Combine_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem1024Combine_bytes
+
+/-- info: 'PqStealth.Erc8441.secpMlkem1024_anonAdvantage_le_spr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem1024_anonAdvantage_le_spr
+
+/-- info: 'PqStealth.Erc8441.secpMlkem1024_announcement_unlinkAdvantage_le_indCpa' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem1024_announcement_unlinkAdvantage_le_indCpa
+
+/-- info: 'PqStealth.Scheme3ROSecurityJoin.announcement_unlinkAdvantage_le_indCpa_1024' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.announcement_unlinkAdvantage_le_indCpa_1024
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_fullTuple' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_fullTuple
 
 /-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_real' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_real
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_real_ideal_le_1024' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_real_ideal_le_1024
+
+/-- info: 'PqStealth.Scheme3ROSecurity.guardedExperiment_real_ideal_le_min' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurity.guardedExperiment_real_ideal_le_min
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.guardedByteAnnouncement_real_ideal_le_1024' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.guardedByteAnnouncement_real_ideal_le_1024

@@ -1,12 +1,12 @@
 """ERC-8441 schemeId 3 — reference implementation for conformance replay.
 
-Implements the ERC text as published (ethereum/ERCs master, assets/erc-8441,
-merged 2026-10-29). Every function is a direct rendering of the normative
+Implements the Scheme 3 ML-KEM-1024 reference profile (PR #25). Every
+function is a direct rendering of the reference profile.
 section named in its docstring; nothing here is invented. This module is the
 *second, independent* implementation surface for conformance purposes: the
 first is namnc's Rust (`pq-stealth-scheme3-public`).
 
-Libraries (validated at import): kyber_py >= 1.2 for ML-KEM-768 (FIPS 203
+Libraries (validated at import): kyber-py 1.2.0 for ML-KEM-1024 (FIPS 203
 interface incl. the deterministic `_keygen_internal`/`_encaps_internal`
 entry points and encapsulation-key validation), pure-Python secp256k1 below
 (cross-checked against coincurve by the runner's self-test).
@@ -21,7 +21,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 
-from kyber_py.ml_kem import ML_KEM_768 as _KEM
+from kyber_py.ml_kem import ML_KEM_1024 as _KEM
 
 # ---------------------------------------------------------------- constants
 
@@ -41,11 +41,11 @@ SECP_GY = (
 )
 SECP_B = 7
 
-EK_LEN = 1184   # ML-KEM-768 encapsulation key (FIPS 203)
-DK_LEN = 2400   # expanded decapsulation key
-CT_LEN = 1088   # ML-KEM-768 ciphertext
-META_LEN = 1250  # Section 2.2: spending_pk(33) || viewing_pk_ec(33) || ek(1184)
-EPK_CT_LEN = 1121  # Section 3: ephemeralPubKey = epk(33) || ct(1088)
+EK_LEN = 1568  # ML-KEM-1024 encapsulation key (FIPS 203)
+DK_LEN = 3168  # expanded decapsulation key
+CT_LEN = 1568  # ML-KEM-1024 ciphertext
+META_LEN = 66 + EK_LEN
+EPK_CT_LEN = 33 + CT_LEN
 
 
 def sha256(b: bytes) -> bytes:
@@ -225,7 +225,7 @@ class KeygenError(ValueError):
 
 @dataclass
 class KeygenOutputs:
-    meta_address: bytes   # 1250 B: spending_pk || viewing_pk_ec || ek
+    meta_address: bytes   # 1634 B: spending_pk || viewing_pk_ec || ek
     master_key: bytes     # spending_sk, 32 B
     tracking_key: bytes   # viewing_ec || d || z, 96 B
     spending_pk: bytes
@@ -274,12 +274,9 @@ def keygen(seed: bytes) -> KeygenOutputs:
 # --------------------------------------------------------- Section 2.2
 
 def decode_meta(meta: bytes) -> tuple[bytes, bytes, bytes]:
-    """Section 2.2: a decoder MUST reject any length other than 1250; both
-    33-byte fields MUST carry tag 0x02/0x03 and decode to points on
-    secp256k1; ek MUST pass FIPS 203's encapsulation input check (done at
-    encapsulation in this implementation, per Section 2.7's timing)."""
+    """Decode the 1634-byte ML-KEM-1024 meta-address and validate its points."""
     if len(meta) != META_LEN:
-        raise KeygenError("meta-address must be 1250 bytes")
+        raise KeygenError("meta-address must be 1634 bytes")
     spending_pk, viewing_pk_ec = meta[:33], meta[33:66]
     ek = meta[66:]
     decompress_point(spending_pk)
@@ -306,8 +303,6 @@ def sender_derive(
     with m=None the caller's ephemeral.m is used. Returns the announcement
     fields or None when H(ss)'s range check fails (sender discards and
     redraws — unrepresentable in a deterministic vector replay)."""
-    if meta and len(meta) != META_LEN:
-        raise KeygenError("meta-address must be 1250 bytes")
     spending_pk, viewing_pk_ec, ek = decode_meta(meta)
     ss_ec = ecdh_x(ephemeral.esk, viewing_pk_ec)
     m = m if m is not None else ephemeral.m
@@ -353,48 +348,44 @@ class ScanOutcome:
     address: bytes | None = None
 
 
-def scan(
-    tracking_key: bytes,
-    meta: bytes,
+def _announcement_shape(announcement: dict) -> tuple[bytes, bytes] | None:
+    if not isinstance(announcement, dict):
+        return None
+    epkct = announcement.get("ephemeralPubKey")
+    metadata = announcement.get("metadata")
+    address = announcement.get("stealthAddress")
+    if announcement.get("schemeId", 3) != 3:
+        return None
+    if not isinstance(epkct, bytes) or len(epkct) != EPK_CT_LEN:
+        return None
+    if not isinstance(metadata, bytes) or len(metadata) < 1:
+        return None
+    if not isinstance(address, bytes) or len(address) != 20:
+        return None
+    try:
+        decompress_point(epkct[:33])
+    except ValueError:
+        return None
+    return epkct, metadata
+
+
+def _scan_expanded(
     announcement: dict,
     *,
-    dk: bytes | None = None,
-    stealthAddress: bytes | None = None,
+    viewing_ec: int,
+    spending_pk: bytes,
+    viewing_pk_ec: bytes,
+    ek: bytes,
+    dk: bytes,
 ) -> ScanOutcome:
-    """Section 2.5. `announcement` has stealthAddress (bytes), ephemeralPubKey
-    (bytes), metadata (bytes). Sections 2.7/3: ephemeralPubKey not exactly
-    1121 B, or empty metadata, is a skip at the entry point; a bad epk point
-    is a skip; view-tag mismatch is a skip; announced address mismatch is a
-    skip. Decapsulation never fails (implicit rejection). `dk` overrides the
-    KEM key with an expanded 2400-byte ACVP key (V3-14/17); `stealthAddress`
-    overrides the announcement's address (V3-17 honest/lie)."""
-    sa = stealthAddress if stealthAddress is not None \
-        else announcement["stealthAddress"]
-    epkct = announcement["ephemeralPubKey"]
-    metadata = announcement["metadata"]
-    if len(epkct) != EPK_CT_LEN or len(metadata) < 1:
+    """Scan with already validated registered keys and an expanded ML-KEM DK."""
+    shape = _announcement_shape(announcement)
+    if shape is None:
         return ScanOutcome(outcome="skip", stage="entry")
+    epkct, metadata = shape
     epk, ct = epkct[:33], epkct[33:]
-    try:
-        decompress_point(epk)
-    except ValueError:
-        return ScanOutcome(outcome="skip", stage="entry")
-    spending_pk, viewing_pk_ec, ek = decode_meta(meta)
-    if len(tracking_key) != 96:
-        raise KeygenError("tracking key must be viewing_ec || d || z (96 B)")
-    viewing_ec_seed, d, z = tracking_key[:32], tracking_key[32:64], tracking_key[64:]
-    viewing_ec = u256be_be_bytes_to_int(viewing_ec_seed)
-    if not scalar_valid(viewing_ec):
-        raise KeygenError("viewing_ec not a valid scalar")
-    if dk is None:
-        dk = _KEM._keygen_internal(d, z)[1]
-    else:
-        # FIPS 203 expanded-dk layout: ek at 1152:2336, K = SHA3-256(ek) at
-        # 2336:2368 (dk_probe-verified against the vendored ACVP rows)
-        if dk[1152:2336] != ek or sha3_256(dk[1152:2336]) != dk[2336:2368]:
-            raise KeygenError("expanded dk does not match the registered ek")
     ss_ec = ecdh_x(viewing_ec, epk)
-    ss_pq = _KEM._decaps_internal(dk, ct)  # never raises for well-formed ct
+    ss_pq = _KEM._decaps_internal(dk, ct)
     ss = hybrid_combine(DS_HYBRID, ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)
     derived_tag = view_tag(ss)
     if derived_tag != metadata[:1]:
@@ -403,20 +394,55 @@ def scan(
     h = H_ss_checked(ss)
     if h is None:
         return ScanOutcome(outcome="skip", stage="offset")
-    stealth_pk_point = _point_add(
-        decompress_point(spending_pk), scalar_mult(h)
-    )
+    stealth_pk_point = _point_add(decompress_point(spending_pk), scalar_mult(h))
+    if stealth_pk_point is None:
+        return ScanOutcome(outcome="skip", stage="address", ss=ss,
+                           ss_ec=ss_ec, ss_pq=ss_pq, view_tag=derived_tag)
     full = bytes([4]) + stealth_pk_point[0].to_bytes(32, "big") + \
         stealth_pk_point[1].to_bytes(32, "big")
     addr = address_from_uncompressed(full)
     stealth_pk = compress_point(*stealth_pk_point)
-    if addr != sa:
+    if addr != announcement.get("stealthAddress"):
         return ScanOutcome(outcome="skip", stage="address", ss=ss,
                            stealth_pk=stealth_pk, address=addr,
                            view_tag=derived_tag)
     return ScanOutcome(outcome="match", stage="match", ss=ss, ss_ec=ss_ec,
                        ss_pq=ss_pq, view_tag=derived_tag, stealth_pk=stealth_pk,
                        address=addr)
+
+
+class BoundScanner:
+    """A scanner bound to one validated tracking key and meta-address."""
+
+    def __init__(self, tracking_key: bytes, meta: bytes):
+        self._spending_pk, registered_viewing_pk_ec, registered_ek = decode_meta(meta)
+        if len(tracking_key) != 96:
+            raise KeygenError("tracking key must be viewing_ec || d || z (96 B)")
+        viewing_ec_seed, d, z = tracking_key[:32], tracking_key[32:64], tracking_key[64:]
+        self._viewing_ec = u256be_be_bytes_to_int(viewing_ec_seed)
+        if not scalar_valid(self._viewing_ec):
+            raise KeygenError("viewing_ec not a valid scalar")
+        self._ek, self._dk = _KEM._keygen_internal(d, z)
+        self._viewing_pk_ec = compress_point(*_g_mul(self._viewing_ec))
+        if self._viewing_pk_ec != registered_viewing_pk_ec or self._ek != registered_ek:
+            raise KeygenError("tracking key does not match the registered meta-address")
+
+    def scan(self, announcement: dict) -> ScanOutcome:
+        return _scan_expanded(
+            announcement, viewing_ec=self._viewing_ec, spending_pk=self._spending_pk,
+            viewing_pk_ec=self._viewing_pk_ec, ek=self._ek, dk=self._dk,
+        )
+
+
+def bind_scanner(tracking_key: bytes, meta: bytes) -> BoundScanner:
+    return BoundScanner(tracking_key, meta)
+
+
+def scan(tracking_key: bytes, meta: bytes, announcement: dict) -> ScanOutcome:
+    """One-shot Section 2.5 scan; malformed announcement envelopes skip before binding."""
+    if _announcement_shape(announcement) is None:
+        return ScanOutcome(outcome="skip", stage="entry")
+    return bind_scanner(tracking_key, meta).scan(announcement)
 
 
 # --------------------------------------------------------- Section 2.6
@@ -452,7 +478,7 @@ def _g_mul(k: int) -> tuple[int, int]:
 
 
 def _derive_ss_epk(ephemeral_pubkey: bytes, viewing_key: bytes):
-    """Shared Section 2.8 plumbing: from a 1121-byte `ephemeralPubKey` and the
+    """Shared Section 2.8 plumbing: from a 1601-byte `ephemeralPubKey` and the
     96-byte `viewingKey` (tracking key), recompute viewing_pk_ec and ek
     (Section 2.8) and derive ss (Section 2.5's derivation).
     Raises KeygenError for a malformed viewingKey (caller's own key ->
@@ -467,7 +493,7 @@ def _derive_ss_epk(ephemeral_pubkey: bytes, viewing_key: bytes):
     ek, dk = _KEM._keygen_internal(d, z)
     viewing_pk_ec = compress_point(*_g_mul(viewing_ec))
     if len(ephemeral_pubkey) != EPK_CT_LEN:
-        raise _MalformedAnnouncement("ephemeralPubKey must be 1121 bytes")
+        raise _MalformedAnnouncement("ephemeralPubKey must be 1601 bytes")
     epk, ct = ephemeral_pubkey[:33], ephemeral_pubkey[33:]
     try:
         epk_point = decompress_point(epk)

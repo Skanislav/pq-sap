@@ -4,29 +4,26 @@ import PqStealth.Crypto.Keccak
 /-!
 # ERC-8441 schemeId 3 — concrete scheme layer
 
-Executable spec of ERC-8441 schemeId 3 as written (ERC merge `4878022`,
-vectors sha256-pinned in `python/erc8441_ref/data/`, byte-equality replayed
-by the Python harness in `python/erc8441_ref/`). SHA-256 (FIPS 180-4) and
+SchemeId 3 byte primitives for the ML-KEM-1024 reference profile (PR #25),
+which differs from the published ML-KEM-768 ERC draft. Vectors are sha256-pinned
+in `python/erc8441_ref/data/` and byte-equality replayed
+by the Python harness in `python/erc8441_ref/`. SHA-256 (FIPS 180-4) and
 SHA3-256 (FIPS 202, 0x06 pad) are the executable `Id.run` implementations in
 `PqStealth.Crypto.Sha256` and `PqStealth.Crypto.Keccak`, standalone copies
 adapted from VCVio's `HashSig/SLHDSA/Concrete` (see their headers for the source
 revision); known-answer tests are in `PqStealth.Crypto.KAT`.
 
-**Status.** Zero sorries and zero warnings in the default build; digest-size and
-round-trip theorems proved — see `natOfBE_bytesBE_32`, `sha3_256_length`,
-`sha256_length`, `viewTag_length`). Imported by `PqStealth.lean`, so it is in
-the default build. Numeric constants (p, n, DS, byte lengths) are checked by
-kernel `decide` — no `native_decide`, so no per-theorem axioms; the six such
-lemmas are guarded in `Axioms.lean` at "no axioms".
+Digest-size and round-trip theorems include `natOfBE_bytesBE_32`, `sha3_256_length`,
+`sha256_length`, and `viewTag_length`. Numeric constants are checked by kernel `decide`.
 
 Constructions (ERC §1.1–§1.3, §2): combiner
 `hybrid_combine = SHA3-256(DS ‖ ss_ec ‖ ss_pq ‖ epk ‖ ct ‖ viewing_pk_ec ‖ ek)`
 (§1.2, `ss_ec` = x-coordinate alone); offset `SHA256("pq-stealth/offset/v1" ‖ ss)`
 with fail-on-out-of-range — an `Option Scalar`, NOT mod-reduction (§1.3
 diff vs ERC-5564); view tag = first byte of SHA-256 under its own domain
-(§1.3); meta-address `spending_pk ‖ viewing_pk_ec ‖ ek` = 1250 B (§2.2, ek
-= 1184 B per FIPS 203 §7.1 = 3·384+32); announcement payload `epk ‖ ct` =
-1121 B (§2.3); seed envelope 128 B (§2.1).
+(§1.3); in the ML-KEM-1024 reference profile (PR #25), meta-address
+`spending_pk ‖ viewing_pk_ec ‖ ek` = 1634 B, announcement payload `epk ‖ ct` =
+1601 B, and seed envelope 128 B.
 -/
 
 open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak
@@ -469,15 +466,17 @@ def offsetScalar (ss : ByteArray) : Option Scalar :=
 /-- Compressed secp256k1 point (`0x02‖x` or `0x03‖x`, 33 B). -/
 abbrev Point33 : Type := ByteArray
 
-/-- ML-KEM-768 encapsulation key: 1184 B (FIPS 203 §7.1: 3·384 + 32). -/
-theorem ek_length : 1184 = 3 * 384 + 32 := by decide
+/-- ML-KEM-1024 encapsulation key: 1536 encoded bytes and a 32-byte seed. -/
+theorem ek_length : 1568 = 4 * 384 + 32 := by decide
 
-/-- The meta-address length budget: 33 + 33 + 1184 = 1250 B (ERC §2.2). -/
-theorem meta_length : 1250 = 33 + 33 + 1184 := by decide
+/-- The reference-profile meta-address length budget. -/
+theorem meta_length : 1634 = 33 + 33 + 1568 := by decide
 
-/-- The announcement payload budget: `epk ‖ ct` = 33 + 1088 = 1121 B
-(ERC §2.3; 1088 = ML-KEM-768 ciphertext per FIPS 203 §7.2). -/
-theorem announcement_payload_length : 1121 = 33 + 1088 := by decide
+/-- The reference-profile announcement payload length budget. -/
+theorem announcement_payload_length : 1601 = 33 + 1568 := by decide
+
+/-- The reference-profile combiner preimage length budget. -/
+theorem combiner_preimage_length : 3294 = 28 + 32 + 32 + 33 + 1568 + 33 + 1568 := by decide
 
 /-- The seed envelope: 32+32+64 = 128 B (§2.1: spending_seed ‖ viewing_ec_seed
 ‖ (d ‖ z)). -/
