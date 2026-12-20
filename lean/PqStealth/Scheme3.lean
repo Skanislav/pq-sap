@@ -1,5 +1,6 @@
 import PqStealth.HybridKEM
 import PqStealth.HybridRO
+import PqStealth.DeltaCompleteness
 
 /-!
 # ERC-8441 scheme 3 announcement model
@@ -16,7 +17,7 @@ fixed-width parsing and point/key validation are syntax obligations of the ERC;
 here `Scheme3Ciphertext` is the corresponding typed value.
 -/
 
-open OracleComp OracleSpec
+open OracleComp OracleSpec ENNReal
 
 namespace PqStealth
 
@@ -160,6 +161,28 @@ theorem scheme3HybridKEM_perfectlyCorrect
     scheme3HybridKEM_correctOnSupport spendingPubGen hybridKem
       (KEM.correctOnSupport_of_perfectlyCorrect hybridKem hcorrect)
 
+/-- δ-correctness transfers through `scheme3HybridKEM`: the spending-key draw does not reach the
+verdict, so the failure probability is the hybrid KEM's. -/
+theorem scheme3HybridKEM_deltaCorrect
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      HybridSecret : Type}
+    [DecidableEq HybridSecret]
+    (spendingPubGen : ProbComp SpendingPub)
+    (hybridKem : KEM (ViewingPub × EncapsulationKey) (ViewingSecret × DecapsulationKey)
+      (EphemeralPub × KemCiphertext) HybridSecret)
+    {δ : ℝ≥0∞} (hcorrect : hybridKem.DeltaCorrect δ) :
+    (scheme3HybridKEM spendingPubGen hybridKem).DeltaCorrect δ := by
+  have hCE : (scheme3HybridKEM spendingPubGen hybridKem).correctnessExperiment =
+      (spendingPubGen >>= fun _ => hybridKem.correctnessExperiment) := by
+    simp only [KEMScheme.correctnessExperiment, scheme3HybridKEM, bind_assoc, pure_bind]
+  have hdead : Pr{let x ← (spendingPubGen >>= fun _ => hybridKem.correctnessExperiment)}[x = false]
+      = Pr{let x ← hybridKem.correctnessExperiment}[x = false] := by
+    rw [prEvent_eq_evalDist_singleton, prEvent_eq_evalDist_singleton,
+      OracleComp.evalDist_bind_const]
+  unfold KEM.DeltaCorrect at hcorrect ⊢
+  rw [hCE, hdead]
+  exact hcorrect
+
 /-- The concrete scheme-3 hybrid KEM shape: an ECDH component supplies `epk`
 and `ss_ec`; an ML-KEM component supplies `ct` and `ss_pq`; `combine` is the
 draft's fixed domain-separated combiner over both public keys, both ciphertexts,
@@ -203,6 +226,28 @@ theorem scheme3HybridKEMOfComponents_perfectlyCorrect
       encapsulationPublicOfSecret combine).PerfectlyCorrect ProbCompRuntime.probComp :=
   scheme3HybridKEM_perfectlyCorrect spendingPubGen _ <|
     KEM.parallel_perfectlyCorrect ecdhKem mlkem viewingPublicOfSecret
+      encapsulationPublicOfSecret combine hviewing hencapsulation hecdh hmlkem
+
+/-- δ-correctness of the scheme-3 hybrid KEM built from its components, with the ECDH and
+ML-KEM legs' failure rates added. -/
+theorem scheme3HybridKEMOfComponents_deltaCorrect
+    {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      EcdhSecret KemSecret HybridSecret : Type}
+    [DecidableEq EcdhSecret] [DecidableEq KemSecret] [DecidableEq HybridSecret]
+    (spendingPubGen : ProbComp SpendingPub)
+    (ecdhKem : KEM ViewingPub ViewingSecret EphemeralPub EcdhSecret)
+    (mlkem : KEM EncapsulationKey DecapsulationKey KemCiphertext KemSecret)
+    (viewingPublicOfSecret : ViewingSecret → ViewingPub)
+    (encapsulationPublicOfSecret : DecapsulationKey → EncapsulationKey)
+    (combine : ViewingPub → EncapsulationKey → EphemeralPub → KemCiphertext →
+      EcdhSecret → KemSecret → HybridSecret)
+    (hviewing : ecdhKem.PublicKeyBound viewingPublicOfSecret)
+    (hencapsulation : mlkem.PublicKeyBound encapsulationPublicOfSecret)
+    {δ₁ δ₂ : ℝ≥0∞} (hecdh : ecdhKem.DeltaCorrect δ₁) (hmlkem : mlkem.DeltaCorrect δ₂) :
+    (scheme3HybridKEMOfComponents spendingPubGen ecdhKem mlkem viewingPublicOfSecret
+      encapsulationPublicOfSecret combine).DeltaCorrect (δ₁ + δ₂) :=
+  scheme3HybridKEM_deltaCorrect spendingPubGen _ <|
+    KEM.parallel_deltaCorrect ecdhKem mlkem viewingPublicOfSecret
       encapsulationPublicOfSecret combine hviewing hencapsulation hecdh hmlkem
 
 /-- The scheme-3 hybrid KEM whose combiner is the random-oracle hybrid with its oracle
@@ -299,7 +344,7 @@ theorem scheme3HybridKEM_anonAdvantage_lift
         hybridKem.anonBranch adv b ((a.1.viewingPub, a.1.encapsulationKey),
           (a.2.viewingPub, a.2.encapsulationKey)) := by
     intro b a
-    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM, scheme3AdvLift]
+    cases b <;> simp only [KEM.anonBranch, scheme3HybridKEM, scheme3AdvLift, ite_true, ite_false, Bool.false_eq_true, bind_assoc, pure_bind]
   have h : 𝒟[(scheme3HybridKEM spendingPubGen hybridKem).AnonExp (scheme3AdvLift adv)] =
       𝒟[hybridKem.AnonExp adv] := by
     simp only [KEM.AnonExp, hbranch]
@@ -355,7 +400,7 @@ theorem scheme3HybridKEM_anonAdvantage_reduce
           else (a.1.viewingPub, a.1.encapsulationKey)) >>= fun ck =>
         adv a.1 a.2 { ephemeralPub := ck.1.1, kemCiphertext := ck.1.2 } := by
     intro b a
-    cases b <;> simp [KEM.anonBranch, scheme3HybridKEM]
+    cases b <;> simp only [KEM.anonBranch, scheme3HybridKEM, ite_true, ite_false, Bool.false_eq_true, bind_assoc, pure_bind]
   -- The two spending-key draws commute past everything the hybrid game samples.
   have swap : ∀ F : SpendingPub → SpendingPub →
       (ViewingPub × EncapsulationKey) × (ViewingSecret × DecapsulationKey) →
@@ -449,10 +494,10 @@ theorem scheme3_announce
         let ck ← hybridKem.encaps metaAddress
         pure (ck.1, (viewTag ck.2, stealthAddress metaAddress.spendingPub ck.2))) := rfl
 
-/-- Scheme-3 detection is perfectly complete if the supplied hybrid KEM is
-perfectly correct. This assumes the sender and scanner implement the same
-hybrid combiner; it does not prove the combiner's security. -/
-theorem scheme3_perfectlyComplete
+/-- Scheme-3 detection is `δ`-complete if the supplied hybrid KEM has decapsulation failure at
+most `δ` (`KEM.DeltaCorrect`). This assumes the sender and scanner implement the same hybrid
+combiner; it does not prove the combiner's security. -/
+theorem scheme3_completeWithin
     {SpendingPub ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
       HybridSecret ViewTag Address : Type}
     [DecidableEq HybridSecret] [DecidableEq ViewTag] [DecidableEq Address]
@@ -463,9 +508,9 @@ theorem scheme3_perfectlyComplete
       HybridSecret)
     (viewTag : HybridSecret → ViewTag)
     (stealthAddress : SpendingPub → HybridSecret → Address)
-    (hkem : hybridKem.PerfectlyCorrect ProbCompRuntime.probComp) :
-    (StealthScheme.scheme3 hybridKem viewTag stealthAddress).PerfectlyComplete :=
-  perfectlyComplete_ofKEMFull hybridKem (scheme3Aux viewTag stealthAddress) hkem
+    {δ : ℝ≥0∞} (hkem : hybridKem.DeltaCorrect δ) :
+    (StealthScheme.scheme3 hybridKem viewTag stealthAddress).CompleteWithin δ :=
+  completeWithin_ofKEMFull hybridKem (scheme3Aux viewTag stealthAddress) hkem
 
 /-- Scheme 3 inherits the full-announcement unlinkability decomposition. The
 four terms make the dependency boundary explicit: two hybrid-secret hiding

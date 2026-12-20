@@ -6,10 +6,20 @@ import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
+import PqStealth.Scheme3ROGameBridge
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
+import PqStealth.EcdhHybrid768
+import PqStealth.HybridCombineInj
+import PqStealth.Secp256k1KEM
+import PqStealth.Secp256k1Codec
+import PqStealth.SecpHybridCombineLink
+import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
+import PqStealth.SHA3ROGameLink
+import PqStealth.ByteTupleROGame
+import PqStealth.Scheme3ROByteJoin
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
@@ -22,6 +32,12 @@ import PqStealth.Erc8441Concrete
 
 import PqStealth.UnintendedKeyMLKEM
 import PqStealth.CombinerCollision
+import PqStealth.Erc8441VectorExtras
+import PqStealth.Erc8441EnvelopeReplay
+import PqStealth.Erc8441AddressReplay
+import PqStealth.Erc8441SeedReplay
+import PqStealth.Erc8441MetaValidationReplay
+import PqStealth.Erc8441MLKEMValidationReplay
 
 /-!
 # Build-checked axiom audit
@@ -112,6 +128,23 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.parallel_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_perfectlyCorrect
 
+/-! ## δ-correctness and δ-completeness (`DeltaCompleteness`) -/
+
+/-- info: 'PqStealth.KEM.deltaCorrect_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_one
+
+/-- info: 'PqStealth.KEM.deltaCorrect_zero_of_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_zero_of_correctOnSupport
+
+/-- info: 'PqStealth.KEM.deltaCorrect_zero_of_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.deltaCorrect_zero_of_perfectlyCorrect
+
+/-- info: 'PqStealth.KEM.parallel_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallel_deltaCorrect
+
+/-- info: 'PqStealth.completeWithin_ofKEMFull' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.completeWithin_ofKEMFull
+
 /-! ## Shared-secret hiding as a real-or-random bias (`SharedSecretHiding`) -/
 
 /-- info: 'PqStealth.sharedSecretHiding_eq_rorBias' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -158,8 +191,8 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-! ## ERC-8441 scheme-3 abstract model (`Scheme3`) -/
 
-/-- info: 'PqStealth.scheme3_perfectlyComplete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_perfectlyComplete
+/-- info: 'PqStealth.scheme3_completeWithin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_completeWithin
 
 /-- info: 'PqStealth.scheme3_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le
@@ -176,6 +209,14 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_reduce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_reduce
 
+/-! ## Fixed-combiner scheme-3 game transport (`Scheme3ROGameBridge`) -/
+
+/-- info: 'PqStealth.scheme3ROWith_unlinkExp_eq_parallel' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3ROWith_unlinkExp_eq_parallel
+
+/-- info: 'PqStealth.scheme3ROWith_anonAdvantage_eq_parallel_reduced' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3ROWith_anonAdvantage_eq_parallel_reduced
+
 /-! ## Scheme-3 wire-format and fail-closed-scanning invariants (`Scheme3Wire`) -/
 
 /-- info: 'PqStealth.scheme3EphemeralPubKey_roundtrips' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -190,11 +231,11 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.mlkem768_scan_is_total_and_pure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_scan_is_total_and_pure
 
-/-- info: 'PqStealth.scheme3HybridKEM_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_perfectlyCorrect
+/-- info: 'PqStealth.scheme3HybridKEM_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_deltaCorrect
 
-/-- info: 'PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect
+/-- info: 'PqStealth.scheme3HybridKEMOfComponents_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMOfComponents_deltaCorrect
 
 /-- info: 'PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition
@@ -426,9 +467,15 @@ length theorems; those are not guarded here. Spot-checked, the digest-length and
 `natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
 that is a check, not a guard — a regression there would not fail the build.
 
-The genuinely un-auditable parts are `Crypto/KAT` (seven theorems) and
-`Erc8441VectorReplay` (eight theorems). All of them are `native_decide` over
-SHA-256/SHA3-256 computations, which `decide` cannot reduce.
+The genuinely un-auditable parts are `Crypto/KAT` (seven theorems),
+`Erc8441VectorReplay` (eleven vector theorems), `Erc8441VectorExtras`
+(three theorems), `Erc8441EnvelopeReplay` (three vector theorems), and
+`Erc8441AddressReplay` (one address theorem), `Erc8441SeedReplay`
+(four seed theorems), `Erc8441MetaValidationReplay` (three validation-vector
+theorems), and `Erc8441MLKEMValidationReplay` (three ML-KEM key-validation
+theorems).
+They use `native_decide` over hash, byte, and key-validation operations that
+`decide` cannot practically reduce.
 A guard there would assert kernel backing the kernel cannot give, so there is
 none, by design.
 -/
@@ -483,6 +530,54 @@ none, by design.
 /-- info: 'PqStealth.KEM.parallelROWith_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallelROWith_perfectlyCorrect
 
+/-- info: 'PqStealth.ecdh_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ecdh_hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.Erc8441.hybridCombine_preimage_injective' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.hybridCombine_preimage_injective
+
+/-- info: 'PqStealth.Erc8441.generator_equation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_equation
+
+/-- info: 'PqStealth.Erc8441.generator_nonsingular' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_nonsingular
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_freeRider
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_correctOnSupport
+
+/-- info: 'PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_sound
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_wrong_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_wrong_size
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_bad_prefix' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_bad_prefix
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_x_out_of_range' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_x_out_of_range
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_no_root' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_no_root
+
+/-- info: 'PqStealth.Erc8441.decodeCompressedCoords_encode_point' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeCompressedCoords_encode_point
+
+/-- info: 'PqStealth.Erc8441.generator_codec_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_codec_roundtrip
+
+/-- info: 'PqStealth.Erc8441.secpMlkemCombine_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkemCombine_bytes
+
+/-- info: 'PqStealth.Erc8441.secpMlkem_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secpMlkem_anonAdvantage_le_anoCca
+
 /-- info: 'PqStealth.scheme3HybridKEMROWith_eq' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMROWith_eq
 
@@ -493,3 +588,74 @@ none, by design.
 
 /-- info: 'PqStealth.KEM.combiner_collision_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.combiner_collision_le
+/-- info: 'PqStealth.Erc8441.vecToByteArray_size' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.vecToByteArray_size
+
+/-- info: 'PqStealth.Erc8441.vecToByteArray_injective' depends on axioms: [propext] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.vecToByteArray_injective
+
+/-- info: 'PqStealth.Erc8441.concreteCombine_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.concreteCombine_eq
+
+/-- info: 'PqStealth.Erc8441.combineInput_injective' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combineInput_injective
+
+/-- info: 'PqStealth.Erc8441.mlkem768EkPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem768EkPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.mlkem768CtPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem768CtPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.combinerPackers_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers_injOn_witness
+
+/-- info: 'PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca
+
+/-! ## Idealized SHA3 random-oracle game (`SHA3ROGameLink`) -/
+
+/-- info: 'PqStealth.KEM.sampledCombinerGame_eq_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.sampledCombinerGame_eq_lazy
+
+/-- info: 'PqStealth.KEM.repeatedSHA3Game_eq_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.repeatedSHA3Game_eq_lazy
+
+/-! ## Adaptive byte-preimage and tuple random-oracle games (`ByteTupleROGame`) -/
+
+/-- info: 'PqStealth.ByteTupleROGame.adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.adaptive_evalDist
+
+/-- info: 'PqStealth.ByteTupleROGame.combiner_adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.combiner_adaptive_evalDist
+
+/-- info: 'PqStealth.ByteTupleROGame.mlkem768_adaptive_evalDist' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ByteTupleROGame.mlkem768_adaptive_evalDist
+
+/-! ## Passive shared-oracle security and announcement joins -/
+
+/-- info: 'PqStealth.Scheme3ROSecurity.hitProbability_ideal_le_ecdh' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurity.hitProbability_ideal_le_ecdh
+
+/-- info: 'PqStealth.Scheme3ROSecurity.hitProbability_ideal_le_mlkem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurity.hitProbability_ideal_le_mlkem
+
+/-- info: 'PqStealth.Scheme3ROSecurity.experiment_real_ideal_tv_le_min' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurity.experiment_real_ideal_tv_le_min
+
+/-- info: 'PqStealth.Scheme3ROSecurityJoin.announcement_unlinkAdvantage_le_indCpa' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.announcement_unlinkAdvantage_le_indCpa
+
+/-- info: 'PqStealth.Scheme3ROSecurityJoin.announcement_sampled_constant_eq_lazy' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.announcement_sampled_constant_eq_lazy
+
+/-- info: 'PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_eq_real' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_eq_real
+
+/-- info: 'PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_real_ideal_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROSecurityJoin.oracleAnnouncementExperiment_real_ideal_le
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_oracleAnnouncement
+
+/-- info: 'PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_real' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Scheme3ROByteJoin.byteAnnouncement_eq_real

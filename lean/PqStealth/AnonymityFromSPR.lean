@@ -12,10 +12,10 @@ into five named advantages with no unnamed slack.
 Assumed: the SPR terms are decomposed in `SPRTwoHop` into three MLWE hops
 (keyHopAdv, ctHopAdv, keyRestorationAdv) plus two named residual terms
 (primitive idealization, key-generation idealization); the encoding term
-vanishes by the compressed-uniform simulator. Lifting to ANO-CCA must track
-ML-KEM's implicit-rejection FO transform — the naive `ANO-CCA ≤ ANO-CPA + ε` is
-false by the Maram–Xagawa counterexample; the honest extended-anonymity shape is
-what the ANO-CCA layer states. See `docs/spr-two-hop.md`.
+vanishes by the compressed-uniform simulator. The ANO-CCA layer
+(`KEM.ANO_CCA_Advantage_le_of_spr_full`; `SPRCCA` for the SPR-CCA form) states the same
+two-hop bound for a decapsulation-querying adversary — Xagawa, ePrint 2021/1323, Theorem 2.5.
+Bounding the CCA-context terms at ML-KEM-768 is open. See `docs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec

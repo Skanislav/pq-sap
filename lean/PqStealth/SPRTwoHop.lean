@@ -255,7 +255,7 @@ theorem KEM.boolDistAdvantage_anonBranch_anonBranchReordered (b : Bool) :
     (kem.anonSetup >>= kem.anonBranch adv b).boolDistAdvantage
       (kem.anonBranchReordered adv b) = 0 := by
   rw [PFunctor.FreeM.boolDistAdvantage, kem.evalDist_anonSetup_bind_anonBranch adv b]
-  simp
+  simp only [MeasureTheory.Measure.boolDist_self, toReal_zero]
 
 end Reorder
 
@@ -352,7 +352,7 @@ theorem sprAdv_le_two_hop_decomposition (b : Bool) :
         ProbComp.boolDistAdvantage_triangle _ _ _
     _ = ProbComp.boolDistAdvantage G₀' G₄ := by
         rw [show ProbComp.boolDistAdvantage G₀ G₀' = 0 by
-          simpa [G₀, G₀'] using KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b,
+          simpa only [G₀, G₀'] using KEM.boolDistAdvantage_anonBranch_anonBranchReordered kem adv b,
           zero_add]
     _ ≤ ProbComp.boolDistAdvantage G₀' G₁ + ProbComp.boolDistAdvantage G₁ G₄ :=
         ProbComp.boolDistAdvantage_triangle _ _ _
@@ -654,7 +654,7 @@ theorem encodingRegularity_mlkem768CompressedUniformCiphertext (b : Bool) :
       mlkem768CompressedUniformCiphertext b = 0 := by
   simp only [encodingRegularity, mlkem768CompressedUniformCiphertext,
     PFunctor.FreeM.boolDistAdvantage]
-  simp
+  simp only [MeasureTheory.Measure.boolDist_self, toReal_zero]
 
 /-- **ML-KEM-768 SPR against the compressed-uniform simulator.** FIPS 203
 compression makes a uniform-byte simulator observably different, so this exact
@@ -712,9 +712,11 @@ ML-KEM-768 instance the runtime-coherence bundle discharges at `probComp`
 (`probComp_heval_*`, `probComp_hnf`), so this is assumption-free wiring: no
 instance hypotheses, no `sorry`. The SPR terms themselves are the
 open-but-named quantities here — bounded for the CPA context by
-`sprAdv_le_three_mlwe_compressed` above; their CCA-context refinement is the
-Maram–Xagawa Theorem-2 residual (ROM/PRF + collision terms), tracked in
-Maram–Xagawa, eprint 2022/1696. -/
+`sprAdv_le_three_mlwe_compressed` above; their CCA-context refinement is open: `SPRCCA`
+restates each as an SPR-CCA advantage (Xagawa, ePrint 2021/1323, Def. 2.9) of a named
+reduction, and Xagawa's Theorem 4.1 is the paper bound for the SXY shape FIPS 203
+instantiates, up to deriving `K` and `r` from one hash of `m ‖ H(ek)` (quantum ROM, not
+machine-checked). -/
 
 /-- **The ML-KEM-768 ANO-CCA bound for the full deployed adversary**: any
 adversary with live Bool-keyed decapsulation oracles has advantage at most
