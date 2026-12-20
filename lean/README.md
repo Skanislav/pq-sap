@@ -27,6 +27,9 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Announcement model | `Games`, `KEMAnonymity` | The scheme as a game; KEM anonymity and the unlinkability reduction |
 | DH leg | `EcdhKEM` | Textbook (EC)DH as a `KEM` with a real `decaps`: determinism, key consistency, `CiphertextFreeRider`, correctness |
 | Match oracle | `MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary |
+| secp256k1 DH leg | `Secp256k1KEM` | `ecdhKEM` at Mathlib's `𝔽_p`-points of `y² = x³ + 7`; the SEC 2 generator is on the curve; the hybrid collapse restated with this leg. Takes `Nat.Prime p` and `n • P = 0` as explicit hypotheses |
+| Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
+| Hybrid with DH leg | `EcdhHybrid768` | `hybrid768_anonAdvantage_le_anoCca` with `ecdhKEM` as leg 1 |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
 | Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | The unintended-key guessing game (`badOther`) and its ML-KEM-768 bound: a reduction to a two-key prediction game on the rejection function (`docs/unintended-key-bound.md`) |

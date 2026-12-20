@@ -57,7 +57,9 @@ never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle 
 The deployed match bit checks `(view tag, address)`, both computable from the shared secret `k` and the
 public spending key, so a full-match signal is simulated by `PCO(β, c, k)` and `ANO_PCA` covers it. A
 **view-tag-only prefilter** answers `[H(k)[0] = t]` and `PCO` cannot simulate that: it is covered by
-the embedding into the CCA game, not by `ANO_PCA` as defined.
+the embedding into the CCA game, not by `ANO_PCA` as defined. Decision: no separate game for it now.
+A decapsulation query returns `k`, from which `[H(k)[0] = t]` is computable, so the CCA embedding
+bounds it; a tighter tag-only game would need its own reduction and is left for later.
 
 ## The hybrid PCA reduction: the simplification mostly does not materialise
 
@@ -75,17 +77,46 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
   `RO(pt(k₂*))`; for the other slot it is `RO(pt(k_o))`. An adversary that guesses `k₂'`, queries the
   combiner at `pt(k₂')`, and then asks `PCO` on the output learns whether `k₂' = k_o`: a guessing
   oracle for the unintended key, exactly the `UKG` list-of-guesses ability.
-* **`UKG` remains** (still a new assumption). The other two CCA terms look different under PCA, **to be
-  verified with the row-by-row table** (pre or post, `β = b` or `¬b`, `c₂ = c₂*` or not; real game vs
-  `B_A`) before they are relied on:
-  * the pre-challenge ciphertext-guessing term `qDpre·γ` should disappear: it came from the
-    decapsulation oracle handing back the challenge key `K*`, and an `ANO_PCA_Adversary` never sees
-    `K*`; `B_A` can answer pre-challenge queries exactly with leg 2's unmasked match oracle and cache
-    each verified `(β, c₂, k₂)` for the post-phase;
-  * the `k₂*`-hit term is an "output `k₂*` given `c₂*`" event, so leg-2 OW-PCA, not IND-CCA, should
-    pay for it.
-  PCA also buys the weaker adversary (one bit per query, no keys) and a smaller leg-2 assumption
-  (ANO-PCA instead of ANO-CCA).
+* **`UKG` remains** (still a new assumption).
+* **The other two CCA terms, checked row by row (on paper, 2026-12-15; not machine-checked; revised
+  after advisor review).** Notation: `PCO(β, (c₁, c₂), k)`, with `c ≠ c*` after the challenge;
+  `k₂*` and `k_o` are the leg-2 keys that slots `b` and `¬b` decapsulate `c₂*` to; `pt(x)` is the
+  combiner table entry for the query's prefix with leg-2 key `x`. `B_A` scans its own table for
+  entries with value `k` and verifies each `x` through leg 2's match oracle; with no such entry it
+  answers `false`. `ANO_PCA_Game` hands the adversary the challenge ciphertext only, never `K*`.
+
+  | phase | query | real answer | `B_A` | covered by |
+  |---|---|---|---|---|
+  | pre | `c₂ ≠ c₂*` | `[pt(k₂) = k]` | scan, verify with unmasked leg-2 `PCO` | exact, except `1/|K|` per query (an unqueried entry is uniform) |
+  | pre | `c₂ = c₂*` (a guess), `c₁ ≠ c₁*` | `[pt(k₂*) = k]` or `[pt(k_o) = k]` | same; leg 2's pre-challenge oracle is unmasked, so exact | `true` needs `A` to have queried the combiner at `k₂*` (or `k_o`), the bad event below, or a `1/|K|` guess |
+  | pre | `c = c*` (a guess) | `[pt(c*, k₁*, k₂*) = k]` | same | as the row above (no `K*` exists before the challenge) |
+  | post | `c = c*` | `false` (masked) | `false` | exact |
+  | post | leg 1 rejects `c₁` | `false` | `false` (leg 1 runs first) | exact |
+  | post | `c₂ ≠ c₂*` | `[pt(k₂) = k]` | scan, verify | `1/|K|` per query |
+  | post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β = b` | `[pt(k₂*) = k]` | `false` (cannot verify) | bad event: `A` queried the combiner at `k₂*` (pre or post) |
+  | post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β ≠ b` | `[pt(k_o) = k]` | `false` | bad event: `A` queried at `k_o` (`UKG`) |
+  | post | direct combiner query at `(c*, k₁*, k₂*)` | `pt(c*, k₁*, k₂*)` | fresh | same bad event as slot `b` (and a guess of `k₁*`) |
+
+  Findings:
+  * **`qDpre·γ` should disappear.** The CCA term came from an inconsistency: a pre-challenge
+    decapsulation returned `pt(k₂*)` with no combiner query, while `B_A` answered the same query
+    `fresh` after the challenge. Under PCA, leg 2's pre-challenge oracle is unmasked, so `B_A`'s
+    pre-challenge answers are exact, and a `true` answer on a `c₂*` query already requires the bad
+    event. A pre-challenge hit adds nothing the bad event does not count. The earlier hypothesis
+    holds on this point.
+  * **The `k₂*` term is leg-2 OW-PCA, tight, with a plaintext-checking oracle that is not masked on
+    the challenge.** Upstream's oracle (`OW_PCVA_queryImpl`, HHK17 Definition 2.1) answers every
+    ciphertext including the challenge. The reduction receives `c₂*` up front, runs `A`, and tests
+    each combiner query `x` made with prefix `c₂*` through `PCO(c₂*, x)`, outputting the one that
+    passes: `qH` oracle calls, no loss in advantage. Caveat: this assumption is stated with an
+    unmasked oracle, so it is not the same game as the masked leg-2 oracle inside `ANO_PCA`; a
+    statement must say which one it assumes.
+  * **`UKG` remains** for the `k_o` slot (the unintended key), as before.
+  * **A match query with `c₂ = c₂*` reveals nothing the bad events do not already count.** It answers
+    `[x = k₂]` only for an `x` that `A` has queried the combiner at.
+  * **New small term:** `≤ q/|K|` over match queries, from entries `A` never queried.
+  PCA still buys the weaker adversary (one bit per query, no keys) and a smaller leg-2 assumption
+  (ANO-PCA plus OW-PCA instead of ANO-CCA plus IND-CCA).
 * **Design consequence.** If a wallet or indexer refused any match query whose leg-2 ciphertext equals
   an announced ciphertext's, the `c₂*`-sharing queries would disappear and `UKG` with them. That is a
   deployment choice, not something the proofs can assume.
