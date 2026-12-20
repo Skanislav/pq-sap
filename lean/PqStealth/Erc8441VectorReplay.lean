@@ -12,11 +12,10 @@ the vector's expected value. Hex inputs are copied from
 Every theorem is `native_decide`, like `Crypto/KAT`: each carries a per-theorem native
 axiom that `Axioms.lean` cannot guard (see its note on `Crypto/KAT`).
 
-Excluded (no Lean function takes the vector's input, or secp256k1 / ML-KEM is needed):
-- V1-03, V1-04, V1-05: the range check takes a base value; `offsetScalar` only takes `ss` and hashes it, so no base-to-offset function exists to apply.
-- V3-01, V3-03, V3-11, V3-12: seed-length, meta-address decoding and point validation; no keygen or meta-address decoder exists in `Erc8441Concrete`, and V3-12 needs square roots mod p.
-- V3-08a, V3-15, V3-18: scanner outcomes; they run ECDH and point decompression on `ephemeralPubKey`, and no scanner exists in Lean.
-- V3-17: decapsulation (ML-KEM).
+Other replay modules check seed envelopes, byte-level meta-address rejection and
+address rendering. They do not establish full key generation or scanner behavior:
+checks such as V3-08a, V3-14b, V3-15, V3-17 and V3-18 require ECDH,
+point decompression, or ML-KEM decapsulation absent from this byte layer.
 -/
 
 namespace PqStealth.Erc8441.VectorReplay
@@ -102,6 +101,40 @@ theorem v308_wire_shape :
     viewTag (hybridCombine (asciiBytes domainSeparator) ssEcV306 ssPqV306 epkV306 ctV306 vpkV306 ekV306)
       = hexBA "02" ∧
     (hexBA "02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27" ++ hexBA "0385e8044d17e2b96b3f50ed28c2502216322ac33f69d2ce34f0a11e9b3de339aebe98283a6010a34bdc98b0e5bbe142a38575da305066331d8d11d161f512b4b56b60fd049dfee3771473253a0310cd842c71cb7734474bfbdbbadd2b9b87c37804d8558b00d77b1f79f0fd2c94552a8d3b19fdd6a5511c4ebeea40aa839a489aec636b510bf51bf3782f24f53f752ee2db9fb4964e8379d0fa70603cb8c2c7293bc35a56b818257b65fbe6b2c98178b61d7ceb58c7e1a9100650a945c739e3603c188ba3c179823950c6d874d7fc8f8ddb7a9ee941f4a78a0f8a1eae080d4d77893aaefb0db452659b0275d171736390a1b23661c69058869a8c4d0bb46d1655858162012a057c7c067fd035d47d5d627e3cd27cd3ca021a34f8db6695c7e581ece67d898482d509e4df61dce5bbdfaac89465a9209c547b4263e9155940f8fcb1da3a4a7d25df2969f31644741a8c6fe8065d5f176214a4db8fe76bf41869b0f22e1f5cf5c34a5067b1d9f39f3ab4b0b9f6330d7cf6ec7477b53d9223fa70e4c680d49b32883d92b50c53cf9e61915437cf57eca49d6bbc88c64ccb222d4f20227cccd4f7e7c21f95ce74d6ab5dece17f600ad1715248648e4d1af6fe41a02023eb5cff871ec654756b7d156e601e82827e17dd0fe4f5357136120a810506a40f28a0b860c3ce75bf7796653327939b507043ab8be0175a9b312319818063ac40302eb42452da0b1cb9e3c2e43c49d740a03ac1b9057fb44eff830d548d12585f50dbaf7404c2dfa7f4403db8b7cee65df528f575c7f552d0632553fc6c90a3b09c1114492392c165e9b1b0a10e9556c72cde2bb23df6da784521249eec542012ec33599b97b95ff5234158a6d553b3bbae9704e630d64a66d658f74f27c8c30237e87686fb04551bb128d917305173e2788883352a0216fd8d0035d748c9b42a600073adba73f851bb5eca287ad325a3a3561769868c56e6d84fb661ed5a41649342ea342f82be528fd9bb4f492452c0a9426ed8677113ec6f1cac51233f0520425c3b27acfaa0d25a07bc2ca01115c90432ed14a1f4dda693c6e704a16bece8972d8218b62cec4f255058988b224d86f2bde4b221a3c672cb744ca8f9158a4e5c97d0c56af5dfc1c5f0191f64cb6d7ab86b14432eceb5a3ed77a8d3ea651a07c9a0cf95e631f41c2ab29191f66dd9a73271f47a455999c5fc8391550bbb346ca1bcad598a32a50cb52281156874f36de9d8ea5860d99703ea3f4907c640b47a75a285b4347845cd6c94407995f569fd8a4b12461d8236e4015ae000e2acaf2bd9f8d28377ec0d9e4cae714c481c5abae37448b3f84a291b84b4213c8fe1f6e0fdfa1a6d1a52c974f795c5947f667a8dbe162983ec0c71c0f0237e6ed8bcb7ac9e4c73b5a1ed85fd5e0fa2810c842d484d6f9dfcc8472f05683d9d1144ef6c36294bd06a019efec202fc46288eba2ade82aa3363faf32b9b027c75a7d615845cf2ec538141f1746009737600f697cc8d90c80c1e19f1ab2c08646c0e3958").size = 1121 := by
+  native_decide
+
+/-- Validates a supplied 32-byte big-endian scalar without modular reduction. -/
+def validateBase (base : ByteArray) : Option Scalar :=
+  if h : base.size = 32 ∧ 0 < natOfBE base ∧ natOfBE base < Secp256k1.n then
+    some ⟨natOfBE base, h.2.2⟩
+  else none
+
+/-- Every accepted base has the prescribed width and lies strictly inside the scalar range. -/
+theorem validateBase_sound (base : ByteArray) (s : Scalar)
+    (h : validateBase base = some s) :
+    base.size = 32 ∧ 0 < s.val ∧ s.val < Secp256k1.n := by
+  unfold validateBase at h
+  split at h
+  · obtain ⟨hw, hp, hn⟩ := ‹base.size = 32 ∧ 0 < natOfBE base ∧ natOfBE base < Secp256k1.n›
+    cases Option.some.inj h
+    exact ⟨hw, hp, hn⟩
+  · cases h
+
+/-- V1-03 rejects the published all-zero 32-byte supplied base. -/
+theorem v103_base_zero_rejected :
+    validateBase (hexBA "0000000000000000000000000000000000000000000000000000000000000000") = none := by
+  native_decide
+
+/-- V1-04 rejects the published supplied base equal to the secp256k1 order. -/
+theorem v104_base_order_rejected :
+    validateBase (hexBA "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141") = none := by
+  native_decide
+
+/-- V1-05 accepts the published supplied base one below the secp256k1 order. -/
+theorem v105_base_order_minus_one_accepted :
+    (validateBase (hexBA "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140")).map
+      (fun s => bytesBE s.val 32) =
+        some (hexBA "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364140") := by
   native_decide
 
 end PqStealth.Erc8441.VectorReplay

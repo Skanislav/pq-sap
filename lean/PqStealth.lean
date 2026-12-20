@@ -6,6 +6,7 @@ import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
+import PqStealth.Scheme3ROGameBridge
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
@@ -26,6 +27,12 @@ import PqStealth.CCAHybridSim
 import PqStealth.CCAHybridReal
 import PqStealth.CombinerCollision
 import PqStealth.Erc8441VectorReplay
+import PqStealth.Erc8441VectorExtras
+import PqStealth.Erc8441EnvelopeReplay
+import PqStealth.Erc8441AddressReplay
+import PqStealth.Erc8441SeedReplay
+import PqStealth.Erc8441MetaValidationReplay
+import PqStealth.Erc8441MLKEMValidationReplay
 import PqStealth.Axioms
 
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid

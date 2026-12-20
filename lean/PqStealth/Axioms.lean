@@ -6,6 +6,7 @@ import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
+import PqStealth.Scheme3ROGameBridge
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
@@ -22,6 +23,12 @@ import PqStealth.Erc8441Concrete
 
 import PqStealth.UnintendedKeyMLKEM
 import PqStealth.CombinerCollision
+import PqStealth.Erc8441VectorExtras
+import PqStealth.Erc8441EnvelopeReplay
+import PqStealth.Erc8441AddressReplay
+import PqStealth.Erc8441SeedReplay
+import PqStealth.Erc8441MetaValidationReplay
+import PqStealth.Erc8441MLKEMValidationReplay
 
 /-!
 # Build-checked axiom audit
@@ -175,6 +182,12 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_reduce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_reduce
+
+/-! ## Fixed-combiner scheme-3 game transport (`Scheme3ROGameBridge`) -/
+
+#print axioms PqStealth.scheme3ROWith_unlinkExp_eq_parallel
+
+#print axioms PqStealth.scheme3ROWith_anonAdvantage_eq_parallel_reduced
 
 /-! ## Scheme-3 wire-format and fail-closed-scanning invariants (`Scheme3Wire`) -/
 
@@ -426,9 +439,15 @@ length theorems; those are not guarded here. Spot-checked, the digest-length and
 `natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
 that is a check, not a guard — a regression there would not fail the build.
 
-The genuinely un-auditable parts are `Crypto/KAT` (seven theorems) and
-`Erc8441VectorReplay` (eight theorems). All of them are `native_decide` over
-SHA-256/SHA3-256 computations, which `decide` cannot reduce.
+The genuinely un-auditable parts are `Crypto/KAT` (seven theorems),
+`Erc8441VectorReplay` (eleven vector theorems), `Erc8441VectorExtras`
+(three theorems), `Erc8441EnvelopeReplay` (three vector theorems), and
+`Erc8441AddressReplay` (one address theorem), `Erc8441SeedReplay`
+(four seed theorems), `Erc8441MetaValidationReplay` (three validation-vector
+theorems), and `Erc8441MLKEMValidationReplay` (three ML-KEM key-validation
+theorems).
+They use `native_decide` over hash, byte, and key-validation operations that
+`decide` cannot practically reduce.
 A guard there would assert kernel backing the kernel cannot give, so there is
 none, by design.
 -/
