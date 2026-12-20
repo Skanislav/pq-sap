@@ -15,10 +15,6 @@ and so do both meta-address wire formats as CONCRETE byte strings at their
 spec lengths — `0x01` at 5,633 B and the commitment form `0x02` at 1,217 B
 (entry D-024 of the removed scheme-2 decision log, `docs/DECISIONS.md` at `c8aa14f`).
 
-Scope: the ML-DSA signing-key and blinding content is from the earlier scheme-2 design. ERC-8441
-schemeId 3 (`Scheme3`, `ANOAssumption`) does not import this module; the one consumer on that side
-is `Scheme3Wire`, which uses the byte-splitting helpers (`splitBytes_append`) only.
-
 Assumed: the two inner packers (`pack23` of full-precision `t`, the ML-KEM
 encapsulation key) are parameters with roundtrip hypotheses — VCVio has no
 fixed-length byte encoder with a proven law.
