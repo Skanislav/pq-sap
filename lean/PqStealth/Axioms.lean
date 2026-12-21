@@ -9,6 +9,9 @@ import PqStealth.Scheme3
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
+import PqStealth.EcdhHybrid768
+import PqStealth.HybridCombineInj
+import PqStealth.Secp256k1KEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -286,6 +289,12 @@ newly classical proof visible. `whitespace := lax` is required because
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.sprAdv_le_three_mlwe_hypotheses_inhabited
 
 /-! ## Closed ML-KEM-768 unlinkability (`ClosedUnlinkability`) -/
+/-! ## secp256k1 KEM support (`Secp256k1KEM`) -/
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_publicKey_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in
+  #print axioms PqStealth.Erc8441.secp256k1KEM_publicKey_ne_zero
+
 
 /-- info: 'PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed
@@ -499,3 +508,23 @@ none, by design.
 
 /-- info: 'PqStealth.KEM.combiner_collision_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.combiner_collision_le
+/-- info: 'PqStealth.ecdh_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ecdh_hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.Erc8441.hybridCombine_preimage_injective' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.hybridCombine_preimage_injective
+
+/-- info: 'PqStealth.Erc8441.generator_equation' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_equation
+
+/-- info: 'PqStealth.Erc8441.generator_nonsingular' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_nonsingular
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_freeRider
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_correctOnSupport' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_correctOnSupport
+
+/-- info: 'PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_hybrid768_anonAdvantage_le_anoCca
