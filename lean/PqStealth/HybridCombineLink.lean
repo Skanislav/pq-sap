@@ -10,11 +10,11 @@ EcdhSecret → MLKEM.SharedSecret → MLKEM.SharedSecret` as an abstract functio
 oracle on its six inputs (`combinerSpec`). ERC-8441 instead hashes a byte string:
 `hybridCombine ds ssEc ssPq epk ct viewingPkEc ek = SHA3-256 (ds ‖ …)`.
 
-This module connects the two. `concreteCombine` is `hybridCombine` composed with fixed-width
-packers, with the type of the abstract `combine`; `concreteCombine_eq` says it factors through the
-byte preimage; and `combineInput_injective` says that preimage determines the six inputs when the
-packers are injective on size-correct values (`CombinerPackers.InjOn`). This does not establish
-injectivity for the unrestricted query domain of `combinerSpec`.
+This module connects the abstract and byte-level views. `concreteCombine` composes `hybridCombine`
+with fixed-width packers, and `combineInput_injective` recovers the six inputs when the packers
+are injective on their size-correct domains (`CombinerPackers.InjOn`). Active ML-KEM-1024 and
+legacy ML-KEM-768 witnesses are provided; neither establishes injectivity on unrestricted oracle
+queries.
 
 The hybrid theorem restated at the end does not use that fact: `hybrid768_anonAdvantage_le_anoCca`
 holds for every `combine`, so `secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca` is that
@@ -40,37 +40,38 @@ theorem vecToByteArray_injective {n : Nat} : Function.Injective (vecToByteArray 
   have h1 : v.toArray = w.toArray := congrArg ByteArray.data h
   exact Vector.toArray_inj.mp h1
 
-/-- The fixed-width encodings of the combiner's inputs, at the ERC-8441 widths: compressed points
-33 B, the ML-KEM-768 key 1184 B and ciphertext 1088 B, the ECDH x-coordinate 32 B. -/
-structure CombinerPackers (ViewingPub EncKey EphemeralPub KemCt EcdhSecret : Type) where
+/-- The fixed-width encodings use 33-byte compressed points, caller-supplied ML-KEM key and
+ciphertext widths, and a 32-byte ECDH x-coordinate. -/
+structure CombinerPackers (ViewingPub EncKey EphemeralPub KemCt EcdhSecret : Type)
+    (keyBytes ctBytes : Nat) where
   /-- The recipient's compressed viewing key. -/
   viewing : ViewingPub → Vector UInt8 33
-  /-- The ML-KEM-768 encapsulation key. -/
-  encKey : EncKey → Vector UInt8 1184
+  /-- The ML-KEM encapsulation key. -/
+  encKey : EncKey → Vector UInt8 keyBytes
   /-- The ephemeral compressed public key. -/
   ephemeral : EphemeralPub → Vector UInt8 33
-  /-- The ML-KEM-768 ciphertext. -/
-  kemCt : KemCt → Vector UInt8 1088
+  /-- The ML-KEM ciphertext. -/
+  kemCt : KemCt → Vector UInt8 ctBytes
   /-- The ECDH shared secret, the x-coordinate alone. -/
   ecdhSecret : EcdhSecret → Vector UInt8 32
 
-/-- The packers are injective where the protocol needs them: everywhere for the point and ECDH
-packers, on `wfE`/`wfC` for the ML-KEM key and ciphertext packers. -/
-def CombinerPackers.InjOn {V E P C S : Type} (pk : CombinerPackers V E P C S)
+/-- The packers are injective where the protocol needs them. -/
+def CombinerPackers.InjOn {V E P C S : Type} {keyBytes ctBytes : Nat}
+    (pk : CombinerPackers V E P C S keyBytes ctBytes)
     (wfE : Set E) (wfC : Set C) : Prop :=
   Function.Injective pk.viewing ∧ Set.InjOn pk.encKey wfE ∧
     Function.Injective pk.ephemeral ∧ Set.InjOn pk.kemCt wfC ∧ Function.Injective pk.ecdhSecret
 
-variable {V E P C S : Type}
+variable {V E P C S : Type} {keyBytes ctBytes : Nat}
 
 /-- The byte string `hybridCombine` hashes, for the six abstract inputs. -/
-def combineInput (pk : CombinerPackers V E P C S) (ds : ByteArray)
+def combineInput (pk : CombinerPackers V E P C S keyBytes ctBytes) (ds : ByteArray)
     (v : V) (e : E) (p : P) (c : C) (s : S) (q : MLKEM.SharedSecret) : ByteArray :=
   ds ++ vecToByteArray (pk.ecdhSecret s) ++ vecToByteArray q ++ vecToByteArray (pk.ephemeral p) ++
     vecToByteArray (pk.kemCt c) ++ vecToByteArray (pk.viewing v) ++ vecToByteArray (pk.encKey e)
 
 /-- The ERC-8441 combiner at the type of the abstract `combine`. -/
-def concreteCombine (pk : CombinerPackers V E P C S) (ds : ByteArray)
+def concreteCombine (pk : CombinerPackers V E P C S keyBytes ctBytes) (ds : ByteArray)
     (v : V) (e : E) (p : P) (c : C) (s : S) (q : MLKEM.SharedSecret) : MLKEM.SharedSecret :=
   ⟨(hybridCombine ds (vecToByteArray (pk.ecdhSecret s)) (vecToByteArray q)
       (vecToByteArray (pk.ephemeral p)) (vecToByteArray (pk.kemCt c))
@@ -82,13 +83,14 @@ def concreteCombine (pk : CombinerPackers V E P C S) (ds : ByteArray)
       exact h⟩
 
 /-- `concreteCombine` is SHA3-256 of the byte preimage `combineInput`. -/
-theorem concreteCombine_eq (pk : CombinerPackers V E P C S) (ds : ByteArray)
+theorem concreteCombine_eq (pk : CombinerPackers V E P C S keyBytes ctBytes) (ds : ByteArray)
     (v : V) (e : E) (p : P) (c : C) (s : S) (q : MLKEM.SharedSecret) :
     (concreteCombine pk ds v e p c s q).toArray =
       (PqStealth.Crypto.Keccak.sha3_256 (combineInput pk ds v e p c s q)).data := rfl
 
 /-- The preimage determines the six inputs on the domain where the packers are injective. -/
-theorem combineInput_injective {pk : CombinerPackers V E P C S} {wfE : Set E} {wfC : Set C}
+theorem combineInput_injective {pk : CombinerPackers V E P C S keyBytes ctBytes}
+    {wfE : Set E} {wfC : Set C}
     (hpk : pk.InjOn wfE wfC)
     (ds : ByteArray) {v v' : V} {e e' : E} {p p' : P} {c c' : C} {s s' : S}
     {q q' : MLKEM.SharedSecret} (he : e ∈ wfE) (he' : e' ∈ wfE) (hc : c ∈ wfC) (hc' : c' ∈ wfC)
@@ -102,6 +104,7 @@ theorem combineInput_injective {pk : CombinerPackers V E P C S} {wfE : Set E} {w
   exact ⟨hv (vecToByteArray_injective hv₁), hEk he he' (vecToByteArray_injective he₁),
     hp (vecToByteArray_injective hp₁), hCt hc hc' (vecToByteArray_injective hc₁),
     hs (vecToByteArray_injective hs₁), vecToByteArray_injective hq₁⟩
+
 
 /-- Equal pointwise packings of two byte arrays of fixed sizes force equal parts. -/
 theorem appendPack_inj {m n : Nat} {x x' y y' : Array UInt8} (hx : x.size = m) (hx' : x'.size = m)
@@ -172,15 +175,104 @@ theorem mlkem768CtPacker_injOn : Set.InjOn mlkem768CtPacker mlkem768WellFormedCt
   subst hu_eq' hv_eq'
   rfl
 
-/-- The legacy ML-KEM-768 packers, as a `CombinerPackers` on the 768 ERC-8441
-widths, are injective on size-correct values; point and ECDH packers are identities. -/
+/-- The legacy ML-KEM-768 packers on 768 widths remain injective on their size-correct domain. -/
 theorem combinerPackers_injOn_witness :
     (⟨id, mlkem768EkPacker, id, mlkem768CtPacker, id⟩ : CombinerPackers (Vector UInt8 33)
       (MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 33)
-      (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 32)).InjOn
-      mlkem768WellFormedEk mlkem768WellFormedCt :=
+      (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 32)
+      1184 1088).InjOn mlkem768WellFormedEk mlkem768WellFormedCt :=
   ⟨Function.injective_id, mlkem768EkPacker_injOn, Function.injective_id,
     mlkem768CtPacker_injOn, Function.injective_id⟩
+
+/-- Size-correct ML-KEM-1024 encapsulation keys have 1536-byte `t̂`. -/
+def mlkem1024WellFormedEk :
+    Set (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding) :=
+  {e | e.tHatEncoded.size = 1536}
+
+/-- Size-correct ML-KEM-1024 ciphertexts have `u` of 1408 bytes and `v` of 160. -/
+def mlkem1024WellFormedCt :
+    Set (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding) :=
+  {c | c.uEncoded.size = 1408 ∧ c.vEncoded.size = 160}
+/-- Pack an ML-KEM-1024 key as `t̂ ‖ ρ`. -/
+def mlkem1024EkPacker
+    (e : MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding) :
+    Vector UInt8 1568 :=
+  Vector.ofFn fun i => ((e.tHatEncoded : ByteArray).data ++ e.rho.toArray).getD i.val 0
+
+/-- Pack an ML-KEM-1024 ciphertext as `u ‖ v`. -/
+def mlkem1024CtPacker
+    (c : MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding) :
+    Vector UInt8 1568 :=
+  Vector.ofFn fun i => ((c.uEncoded : ByteArray).data ++ (c.vEncoded : ByteArray).data).getD i.val 0
+
+/-- The ML-KEM-1024 key packer is injective on its size-correct domain. -/
+theorem mlkem1024EkPacker_injOn : Set.InjOn mlkem1024EkPacker mlkem1024WellFormedEk := by
+  rintro ⟨t, r⟩ he ⟨t', r'⟩ he' h
+  obtain ⟨ht, hr⟩ := appendPack_inj he he' r.size_toArray r'.size_toArray (fun i hi => by
+    have hget := congrArg (fun v : Vector UInt8 1568 => v[i]'(by omega)) h
+    simpa only [mlkem1024EkPacker, Vector.getElem_ofFn] using hget)
+  have ht' : t = t' := ByteArray.ext ht
+  have hr' : r = r' := Vector.toArray_inj.mp hr
+  subst ht' hr'
+  rfl
+
+/-- The ML-KEM-1024 ciphertext packer is injective on its size-correct domain. -/
+theorem mlkem1024CtPacker_injOn : Set.InjOn mlkem1024CtPacker mlkem1024WellFormedCt := by
+  rintro ⟨u, v⟩ hc ⟨u', v'⟩ hc' h
+  obtain ⟨hu_eq, hv_eq⟩ := appendPack_inj hc.1 hc'.1 hc.2 hc'.2 (fun i hi => by
+    have hget := congrArg (fun w : Vector UInt8 1568 => w[i]'(by omega)) h
+    simpa only [mlkem1024CtPacker, Vector.getElem_ofFn] using hget)
+  have hu_eq' : u = u' := ByteArray.ext hu_eq
+  have hv_eq' : v = v' := ByteArray.ext hv_eq
+  subst hu_eq' hv_eq'
+  rfl
+
+/-- The active ML-KEM-1024 fixed-width packers are injective on size-correct keys/ciphertexts. -/
+theorem combinerPackers1024_injOn_witness :
+    (⟨id, mlkem1024EkPacker, id, mlkem1024CtPacker, id⟩ : CombinerPackers
+      (Vector UInt8 33)
+      (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      (Vector UInt8 33)
+      (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      (Vector UInt8 32) 1568 1568).InjOn mlkem1024WellFormedEk mlkem1024WellFormedCt :=
+  ⟨Function.injective_id, mlkem1024EkPacker_injOn, Function.injective_id,
+    mlkem1024CtPacker_injOn, Function.injective_id⟩
+
+
+/-- Honest 1024 K-PKE key generation produces a size-correct combiner key. -/
+theorem keygenFromSeed_mlkem1024_mem (d : MLKEM.Seed32) :
+    (MLKEM.KPKE.keygenFromSeed MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives d).1 ∈
+      mlkem1024WellFormedEk := by
+  change _ = 1536
+  exact (PqStealth.size_keygenFromSeed_mlkem1024 d).1
+
+/-- Honest 1024 K-PKE encryption produces a size-correct combiner ciphertext. -/
+theorem encrypt_mlkem1024_mem (ek : MLKEM.EncapsulationKey MLKEM.mlkem1024
+    MLKEM.Concrete.mlkem1024Encoding) (msg : MLKEM.Message) (coins : MLKEM.Coins) :
+    MLKEM.KPKE.encrypt MLKEM.Concrete.concreteNTTRingOps MLKEM.Concrete.mlkem1024Encoding
+      MLKEM.Concrete.mlkem1024Primitives ek msg coins ∈ mlkem1024WellFormedCt := by
+  exact ⟨(PqStealth.size_encrypt_mlkem1024 ek msg coins).1,
+    (PqStealth.size_encrypt_mlkem1024 ek msg coins).2.1⟩
+
+/-- Honest 1024 internal key generation produces a size-correct combiner key. -/
+theorem keygenInternal_mlkem1024_mem (d z : MLKEM.Seed32) :
+    (MLKEM.keygenInternal MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives d z).1 ∈
+      mlkem1024WellFormedEk := by
+  simpa only [MLKEM.keygenInternal] using keygenFromSeed_mlkem1024_mem d
+
+/-- Honest 1024 internal encapsulation produces a size-correct combiner ciphertext. -/
+theorem encapsInternal_mlkem1024_mem (ek : MLKEM.EncapsulationKey MLKEM.mlkem1024
+    MLKEM.Concrete.mlkem1024Encoding) (m : MLKEM.Message) :
+    (MLKEM.encapsInternal MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives ek m).2 ∈
+      mlkem1024WellFormedCt := by
+  simpa only [MLKEM.encapsInternal] using
+    encrypt_mlkem1024_mem ek m
+      (MLKEM.Concrete.mlkem1024Primitives.gEncaps m
+        (MLKEM.encapsulationKeyHash MLKEM.Concrete.mlkem1024Encoding
+          MLKEM.Concrete.mlkem1024Primitives ek)).2
 
 /-- The hybrid collapse theorem over secp256k1 with the ERC-8441 byte combiner as `combine`. The
 packers must be injective on size-correct values for the tuple-oracle reading of `combine` to be
@@ -190,7 +282,7 @@ theorem secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca {K : Type}
     (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K)
     (pk : CombinerPackers Secp256k1Point
       (MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) Secp256k1Point
-      (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) K)
+      (MLKEM.Ciphertext MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) K 1184 1088)
     (ds : ByteArray)
     (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)
     (encapsulationPublicOfSecret :
