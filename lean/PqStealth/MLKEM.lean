@@ -243,6 +243,94 @@ theorem uEncodedBytes_mlkem1024 : uEncodedBytes mlkem1024 = 1408 := by decide
 
 /-- The ML-KEM-1024 `v` half is 160 bytes. -/
 theorem vEncodedBytes_mlkem1024 : vEncodedBytes mlkem1024 = 160 := by decide
+/-- The ML-KEM-1024 public-key encoding occupies 1568 bytes. -/
+theorem publicKeyBytes_mlkem1024 : mlkem1024.publicKeyBytes = 1568 := by decide
+
+/-- The ML-KEM-1024 ciphertext encoding occupies 1568 bytes. -/
+theorem ciphertextBytes_mlkem1024 : mlkem1024.ciphertextBytes = 1568 := by decide
+
+/-- Concrete encoding of `t̂` at ML-KEM-1024 has size 1536. -/
+theorem size_byteEncode12Vec_mlkem1024 (t : TqVec mlkem1024.k) :
+    ((mlkem1024Encoding.byteEncode12Vec t : ByteArray).size) = 1536 := by
+  have h := concreteEncoding_byteEncode12Vec_size mlkem1024 t
+  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
+  exact h
+
+/-- Concrete encoding of `u` at ML-KEM-1024 has size 1408. -/
+theorem size_byteEncodeDUVec_mlkem1024 (u : RqVec mlkem1024.k) :
+    ((mlkem1024Encoding.byteEncodeDUVec u : ByteArray).size) = 1408 := by
+  have h := concreteEncoding_byteEncodeDUVec_size mlkem1024 u
+  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
+  exact h
+
+/-- Concrete encoding of `v` at ML-KEM-1024 has size 160. -/
+theorem size_byteEncodeDV_mlkem1024 (v : Rq) :
+    ((mlkem1024Encoding.byteEncodeDV v : ByteArray).size) = 160 := by
+  have h := concreteEncoding_byteEncodeDV_size mlkem1024 v
+  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
+  exact h
+
+/-- Honest ML-KEM-1024 K-PKE key generation emits a 1536-byte `t̂` and 32-byte `ρ`. -/
+theorem size_keygenFromSeed_mlkem1024 (d : Seed32) :
+    ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.tHatEncoded : ByteArray).size = 1536 ∧
+    ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.rho).size = 32 ∧
+    ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.tHatEncoded : ByteArray).size +
+      ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.rho).size = 1568 := by
+  have ht : ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.tHatEncoded : ByteArray).size = 1536 := by
+    simp only [KPKE.keygenFromSeed, KPKE.keygenCore, size_byteEncode12Vec_mlkem1024]
+  have hr : ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.rho).size = 32 := by
+    rfl
+  have hsum : ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.tHatEncoded : ByteArray).size +
+      ((KPKE.keygenFromSeed concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d).1.rho).size = 1568 := by
+    omega
+  exact ⟨ht, hr, hsum⟩
+
+/-- Honest ML-KEM-1024 K-PKE encryption emits `u` of 1408 bytes and `v` of 160. -/
+theorem size_encrypt_mlkem1024 (ek : EncapsulationKey mlkem1024 mlkem1024Encoding)
+    (msg : Message) (coins : Coins) :
+    ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+      ek msg coins).uEncoded : ByteArray).size = 1408 ∧
+    ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+      ek msg coins).vEncoded : ByteArray).size = 160 ∧
+    ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+      ek msg coins).uEncoded : ByteArray).size +
+      ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+      ek msg coins).vEncoded : ByteArray).size = 1568 := by
+  have hu : ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives ek msg coins).uEncoded : ByteArray).size = 1408 := by
+    simp only [KPKE.encrypt, KPKE.encryptCore, KPKE.ciphertextOfUV,
+      size_byteEncodeDUVec_mlkem1024]
+  have hv : ((KPKE.encrypt concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives ek msg coins).vEncoded : ByteArray).size = 160 := by
+    simp only [KPKE.encrypt, KPKE.encryptCore, KPKE.ciphertextOfUV,
+      size_byteEncodeDV_mlkem1024]
+  exact ⟨hu, hv, by omega⟩
+
+/-- Honest ML-KEM-1024 internal key generation emits a 1568-byte public key. -/
+theorem size_keygenInternal_mlkem1024 (d z : Seed32) :
+    ((MLKEM.keygenInternal concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d z).1.tHatEncoded : ByteArray).size +
+      ((MLKEM.keygenInternal concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives d z).1.rho).size = 1568 := by
+  simpa only [MLKEM.keygenInternal] using (size_keygenFromSeed_mlkem1024 d).2.2
+
+/-- Honest ML-KEM-1024 internal encapsulation emits a 1568-byte ciphertext. -/
+theorem size_encapsInternal_mlkem1024
+    (ek : EncapsulationKey mlkem1024 mlkem1024Encoding) (m : Message) :
+    ((MLKEM.encapsInternal concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives ek m).2.uEncoded : ByteArray).size +
+      ((MLKEM.encapsInternal concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives ek m).2.vEncoded : ByteArray).size = 1568 := by
+  simpa only [MLKEM.encapsInternal] using (size_encrypt_mlkem1024 ek m _).2.2
+
 
 /-- ML-KEM-1024's concrete ciphertext has the same infinite byte-array
 representation, so a uniform ciphertext sampler is unavailable. -/
