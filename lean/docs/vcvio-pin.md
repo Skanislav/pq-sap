@@ -42,17 +42,11 @@ package options.
    `sorry` anywhere in a headline theorem's dependency cone is a compile error.
    If a guard fails, do not edit the expected list to make it pass until you
    understand which upstream change moved it.
-6. **Diff two upstream files for things to adopt:**
-   - `LatticeCrypto/MLKEM/Security.lean` — at `1f43ff5` this file carries no
-     KEM-level reduction; the `kpke_ind_cpa_security` / `kpke_delta_correct` /
-     `ind_cca_security` trio that earlier pins had is gone. If a KEM-level
-     lemma appears, `docs/spr-two-hop.md` and `MLKEM.lean`'s "missing upstream
-     lemma" section need rewriting.
-   - `VCVio/CryptoFoundations/KeyEncapMech.lean` — at the pin it stops at
-     `IND_CPA_*` / `IND_CCA_*` and has no anonymity notion at all. If a
-     KEM-level anonymity / ANO-CCA definition lands, adopt it in place of our
-     `KEM.AnonExp` / `KEM.anonAdvantage` (`KEMAnonymity.lean`) rather than
-     keeping a parallel one.
+6. **Compare upstream APIs against the status ledger.** See
+   [`vcvio-upstream.md`](vcvio-upstream.md) for what remains locally carried,
+   what is historical, and what is not verified at this pin. In particular,
+   check the ML-KEM security surface and confirm whether ANO #1187 is included
+   at the exact revision before changing the local bridge.
 7. Record the new pin and validation date in `README.md` ("Pin" section) and in
    the table above.
 
@@ -68,58 +62,20 @@ package options.
   `QueryImpl`; `pcaToCcaImpl`), and `HybridRO.lean` (`fixedCombinerImpl`). No
   theorem statement changed and no `Axioms.lean` guard moved.
 
-**Cadence:** once a month, or whenever upstream announces KEM anonymity or
-proves one of the ML-KEM security placeholders.
+**Cadence:** once a month, or when upstream announces relevant KEM anonymity
+or ML-KEM security work. Treat announcements as a trigger to inspect the exact
+revision, not as evidence that the current pin contains the change.
 
-## The three upstream asks
+## Upstream status
 
-Things we carry locally only because VCVio does not export them. Each is a
-small upstream PR; when one lands, delete our copy at the next bump.
-
-(The full list, eleven items, is in `vcvio-upstream.md`; item 8 there was
-retracted on 2026-08-19 — VCVio's programming-oracle bridge exists at the pin.)
-
-1. **Ship `DecidableEq` next to `mlkem768Encoding`.**
-   `LatticeCrypto/MLKEM/Concrete/Instance.lean` sets every encoded type to
-   `ByteArray`, but as a plain `def`, so the equality instance does not
-   transport. We re-derive all three by hand in `MLKEM.lean`
-   (`instDecidableEqMlkem768Encoded{THat,U,V}`, each
-   `inferInstanceAs (DecidableEq ByteArray)`). They belong beside the encoding.
-
-2. **De-privatize `byteEncode_size`.**
-   `.lake/packages/VCVio/LatticeCrypto/MLKEM/Concrete/Encoding.lean:242`,
-   `private theorem byteEncode_size (d : Nat) (f : Rq) : (byteEncode d f).size = 32 * d`.
-   It is exactly the fact we need for the `v` half of the FIPS 203 ciphertext
-   layout; because it is `private` we take that byte count from the standard
-   instead of proving it, and `MLKEM.lean`'s docstring lists it under
-   "Assumed". Making it (or a public corollary) visible closes the only
-   non-cryptographic assumption in that file.
-
-3. **A KEM-level `kem_ind_cpa_security`.**
-   `Security.lean` at `1f43ff5` supplies no such lemma (older pins had
-   `kpke_ind_cpa_security`, about K-PKE, not the KEM, and `sorry`). The
-   statement we want is recorded
-   verbatim in `MLKEM.lean` under "The missing upstream lemma" — it elaborates
-   as written against the pinned VCVio:
-
-   ```
-   theorem MLKEM.kem_ind_cpa_security {params : Params} (ring : NTTRingOps)
-       (encoding : Encoding params) (prims : Primitives params encoding)
-       [DecidableEq encoding.EncodedTHat] [DecidableEq encoding.EncodedU]
-       [DecidableEq encoding.EncodedV] [SampleableType SharedSecret] :
-       ∃ mlwe : LearningWithErrors.Problem
-           (TqMatrix params.k params.k) (TqVec params.k) (TqVec params.k),
-         ∀ cpaAdv : (MLKEM.asKEMScheme ring encoding prims).IND_CPA_Adversary,
-           ∃ mlweAdv : LearningWithErrors.Adversary mlwe,
-             KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp cpaAdv ≤
-               |LearningWithErrors.advantage mlwe mlweAdv|
-   ```
-
-   The gap between the two is the T-transform half of Fujisaki–Okamoto. The day
-   it lands, `mlkem768_unlinkAdvantage_le_indCpa` composes with it in a one-line
-   `calc`.
+The current dependency checkout is needed to verify API availability. The
+status ledger in [`vcvio-upstream.md`](vcvio-upstream.md) is the authoritative
+list of known local workarounds and historical asks. At this pin, the record
+does not establish that ANO #1187 is included; do not remove or assume the
+upstream integration without checking the pinned source.
 
 ## What in our tree is sensitive to a bump
+
 
 Ordered by how loudly it fails.
 
