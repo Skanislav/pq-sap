@@ -20,7 +20,7 @@ Assumed: the two non-lattice terms of that bound stay unbounded here -- the
 primitive-idealization term (`G` and `PRF_eta` as independent samplers; the
 seeded shape keeps `SampleNTT` concrete) and the simulator term
 (compress-and-encode regularity, plus the honest key distribution). Neither is
-an MLWE statement. See `docs/spr-two-hop.md`.
+an MLWE statement. See `docs/proofs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete ENNReal
@@ -31,7 +31,7 @@ namespace PqStealth
 
 /-- The decision-LWE advantage is the distance between the two named games, so
 it composes with the game-hopping triangle inequalities. (Scoped under
-`PqStealth`; upstream ask, `docs/vcvio-upstream.md` item 4.) -/
+`PqStealth`; upstream ask, `docs/maintenance/vcvio-upstream.md` item 4.) -/
 theorem LearningWithErrors.advantage_eq_boolDistAdvantage {Sample Secret Output : Type}
     [Add Output] (problem : LearningWithErrors.Problem Sample Secret Output)
     (adv : LearningWithErrors.Adversary problem) :

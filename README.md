@@ -15,8 +15,8 @@ removed from the tree and remain in git history (see `c8aa14f`).
 | Path | What |
 | --- | --- |
 | [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: KEM anonymity games and the reduction of ML-KEM-768 anonymity to MLWE |
-| [`docs/`](docs/) | Hybrid-KEM and pairwise-mode research notes |
-| [`lean/docs/`](lean/docs/) | Design notes for the proofs and the VCVio pin |
+| [`docs/`](docs/README.md) | Research and design notes, indexed by topic |
+| [`lean/docs/`](lean/docs/README.md) | Proof explanations, open active-security gaps, review handoff, and maintenance notes |
 
 ## What is proved on `main`
 
@@ -40,7 +40,7 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   This does not establish the ERC's stronger ML-KEM-768 ANO-CCA assumption or
   hybrid ANO-CCA. `mlkem768_ANO_CCA_Advantage_le_SPR_CCA` is an active
   decomposition, not a bound on the remaining SPR-CCA terms. The
-  [match-oracle model](lean/docs/match-oracle-threat-model.md) likewise gives an
+  [match-oracle model](lean/docs/active-security/match-oracle-threat-model.md) likewise gives an
   embedding, not an active security bound.
 - **ML-KEM-1024.** The ERC scheme modeled here uses ML-KEM-768. The pinned VCVio
   code supplies the 1024 parameters and generic machinery, not a 1024 KEM security
@@ -98,7 +98,7 @@ different dependency pin, run `pqsync lake exe cache get` first if its
 Mathlib artifacts are not already available.
 
 CI runs `lake build` and rejects any `sorry` or warning under `lean/PqStealth/`.
-Never run `lake update` casually: the pin is reviewed, see
-[`lean/docs/vcvio-pin.md`](lean/docs/vcvio-pin.md).
+Never `lake update` casually: the pin is reviewed; see
+[`lean/docs/maintenance/vcvio-pin.md`](lean/docs/maintenance/vcvio-pin.md).
 
 Contributor and agent conventions are in [`AGENTS.md`](AGENTS.md).

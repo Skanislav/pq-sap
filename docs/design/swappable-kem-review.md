@@ -81,7 +81,7 @@ the per-adversary reductions rather than a blanket small bound. The scoped
 active simulator equivalence in `CCAHybridReal` and the conditional `UKG`
 reduction do not establish hybrid ANO-CCA. ML-KEM-1024-specific results and
 concrete ANO-CCA bounds are separate follow-ups; see the
-[README](../README.md#not-proved) for the existing proof scope.
+[README](../../README.md#not-proved) for the existing proof scope.
 
 ## 4. Review asks
 

@@ -25,7 +25,7 @@ decapsulation of the challenge ciphertext. For `MLKEM.asKEMScheme` that decapsul
 The accept probability is the wrong-key re-encryption event `uAcc`; it is left as a named
 probability and not bounded here. The two-key form is what keeps the reduction exact: the game
 samples `b` after the pre-phase, as `UKG_Game` does, so no independent-sample reorder across the
-adversary is needed and there is no factor-2 loss. See `docs/unintended-key-bound.md`.
+adversary is needed and there is no factor-2 loss. See `docs/proofs/unintended-key-bound.md`.
 -/
 
 open MeasureTheory OracleComp MLKEM

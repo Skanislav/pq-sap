@@ -17,7 +17,7 @@ honest K-PKE encryption emits; and the three capstones -- `_le`,
 
 Assumed: the `v`-half byte count, taken from FIPS 203 because VCVio's
 `byteEncode_size` is `private`; and KEM-IND-CPA → MLWE, the missing upstream
-lemma recorded below. See `docs/spr-two-hop.md`.
+lemma recorded below. See `docs/proofs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete
@@ -185,7 +185,7 @@ single-coefficient total-variation distance from uniform 10-bit output is
 `0.9262656353`. A constant-distance simulator cannot carry a negligible
 encoding term, so `encodingRegularity` against it is bounded below by a
 constant, and no theorem of the form `SPR ≤ MLWE + negligible` holds with it.
-See `docs/spr-two-hop.md`. -/
+See `docs/proofs/spr-two-hop.md`. -/
 
 /-- The exact compressed-ciphertext distribution of the final idealized MLWE
 game: uniform `(u, v)` in the ring, then FIPS 203 compression and byte
@@ -304,7 +304,7 @@ IND-CPA/IND-CCA reduction: the K-PKE lemmas (`kpke_ind_cpa_security`,
 `kpke_delta_correct`, `ind_cca_security`) that older VCVio revisions carried are
 absent there, and they concerned K-PKE rather than the KEM in any case. The step
 from K-PKE to KEM-IND-CPA is the T-transform half of Fujisaki-Okamoto. See
-`docs/spr-two-hop.md`. -/
+`docs/proofs/spr-two-hop.md`. -/
 
 /-! ## The instances resolve -/
 

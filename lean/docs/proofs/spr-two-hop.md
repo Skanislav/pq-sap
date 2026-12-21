@@ -1,6 +1,6 @@
 # KEM anonymity from SPR: the two-hop route, and what is missing upstream
 
-Scope: KEM anonymity foundations, relevant to key-exchange review. Dated gap descriptions below are research history; the current declaration map and limits are in the [Lean overview](../README.md).
+Scope: KEM anonymity foundations, relevant to key-exchange review. Dated gap descriptions below are research history; the current declaration map and limits are in the [Lean overview](../../README.md).
 
 Background for `PqStealth/KEMAnonymity.lean`, `PqStealth/AnonymityFromSPR.lean`,
 `PqStealth/SharedSecretHiding.lean` and the ML-KEM modules. It records the

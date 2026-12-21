@@ -78,7 +78,7 @@ Condensed from VCVio `docs/agents/gotchas.md` @ main `ea9916db` (2026-08-19). Nu
     `git range-diff`; tree identity `git diff <pre> <post> --quiet` only when the base changed
     solely by folding the same content.
 
-## Ours (found building PqStealth against the pin; see `lean/docs/vcvio-upstream.md`)
+## Ours (found building PqStealth against the pin; see `lean/docs/maintenance/vcvio-upstream.md`)
 - `mathlibStandardSet` linters + `#guard_msgs in #print axioms` on a continuation line = every audit
   block errors (`style.commandStart` captured). Keep `#print axioms` one-line; we enable only
   `linter.missingDocs`.

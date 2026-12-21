@@ -26,10 +26,10 @@ migration is outside this work.
 
 ## What the proof layer contributes
 
-The [generic receiving-side proofs](../flexible-kem-schema.md) provide
+The [generic receiving-side proofs](../design/flexible-kem-schema.md) provide
 conditional correctness composition and a passive unlinkability
 decomposition. For a parallel hybrid with both ciphertexts public, the
-[hybrid review](../swappable-kem-review.md) distinguishes the leg-2 projection
+[hybrid review](../design/swappable-kem-review.md) distinguishes the leg-2 projection
 from the upper bound that applies when leg 1 is a free rider. Reusing these
 arguments does not establish wire conformance, a concrete decapsulation
 failure bound, or an active ANO-CCA guarantee for a new profile.

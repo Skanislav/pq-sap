@@ -38,7 +38,7 @@ MLWE hardness is a computational assumption, so the meaningful form is a reducti
 A concrete KEM's anonymity is therefore *cited* as the value
 `ANO_CCA_Advantage kem runtime (R adv)` for the named adversary `R adv`, and bounded by
 a reduction to MLWE once that reduction exists (the Fujisaki–Okamoto lift,
-`docs/fo-anonymity-lift.md`). Query counting stays relevant for the decapsulation-query
+`docs/active-security/fo-anonymity-lift.md`). Query counting stays relevant for the decapsulation-query
 term of the CCA lift.
 -/
 

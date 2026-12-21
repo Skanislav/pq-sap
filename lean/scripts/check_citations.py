@@ -23,7 +23,7 @@ from pathlib import Path
 
 LEAN = Path(__file__).resolve().parent.parent
 ROOTS = [LEAN / "PqStealth", LEAN, LEAN / "scratch", LEAN / ".lake" / "packages" / "VCVio"]
-DEFAULT_DOCS = sorted((LEAN / "docs").glob("*.md")) + [LEAN / "README.md"]
+DEFAULT_DOCS = sorted((LEAN / "docs").rglob("*.md")) + [LEAN / "README.md"]
 
 # `name` (`path.lean:N-M`)   or   `path.lean:N-M name`
 CITE = re.compile(

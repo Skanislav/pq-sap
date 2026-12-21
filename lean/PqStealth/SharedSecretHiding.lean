@@ -14,7 +14,7 @@ constructor, so this holds after `evalDist` rather than on the nose, which is
 all an advantage sees. Hence `unlinkAdvantage_ofKEMFull_le_indCpa`.
 
 Assumed: nothing. Bounding `KEMScheme.IND_CPA_Advantage` for ML-KEM by MLWE is
-the missing upstream lemma recorded in `MLKEM.lean`. See `docs/spr-two-hop.md`.
+the missing upstream lemma recorded in `MLKEM.lean`. See `docs/proofs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec
@@ -70,7 +70,7 @@ end Bridges
 /-! ## The hiding terms ARE VCVio IND-CPA advantages
 
 Both sides are put in a common normal form; only the keypair swap depends on
-`b`. See `docs/spr-two-hop.md`. -/
+`b`. See `docs/proofs/spr-two-hop.md`. -/
 
 /-- Normal form of the branch-`b` reduction game: hidden bit, keypair 0, keypair
 1, the challenge encapsulation to recipient `b`, then the idealized shared

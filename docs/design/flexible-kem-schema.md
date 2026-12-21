@@ -39,7 +39,7 @@ Worth stating explicitly, because it is what makes the schema portable:
   oracle. The ANO-CCA notation in the bound is equal to ANO-CPA for the named
   oracle-ignoring reduction. The ERC names stronger CCA assumptions; they are
   not supplied by this proof. A match/no-match signal is a separate active
-  model (`lean/docs/match-oracle-threat-model.md`).
+  model (`lean/docs/active-security/match-oracle-threat-model.md`).
 - **No algebraic structure *for receiving*.** LWE over `ℤ_q^n`, RLWE over `R_q`,
   MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps` interface,
   and detection works for all three.
@@ -78,7 +78,7 @@ Instantiation means discharging these. The Lean column says where.
 | # | Obligation | Plain-English statement | Lean status |
 |---|---|---|---|
 | 1 | **KEM interface** | provide `keygen`/`encaps`/`decaps` | `KEMScheme`; nothing to prove |
-| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | Generic composition proves `δ = δ₁ + δ₂`; `scheme3_completeWithin` gives conditional scheme completeness. The concrete ML-KEM-768 failure bound remains a hypothesis; see the [README](../README.md#not-proved). |
+| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | Generic composition proves `δ = δ₁ + δ₂`; `scheme3_completeWithin` gives conditional scheme completeness. The concrete ML-KEM-768 failure bound remains a hypothesis; see the [README](../../README.md#not-proved). |
 | 3 | **Shared-secret hiding** | distinguish the shared secret from uniform | Two named IND-CPA reductions (`SharedSecretHiding`) |
 | 4 | **Ciphertext anonymity** | distinguish which recipient the ciphertext is for | Passive ANO-CPA; the CCA notation is an exact equality for the oracle-ignoring reduction (`KEMProfile`) |
 | 5 | **Free-riding** (hybrids only) | a component whose ciphertext does not depend on the recipient contributes *zero* anonymity | `CiphertextFreeRider`, **proved** it holds for a DH-shaped leg and **proved** it fails for a recipient-embedding one |
@@ -115,7 +115,7 @@ composition, and passive hybrid ciphertext bounds can be reused where their
 premises apply. They do not prove conformance of a concrete encoder or scanner.
 
 **Additionally required: an explicit wire-profile binding.** Under
-[Option B](kem-agility.md#wire-dispatch-option-b), the sender publishes
+[Option B](../research/kem-agility.md#wire-dispatch-option-b), the sender publishes
 the bound `schemeId` and the scanner selects the configured profile by that
 ID before checking length or parsing. Unsupported IDs and invalid payloads
 do not fall back to another profile. A new profile does not reinterpret

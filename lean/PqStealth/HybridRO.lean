@@ -6,7 +6,7 @@ import PqStealth.HybridKEM
 `KEM.parallel` takes the combiner as a pure function. The CCA anonymity analysis
 of a hybrid needs the combiner to be a *query* to a lazily sampled random
 oracle, so that a reduction can answer combiner queries it cannot evaluate (see
-`docs/cca-hybrid-anonymity.md`). This module defines that hybrid, `parallelRO`,
+`docs/active-security/cca-hybrid-anonymity.md`). This module defines that hybrid, `parallelRO`,
 and proves it is well formed: instantiating the
 oracle with any fixed function `h` gives exactly `KEM.parallel` with combiner
 `h`, so every CPA-level and correctness result for `parallel` applies to it for

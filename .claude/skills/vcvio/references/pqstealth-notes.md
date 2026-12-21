@@ -11,7 +11,7 @@ only says where to look and what is VCVio-specific.
 | manifest | frozen (`lean/lake-manifest.json`) |
 | local VCVio checkout | `lean/.lake/packages/VCVio/`; grep there for the API we actually build against |
 
-Bump procedure, cadence, sensitive files and axiom-guard behaviour: `lean/docs/vcvio-pin.md`.
+Bump procedure, cadence, sensitive files and axiom-guard behaviour: `lean/docs/maintenance/vcvio-pin.md`.
 Never `lake update` casually: a bump drags Mathlib and the toolchain and rebuilds VCVio from
 source (hours). Validate with `lake build` green and no warnings from `PqStealth/`. Worktrees
 share one `lean/.lake` through a symlink; running `lake build` on a branch with a different
@@ -19,7 +19,7 @@ toolchain pin against that shared directory can disturb it, so build such a bran
 its pin matches.
 
 ## What we carry because upstream lacks it
-`lean/docs/vcvio-upstream.md` lists the items and the proposed upstream changes. The ones that
+`lean/docs/maintenance/vcvio-upstream.md` lists the items and the proposed upstream changes. The ones that
 touch code:
 - `PqStealth/MLKEM.lean`: `DecidableEq` on the concrete ML-KEM encodings via
   `inferInstanceAs (DecidableEq ByteArray)`, and the FIPS 203 `v` byte count taken from the

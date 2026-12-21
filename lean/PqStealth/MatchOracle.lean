@@ -17,7 +17,7 @@ its match answer is `false` under both keys.
 `ANO_PCA_Advantage_eq_ANO_CCA` shows the match-oracle game **is** the ANO-CCA game of an embedded
 adversary (`ANO_PCA_Adversary.toANO_CCA`, one decapsulation query and a comparison per match
 query). So every ANO-CCA bound for a KEM bounds its ANO-PCA advantage, and ANO-PCA is the smaller
-target. The threat model is `lean/docs/match-oracle-threat-model.md`.
+target. The threat model is `lean/docs/active-security/match-oracle-threat-model.md`.
 
 Nothing here bounds either advantage for a particular KEM.
 -/

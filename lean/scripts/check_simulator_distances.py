@@ -48,7 +48,7 @@ N_SECP256K1 = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 EPK_BITS = 264
 
 # The constants as they appear in `MLKEM.lean`'s section docstring and in
-# `docs/spr-two-hop.md`. Rounded to the number of digits quoted there.
+# `docs/proofs/spr-two-hop.md`. Rounded to the number of digits quoted there.
 EXPECTED = {
     "compress10_one_coefficient_tv": "0.0578248794",
     "compress10_u_tv": "0.9262656353",

@@ -11,9 +11,14 @@ does not require building Lean: every headline statement is listed in
 ## Reading paths
 
 - **KEM anonymity:** `Games` and `KEMAnonymity`, then `SharedSecretHiding`,
-  `AnonymityFromSPR`, `SPRCCA`, `MLKEM`, `SPRTwoHop`. Note: [`docs/spr-two-hop.md`](docs/spr-two-hop.md).
-- **Maintaining the proofs:** [pin policy](docs/vcvio-pin.md),
-  [upstream notes](docs/vcvio-upstream.md), [tooling](docs/tooling.md).
+  `AnonymityFromSPR`, `SPRCCA`, `MLKEM`, `SPRTwoHop`. See
+  [`proofs/spr-two-hop.md`](docs/proofs/spr-two-hop.md).
+- **Maintaining the proofs:** [pin policy](docs/maintenance/vcvio-pin.md),
+  [upstream notes](docs/maintenance/vcvio-upstream.md), and
+  [tooling](docs/maintenance/tooling.md).
+
+Detailed proof notes, active-security analyses, review handoff, and maintenance
+records are indexed in [`docs/README.md`](docs/README.md).
 
 The hybrid, the ERC-8441 scheme-3 modules and their design notes arrive with the
 open pull requests listed in the top-level README.
@@ -41,7 +46,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | ANO-CCA assumption | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | ERC-8441's ANO-CCA assumption as a named term; KEM-generic unlinkability through a named ANO-CCA reduction; our ANO games against VCVio's `KeyEncapMech.ANO`; the closed ML-KEM-768 unlinkability bound |
 | Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
-| Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | The unintended-key guessing game (`badOther`) and its ML-KEM-768 bound: a reduction to a two-key prediction game on the rejection function (`docs/unintended-key-bound.md`) |
+| Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | The unintended-key guessing game (`badOther`) and its ML-KEM-768 bound: a reduction to a two-key prediction game on the rejection function ([`proof note`](docs/proofs/unintended-key-bound.md)) |
 | Proof support | `Reorder`, `ByteSplit` | Reordering of independent draws; fixed-offset splitting of byte vectors |
 | Audit | `Axioms` | Frozen axiom lists for the headline declarations |
 
@@ -57,8 +62,8 @@ python3 scripts/check_citations.py
 ```
 
 VCVio compiles from source; a cold build can take hours. Do not update the pin
-as part of routine work: [`docs/vcvio-pin.md`](docs/vcvio-pin.md) documents the
-reviewed procedure.
+as part of routine work: [`docs/maintenance/vcvio-pin.md`](docs/maintenance/vcvio-pin.md)
+documents the reviewed procedure.
 
 `Axioms.lean` wraps `#print axioms` in `#guard_msgs`, so an unexpected `sorryAx`
 or new axiom fails the build. CI also rejects any warning or `sorry` under

@@ -85,7 +85,7 @@ Props/Types/structures/classes `UpperCamelCase` (`SecExp`, `SymmEncAlg`, `RelTri
 Each issue: the failing snippet (minimal `#check`/`example` that errors at a named commit), why
 it bites downstream, and the concrete proposed change. Group roadmap-level asks (e.g. KEM-level
 IND-CPA, KEM anonymity, un-`sorry` ML-KEM security) into one discussion thread. Our queue:
-`lean/docs/vcvio-upstream.md` ("Suggested filing order").
+`lean/docs/maintenance/vcvio-upstream.md` ("Suggested filing order").
 
 ## PR mechanics
 - Branch from current `main` (not from our pin); `gh repo fork --remote` then push the branch;

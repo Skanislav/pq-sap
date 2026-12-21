@@ -73,6 +73,6 @@ unconditional number for `badOther` exists at this level of abstraction.
 * A bound on `Pr[uAcc]`, and a model of `jReject` (e.g. as a random function) to evaluate
   `JPred_Advantage`.
 * The reduction from the hybrid's `badOther` event to `UKG_Advantage` (hybrid milestone 3).
-* `docs/cca-hybrid-statement.md` on the `remaining-stuff` branch carries an uncommitted copy of
+* `docs/active-security/cca-hybrid-statement.md` on the `remaining-stuff` branch carries an uncommitted copy of
   `UKG_Game` specialised to the hybrid world (`ENNReal` advantage). The two must be reconciled
   before either merges; this note does not touch that file.

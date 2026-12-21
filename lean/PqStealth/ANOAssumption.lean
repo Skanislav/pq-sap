@@ -13,7 +13,7 @@ ERC-8441's Security Considerations stake scheme 3's announcement privacy on a
 > anonymity.
 
 Nothing here proves ANO-CCA for ML-KEM-768: that is the open FO/ROM lift of
-`docs/fo-anonymity-lift.md` (Maram–Xagawa shape). What this module does is state, exactly,
+`docs/active-security/fo-anonymity-lift.md` (Maram–Xagawa shape). What this module does is state, exactly,
 **which quantity the ERC's assumption is about**, and prove the scheme-3 results as
 bounds in terms of it.
 
@@ -53,7 +53,7 @@ What is proved vs open:
 
   What this does **not** cover: a CCA-level hybrid game (a decapsulation oracle for the
   *hybrid*), which needs the decapsulation-oracle simulation of
-  `docs/cca-hybrid-anonymity.md`.
+  `docs/active-security/cca-hybrid-anonymity.md`.
 * **Proved (scheme-3 capstone, instantiated):**
   `scheme3_unlinkAdvantage_le_of_hybrid768` fills the capstone's anonymity slot for
   `scheme3HybridKEM spendingPubGen (scheme3ParallelHybrid768 …)`. The spending-key

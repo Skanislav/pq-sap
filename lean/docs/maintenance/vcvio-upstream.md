@@ -104,7 +104,7 @@ The former suggested filing order (small API issues first, then KEM security,
 then import/linter issues) is withdrawn. Before proposing any upstream issue,
 check the exact upstream source at the revision under discussion, confirm a
 live downstream use, and include a minimal failing snippet as required by the
-contribution guidance in [`.claude/skills/vcvio/references/contributing.md`](../../.claude/skills/vcvio/references/contributing.md).
+contribution guidance in [`.claude/skills/vcvio/references/contributing.md`](../../../.claude/skills/vcvio/references/contributing.md).
 
 ## Recheck at the next pin bump
 

@@ -125,9 +125,9 @@ Full text: `references/contributing.md`. The non-negotiables:
 
 - Pinned, not floating: `lean/lakefile.toml` `rev = 17fee88a…`, manifest frozen. A bump is a
   reviewed act — procedure, sensitive files, and the axiom-guard behaviour are in
-  `lean/docs/vcvio-pin.md`. Don't run `lake update` casually.
+  `lean/docs/maintenance/vcvio-pin.md`. Don't run `lake update` casually.
 - Things we carry because upstream lacks them (with proposed upstream changes):
-  `lean/docs/vcvio-upstream.md` (11 items; #1 DecidableEq on concrete ML-KEM encodings, #2
+  `lean/docs/maintenance/vcvio-upstream.md` (11 items; #1 DecidableEq on concrete ML-KEM encodings, #2
   private `byteEncode_size`, #5 KEM-level IND-CPA, #7 KEM anonymity, #8 game-body
   identical-until-bad lemma, #9 RO modules unreachable from root import).
 - `PqStealth/Axioms.lean` freezes `#print axioms` of every headline theorem via `#guard_msgs`;

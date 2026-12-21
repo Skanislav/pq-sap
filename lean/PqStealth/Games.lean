@@ -28,7 +28,7 @@ they need. -/
 /-- Bias of a hidden-bit guessing game whose branch is selected by the bit:
 the distinguishing advantage between the two branches. (Scoped under `PqStealth`
 so a future upstream lemma of the same name cannot clash; upstream candidate,
-see `docs/vcvio-upstream.md`.) -/
+see `docs/maintenance/vcvio-upstream.md`.) -/
 theorem ProbComp.boolBiasAdvantage_bind_uniformBool_branch {α : Type} (pref : ProbComp α)
     (branch : Bool → α → ProbComp Bool) :
     (do

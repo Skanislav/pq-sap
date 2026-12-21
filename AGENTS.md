@@ -9,8 +9,8 @@ trust the cited file over this document.
 Formal security proofs for **ERC-8441 schemeId 3**, a hybrid ML-KEM-768 +
 secp256k1 stealth-address scheme on the deployed
 [ERC-5564](https://eips.ethereum.org/EIPS/eip-5564) announcer. Start with
-`README.md` (what is proved and what is not), then the design note for the area
-you touch under `lean/docs/`.
+`README.md` (what is proved and what is not), then the relevant package index
+and topic note under `lean/docs/`.
 
 The repository began as a different, scheme-2 design. That work and its decision
 log are removed and live in git history (see `c8aa14f`). Do not restore removed
@@ -19,8 +19,8 @@ scheme-2 code, docs or paths.
 | Path | Role |
 | --- | --- |
 | `lean/PqStealth/` | Lean 4 / VCVio proofs. `lean/README.md` has the module map |
-| `lean/docs/` | Design notes: `spr-two-hop.md`, `vcvio-pin.md`, `vcvio-upstream.md`, `tooling.md` |
-| `docs/` | `research/` notes |
+| `lean/docs/` | Indexed proof explanations, active-security gaps, review handoff, and maintenance notes |
+| `docs/` | Indexed design and research notes |
 | `.claude/skills/vcvio/` | VCVio usage notes and this repo's pin facts. Read it before Lean work |
 
 ## Development Commands
@@ -100,7 +100,7 @@ warning under `lean/PqStealth/`.
   assumption the quantified form holds only at a trivial ε, even under query
   budgets.
 - Do not run `lake update` casually. A pin bump is a reviewed act:
-  `lean/docs/vcvio-pin.md`.
+  `lean/docs/maintenance/vcvio-pin.md`.
 - Before proving anything against VCVio, read `.claude/skills/vcvio/SKILL.md`.
   The pinned source is at `lean/.lake/packages/VCVio/`; grep it for the API we
   actually build against.

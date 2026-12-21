@@ -16,9 +16,9 @@
 | Why can the CPA result be written as a CCA advantage? | `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO` (`KEMProfile.lean:86`) |
 | What does the scheme-3 unlinkability bound still depend on? | `scheme3_unlinkAdvantage_le_of_hybrid768` (`ANOAssumption.lean:160`) |
 | What does the standalone ML-KEM result bound? | `mlkem768_unlinkAdvantage_le_three_mlwe_compressed` (`ClosedUnlinkability.lean:33`): passive, conditional, non-hybrid. The shared-secret, auxiliary-data, and primitive-idealization terms are still explicit. |
-| Where is the conditional hybrid ciphertext bound? | [`HybridMLKEM.lean`](../PqStealth/HybridMLKEM.lean), `anonAdvantage_parallel_mlkem768_le_mlwe`; the two idealization residuals are still present. |
-| What is the active draft’s status? | [`cca-hybrid-statement.md`](cca-hybrid-statement.md): the Stage 1 decapsulation-handler identity has a standalone proof script; the main inequality is unfinished and outside the compiled proof set. [`MatchOracle.lean`](../PqStealth/MatchOracle.lean) embeds a masked match-oracle game but does not bound it. |
-| What does the axiom audit establish? | [`Axioms.lean`](../PqStealth/Axioms.lean) checks dependency lists for selected theorems. It does not show theorem hypotheses hold for a real deployment. |
+| Where is the conditional hybrid ciphertext bound? | [`HybridMLKEM.lean`](../../PqStealth/HybridMLKEM.lean), `anonAdvantage_parallel_mlkem768_le_mlwe`; the two idealization residuals are still present. |
+| What is the active draft’s status? | [`cca-hybrid-statement.md`](../active-security/cca-hybrid-statement.md): the Stage 1 decapsulation-handler identity has a standalone proof script; the main inequality is unfinished and outside the compiled proof set. [`MatchOracle.lean`](../../PqStealth/MatchOracle.lean) embeds a masked match-oracle game but does not bound it. |
+| What does the axiom audit establish? | [`Axioms.lean`](../../PqStealth/Axioms.lean) checks dependency lists for selected theorems. It does not show theorem hypotheses hold for a real deployment. |
 
 ## Reviewed PRs
 

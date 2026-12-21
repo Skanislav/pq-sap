@@ -3,7 +3,7 @@ import PqStealth.KEMAnonymity
 /-!
 # The unintended-key guessing game
 
-The CCA analysis of a parallel hybrid (`docs/cca-hybrid-anonymity.md`) has one term that IND-CCA
+The CCA analysis of a parallel hybrid (`docs/active-security/cca-hybrid-anonymity.md`) has one term that IND-CCA
 of a leg does not bound. A decapsulation query `(1-b, (c₁′, c₂*))` is legal for the hybrid
 adversary, and its answer is the combiner applied to leg 2's decapsulation of the challenge
 ciphertext `c₂*` under the *unintended* secret key. For an implicit-rejection KEM such as ML-KEM
