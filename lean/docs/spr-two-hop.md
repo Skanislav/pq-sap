@@ -275,10 +275,11 @@ straight into the SPR terms of
 `mlkem768_unlinkAdvantage_le_full_decomposition`. Neither name claims
 `SPR ≤ 2·MLWE`: the bound has four terms, two of which are not lattice terms.
 
-The `## The capstone` section above still reads
-as if the SPR terms were already `2·MLWE`; with this file landed they are
-`2·MLWE + 2 named non-lattice terms` per branch, so that section should be
-corrected.
+No concrete scheme-3 theorem instantiates these arithmetic premises. The SPR
+specialization discussed here is ML-KEM-only; the scheme-3 hybrid also contains
+the ECDH component and requires an appropriate hybrid simulator and separately
+justified premises. Its Lean theorem provides a generic slot for SPR terms,
+not the arithmetic instantiation.
 
 ### The two problems
 
@@ -382,15 +383,10 @@ simulated branch. `simulatorGap_le` splits it, by one triangle inequality, into
   compression definition and fails CI if any drifts from the values quoted
   here, in `MLKEM.lean`, or in the review package.
 
-  The same trap applies to scheme 3's `epk`. A 33-byte SEC1-compressed
-  secp256k1 point is one of `2^264` 33-byte strings, but only `p − 1` decode:
-  two parity tags per on-curve x-coordinate, and `x³ + 7 = 0` has no solution
-  mod `p`, so no x contributes both. A uniform-33-byte `epk` simulator is
-  therefore at `1 − (p−1)/2^264 = 255/256 ≈ 0.99609375` — it fails to parse 255
-  times out of 256. Scheme 3's ECDH leg must be simulated with a *real curve
-  point* (free, since an honestly generated `epk` is recipient-independent),
-  never with uniform bytes. Same class of error, 256 times more violent;
-  `docs/research/xwing-hybrid-kem.md` records the X-Wing instance.
+The same parsing issue applies to scheme 3's `epk`: a uniform 33-byte string is
+unlikely to decode as a point. A simulator for the ECDH leg must use a real
+curve point, not uniform bytes. This observation is separate from the
+ML-KEM-only SPR arithmetic above and does not establish a scheme-3 SPR bound.
 
 * `keyRestoration` — putting the honest key distribution back once the challenge
   ciphertext is key-independent. Bounded by the same primitive-idealization and
@@ -435,10 +431,13 @@ oracle, so `decapsInternal`, `jReject` and the `c = c'` re-encryption check neve
 appear in any game of the chain. The implicit-rejection caveat belongs to the
 ANO-CCA lift (Maram–Xagawa), not to this file.
 
-The per-branch SPR bound chains into
-`unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
-compressed-uniform simulator, so the ML-KEM-768 stealth unlinkability advantage
-is bounded by the two hiding terms, key independence, both named
-idealizations, and six seeded-MLWE advantages (keyHopAdv/ctHopAdv per branch,
-keyRestorationAdv per restoration). The encoding term vanishes by
-`encodingRegularity_mlkem768CompressedUniformCiphertext`.
+`ClosedUnlinkability.lean` proves the full ML-KEM-768 composition:
+`mlkem768_unlinkAdvantage_le_three_mlwe_compressed` chains the per-branch
+SPR bound into `unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
+compressed-uniform simulator. This is an ML-KEM-only result, not a proof for
+the ECDH/ML-KEM scheme-3 hybrid.
+
+`Scheme3.scheme3_unlinkAdvantage_le_of_sprTerms` supplies the generic
+scheme-3-shaped four-term unlinkability bound with an abstract per-branch
+anonymity bound. It does not instantiate the SPR arithmetic premises or show
+that the ML-KEM-only composition applies to the actual hybrid.

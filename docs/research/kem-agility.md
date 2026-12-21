@@ -136,6 +136,6 @@ real for payload confidentiality, which this design does not rely on the KEM for
   ciphertext behind the outer one — but it is a different wire format, needs an
   inner encoding whose ciphertexts are *uniform* rather than merely anonymous
   (raw ML-KEM fails this: measured total-variation distance 0.926), and is not
-  what X-Wing specifies.
+  what X-Wing or ERC-8441 specify.
 - Migration mechanics for ERC-6538 meta-address registries. Out of the ERC's
   scope per the earlier D-014; the deployment binding decides it.
