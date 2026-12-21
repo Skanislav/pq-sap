@@ -1,6 +1,6 @@
 import PqStealth.Scheme3
 import PqStealth.MLKEM
-import PqStealth.Invariants
+import PqStealth.ByteSplit
 
 /-!
 # Scheme-3 wire-format invariants (ERC-8441 §2–§3)
@@ -19,7 +19,7 @@ What is proved:
 
 * `scheme3EphemeralPubKey_roundtrips` — encoding `epk || ct` and splitting at
   the fixed seam returns the two components byte-for-byte (builds on
-  `Invariants.splitBytes_append`), whenever the two inner packings roundtrip.
+  `splitBytes_append`), whenever the two inner packings roundtrip.
 * `scheme3EphemeralPubKeyDecode_length` — the only decodable byte strings have
   length exactly `nepk + nct`; the decoder is a *total* function on
   fixed-length input, and length mismatch is caught by the type, not by a
@@ -27,7 +27,7 @@ What is proved:
   meta-address figure are stated as `rfl` arithmetic.
 
 No assumption is taken: these are structural facts about fixed-width byte
-concatenation, in the same family as `Invariants.meta_address_roundtrips`.
+concatenation.
 -/
 
 open OracleComp OracleSpec
@@ -40,19 +40,18 @@ namespace PqStealth
 variable {EphemeralPub KemCiphertext : Type} {nepk nct : ℕ}
 
 /-- Encode the `ephemeralPubKey` field: `epk || ct`, fixed widths, in that
-order (ERC-8441 §3: `epk` in bytes 0–32, `ct` in bytes 33–1 120). `Bytes` is the
-`MLDSA.Bytes` of `Invariants` (both `MLDSA.Bytes` and `MLKEM.Bytes` are
-`Vector Byte n`, but we name one to stay unambiguous under the two opens). -/
+order (ERC-8441 §3: `epk` in bytes 0–32, `ct` in bytes 33–1 120). The packed
+type is `Vector UInt8 n`. -/
 def scheme3EphemeralPubKeyEncode
-    (packEpk : EphemeralPub → MLDSA.Bytes nepk) (packCt : KemCiphertext → MLDSA.Bytes nct)
-    (epk : EphemeralPub) (ct : KemCiphertext) : MLDSA.Bytes (nepk + nct) :=
+    (packEpk : EphemeralPub → Vector UInt8 nepk) (packCt : KemCiphertext → Vector UInt8 nct)
+    (epk : EphemeralPub) (ct : KemCiphertext) : Vector UInt8 (nepk + nct) :=
   packEpk epk ++ packCt ct
 
 /-- Decode by splitting at the fixed seam `nepk`. Total on fixed-length input —
 a wrong *length* bytes value simply does not have this type. -/
 def scheme3EphemeralPubKeyDecode
-    (unpackEpk : MLDSA.Bytes nepk → EphemeralPub) (unpackCt : MLDSA.Bytes nct → KemCiphertext)
-    (v : MLDSA.Bytes (nepk + nct)) : EphemeralPub × KemCiphertext :=
+    (unpackEpk : Vector UInt8 nepk → EphemeralPub) (unpackCt : Vector UInt8 nct → KemCiphertext)
+    (v : Vector UInt8 (nepk + nct)) : EphemeralPub × KemCiphertext :=
   let s := splitBytes v
   (unpackEpk s.1, unpackCt s.2)
 
@@ -60,9 +59,9 @@ def scheme3EphemeralPubKeyDecode
 packings do — the outer concatenation loses nothing. This is the interop
 invariant a port must preserve. -/
 theorem scheme3EphemeralPubKey_roundtrips
-    (packEpk : EphemeralPub → MLDSA.Bytes nepk) (unpackEpk : MLDSA.Bytes nepk → EphemeralPub)
+    (packEpk : EphemeralPub → Vector UInt8 nepk) (unpackEpk : Vector UInt8 nepk → EphemeralPub)
     (hpk : ∀ p, unpackEpk (packEpk p) = p)
-    (packCt : KemCiphertext → MLDSA.Bytes nct) (unpackCt : MLDSA.Bytes nct → KemCiphertext)
+    (packCt : KemCiphertext → Vector UInt8 nct) (unpackCt : Vector UInt8 nct → KemCiphertext)
     (hct : ∀ c, unpackCt (packCt c) = c)
     (epk : EphemeralPub) (ct : KemCiphertext) :
     scheme3EphemeralPubKeyDecode unpackEpk unpackCt
@@ -79,7 +78,7 @@ constants fails to compile. -/
 the component packers are: the encoder's codomain *is* `Bytes (nepk + nct)`, so
 length discipline is a typing fact, not an arithmetic one. -/
 theorem scheme3EphemeralPubKeyEncode_length
-    (packEpk : EphemeralPub → MLDSA.Bytes nepk) (packCt : KemCiphertext → MLDSA.Bytes nct)
+    (packEpk : EphemeralPub → Vector UInt8 nepk) (packCt : KemCiphertext → Vector UInt8 nct)
     (epk : EphemeralPub) (ct : KemCiphertext) :
     (scheme3EphemeralPubKeyEncode packEpk packCt epk ct).toList.length = nepk + nct := by
   simp only [scheme3EphemeralPubKeyEncode, Vector.toList_append, List.length_append,

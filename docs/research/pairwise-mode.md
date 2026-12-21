@@ -1,12 +1,11 @@
 # Pairwise mode: why fresh encapsulation per announcement stays
 
-> D-numbers in this note refer to the earlier decision log (`docs/DECISIONS.md`), which has been
-> removed from the tree. It remains in git history at `c8aa14f`.
+> The earlier decision log, removed from the tree, is in git history at `c8aa14f`.
 
 *2026-09-30. Analysis note for issue #39 (ethresear.ch scheme-4/5 "pairwise"
 optimization: after one KEM exchange, later payments derive
-`ss_i = H(r ‖ nonce_i)` and announce only the nonce). Extends the D-011
-announcement-cost finding and the D-028 shape-check contract. No protocol
+`ss_i = H(r ‖ nonce_i)` and announce only the nonce). Extends the announcement-cost
+finding and the shape-check contract. No protocol
 change; the ERC keeps fresh ML-KEM encapsulation per payment.*
 
 ## 1. Question
@@ -22,14 +21,14 @@ to the same recipient reuse the first shared secret — derive a channel secret
 - **L1:** a nonce announcement shrinks calldata from 1,316 B to roughly
   130 B (mostly zeros), so the EIP-7623 floor drops from 67.58 k to
   roughly 22–25 k gas — about **3× cheaper per repeat payment**
-  (~$1.7 → ~$0.6 at D-011's anchors: 8 gwei, ETH $3,200).
-- **L2:** D-011's own finding is that EIP-4844 blobs dissolve the
+  (~$1.7 → ~$0.6 at 8 gwei, ETH $3,200).
+- **L2:** The earlier cost finding is that EIP-4844 blobs dissolve the
   announcement footprint (~$0.004 per announcement). The optimization targets
   the regime the deployment story de-emphasizes.
 
 ## 3. What reusing `r` breaks (each item verified against main, 7d5e15e)
 
-**Deployed-announcer compatibility (D-014 / D-028).** The announcement must
+**Deployed-announcer compatibility.** The announcement must
 remain a KEM ciphertext: `StealthKeyExchange.announce` shape-checks exactly
 four ciphertext lengths (768 / 1,088 / 1,568 / 1,120 B, pairwise distinct);
 a 32 B nonce reverts `UnsupportedCiphertextLength(32)`. Pairwise mode needs
@@ -70,7 +69,7 @@ per-channel.
 ## 4. Conclusion
 
 Do not adopt for this ERC. Fresh encapsulation per announcement is what makes
-the deployed-announcer compatibility (D-014/D-028), the `ofKEMFull`
+the deployed-announcer compatibility, the `ofKEMFull`
 reduction, the O(1)-storage scan, and the per-payment compromise bound hold
 at once; the pairwise trade buys ~3.2× L1 announce gas (≈nothing on L2)
 against regressions on all four. If the community wants pairwise repeat

@@ -1,44 +1,44 @@
 # What links the byte layer to the abstract scheme
 
 Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hybrid theorems
-(abstract types). Nothing here is a new claim; it records what is and is not connected.
+(abstract types). This records the proved links and remaining limits; it does not claim an end-to-end
+byte-to-game correspondence.
 
 ## Connected (proved)
 
 * **Combiner preimage.** `Erc8441.hybridCombine_preimage_injective` (`HybridCombineInj`): the
   concatenation `ds ‖ ssEc ‖ ssPq ‖ epk ‖ ct ‖ viewingPkEc ‖ ek` determines all seven fields when
-  the first six have fixed lengths. This is what the tuple-oracle model (`combinerSpec`, six
-  inputs plus the constant `ds`) needs to be faithful.
+  the first six have fixed lengths. This supports the tuple-oracle model (`combinerSpec`, six
+  inputs plus constant `ds`), but does not itself identify that model with the byte implementation.
 * **Leg 1 over secp256k1.** `Erc8441.secp256k1KEM` (`Secp256k1KEM`) is the DH KEM over Mathlib's
   `WeierstrassCurve.Affine.Point` for `y² = x³ + 7`. Key generation and encapsulation sample
-  scalars uniformly from the nonzero scalars (`nonzeroScalar`), so generated viewing public keys
-  and ciphertexts are nonidentity on support (`secp256k1KEM_publicKey_ne_zero` proves the former).
-  Decapsulation rejects the identity ciphertext. The SEC 2 generator is on the curve and
-  nonsingular (kernel `decide`). Free-rider and correctness specialise, and
-  `secp256k1_hybrid768_anonAdvantage_le_anoCca` restates the hybrid collapse with this leg.
-  The correctness theorem's statement and decapsulation behavior are unchanged.
+  nonzero scalars. `secp256k1KEM_publicKey_ne_zero` proves the honest viewing public key is
+  nonidentity; identity ciphertexts are representable but rejected. These results take
+  `Nat.Prime p`, `Nat.Prime n` and annihilation by `n` as explicit hypotheses, not a proof of
+  group cardinality.
+* **Combiner as an instance of the abstract `combine`.** `concreteCombine` applies deterministic
+  SHA3-256 to a fixed-width packed preimage. Its passive anonymity specialization holds for any
+  packers; it does not rely on injectivity or treat SHA3-256 as a random oracle.
 
-## Assumed (explicit hypotheses, not axioms)
+## Packing: restricted witness, not unrestricted injection
 
-* `Nat.Prime Secp256k1.p`: needed for Mathlib's point group. Not proved (256-bit prime).
-* `PointOrderDividesN`: every point is killed by `n`. This is an annihilation
-  hypothesis, not a proved group-cardinality statement.
-* `Nat.Prime Secp256k1.n`: the scalar field is a field, so nonzero scalars times the generator are
-  nonzero; the nonzero-scalar sampler is well defined. Not proved.
-* The deterministic SHA3-256 function is not modeled as a random oracle here.
-  The passive hybrid theorem quantifies over an abstract `combine`.
-* The headline bound uses the ciphertext-only ML-KEM-768 ANO-CPA advantage,
-  written as ANO-CCA for the named reduction that never queries decapsulation.
+`mlkem768EkPacker_injOn` and `mlkem768CtPacker_injOn` prove restricted injectivity on size-correct
+ML-KEM values. `combinerPackers_injOn_witness` uses fixed-width byte vectors for point and ECDH
+fields, not a compressed-point encoder. Neither honest output lengths nor a concrete point
+codec or validated unrestricted oracle-query domain are proved here.
 
-## Not connected
+## Completeness and detection
 
-* **No theorem says `hybridCombine` on bytes is an instance of the abstract `combine`.** That
-  needs byte encodings of curve points and ML-KEM keys and ciphertexts, with their decoding
-  and rejection rules. Mathlib points carry no 33-byte compressed encoding here.
-* **Point validation is by type only.** A `Point` is the identity or an on-curve point. Decoding
-  bytes to a `Point` is not modelled; while identity points are representable, decapsulation
-  rejects the identity ciphertext.
-* **The offset, view tag, address derivation and announcement layout** are executable
-  definitions with length facts only; none is related to `Scheme3`'s `aux`, `viewTag` or address.
-* **`Fact`-style hypotheses are not discharged anywhere**, so `secp256k1KEM`'s theorems are
-  conditional on the three SEC 2 facts above.
+`scheme3_completeWithin` bounds missed detections by the KEM's decapsulation failure `δ`.
+The parallel composition adds its component error bounds; the ML-KEM-768 failure bound remains
+an explicit premise. `scheme3_falsePositiveRate_le` retains named SPR and SSMT advantages and an
+auxiliary-collision probability. It neither gives a small concrete rate nor bounds detection
+for adversarial announcements. Its key-including SPR term is not the ciphertext-only CPA term.
+
+## Separate active obligations
+
+Restricted preimage injectivity is not a byte-to-tuple oracle game equivalence. The live-oracle
+concrete-to-ROM bridge also remains unproved; the passive `primitiveIdealization` term does not
+supply it. See `fo-anonymity-lift.md` for the boundary of the existing SPR-CCA decomposition.
+The offset, view tag and address functions have executable definitions, but no end-to-end
+transfer from the deployed wire format to scheme-3 unlinkability follows.
