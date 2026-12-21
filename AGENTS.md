@@ -35,6 +35,47 @@ python3 scripts/check_citations.py   # doc citations resolve to declarations
 CI (`.github/workflows/lean.yml`) runs `lake build` and rejects any `sorry` or
 warning under `lean/PqStealth/`.
 
+## Repository-Specific Development Notes
+
+### Proof and profile boundaries
+
+- Keep claims aligned with proof status: generic δ-composition and conditional
+  scheme completeness are proved, but the concrete ML-KEM failure bound remains
+  a hypothesis. Existing anonymity reductions do not establish a concrete
+  hybrid ANO-CCA guarantee.
+- `lean/PqStealth/Axioms.lean` guards headline theorem dependencies, not the
+  truth of assumptions. Preserve expected axiom lists unless dependencies
+  genuinely change and the change is understood.
+- Read `.claude/skills/vcvio/SKILL.md` and the relevant reference before Lean
+  work. The checked-out VCVio at `lean/.lake/packages/VCVio/` is the API
+  authority; upstream `main` may not match the pin.
+
+### Tests, fixtures, and wire behavior
+
+- Dispatch by the explicitly bound announcement `schemeId` before parsing.
+  Never infer a KEM from payload length, try parsers until one accepts, or
+  reinterpret a deployed ID. Reject/skip unsupported IDs and profile/length
+  mismatches without fallback.
+- Keep deterministic known-answer checks unchanged: tests must detect changed
+  outputs, not rewrite expected values to accommodate them. SHA3-256 and
+  Ethereum Keccak-256 are distinct despite sharing a permutation.
+- Do not describe the formal byte combiner or vector replay as full ERC wire
+  conformance; use the README's stated proof boundary.
+
+### Change and verification workflow
+
+- Before adding code or dependencies, check for a reference implementation or
+  compatible pinned VCVio primitive. Reuse only an exact interface/semantic
+  match; otherwise document the missing bridge and leave working local code
+  intact.
+- Run checks from `lean/`: `lake build` is the Lean/axiom/warning check, and
+  `python3 scripts/check_citations.py` checks citations. For narrow Lean changes,
+  build affected targets and callers; for doc-only changes, run the citation
+  checker and inspect links to changed/deleted docs. CI runs both.
+- Do not claim fixture behavior from source inspection alone; run the reference
+  runner and profile-specific cases when changing dispatch or vectors. Confirm
+  the runner command and fixture paths before relying on them.
+
 ## Lean Conventions
 
 - Mathlib-style theorem names, `UpperCamelCase` structures.
@@ -69,5 +110,3 @@ warning under `lean/PqStealth/`.
 - Commit messages are short and plain. Do not add AI attribution or co-author
   lines.
 - Never commit secrets or `.env` files. Env names only in docs.
-- Authorship: humans write project-facing specs. Do not generate or restore an
-  ERC draft.
