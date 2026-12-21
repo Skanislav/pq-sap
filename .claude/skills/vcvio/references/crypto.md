@@ -1,7 +1,7 @@
 # Crypto primitives, security experiments, reductions, cost
 
 Condensed from VCVio `docs/agents/crypto.md`, `query-tracking.md`, `end-to-end-examples.md` @ main
-`ea9916db` (2026-08-19), plus the KEM/LWE signatures checked at our pin `a5f474fd`.
+`ea9916db` (2026-08-19), plus the KEM/LWE signatures checked at our old pin `a5f474fd` (verified there, not re-run at `17fee88a`).
 
 ## Algorithm structures (monad-parametric; pick the monad at the experiment boundary)
 

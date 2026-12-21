@@ -10,7 +10,7 @@ cited range. `--fix` moves a drifted range to the line that now declares the
 name, keeping the span length.
 
 Pattern borrowed from etheorem's scripts/check_citations.py (the idea, not the
-code); see docs/etheorem-lessons.md.
+code).
 
 Usage: python3 lean/scripts/check_citations.py [--fix] [paths...]
 Exit 1 on any unresolved or stale citation.
