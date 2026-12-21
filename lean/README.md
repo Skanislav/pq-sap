@@ -19,6 +19,7 @@ require building Lean: headline statements and frozen axioms are listed in
 - **Maintaining the proofs:** [pin policy](docs/maintenance/vcvio-pin.md),
   [upstream notes](docs/maintenance/vcvio-upstream.md), and
   [tooling](docs/maintenance/tooling.md).
+- **Composable models:** [Scheme 3 and Scheme 5 model boundaries](docs/composable-scheme-models.md).
 
 Detailed proof notes, active-security analyses, review handoff, and maintenance
 records are indexed in [`docs/README.md`](docs/README.md).
@@ -29,6 +30,9 @@ probability and unsupported reductions as hypotheses. There is no concrete
 1024 security/failure bound or KEM reduction. Vector replay is evidence only:
 it does not establish security, ANO-CCA, active detection, byte-to-game
 correspondence, or wire conformance.
+
+The composable modules are typed refinements, not wire-conformance proofs; see
+the model-boundary note above.
 
 ## Module map
 
@@ -49,6 +53,10 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Detection | `DetectionSoundness`, `MLKEM1024ReferenceChecks` | Generic smoothness/false-positive bounds plus conditional 1024 false-positive statement |
 | Completeness | `DeltaCompleteness`, `MLKEM1024ReferenceChecks` | Generic δ composition and conditional 1024 completeness statement; no numeric failure bound |
 | Scheme 3 | `Scheme3`, `Scheme3Wire`, `Erc8441Concrete` | SchemeId-3 ML-KEM-1024 announcement and wire-format invariants; not current published-draft/deployed conformance |
+| Typed observations | `PaymentObservation`, `Scheme3Observation` | Tag/address recognition and the bridge to the existing Scheme 3 scanner |
+| Scheme 5 | `Scheme5` | Typed one-channel counter-window scanner with injected derivations; not wire conformance |
+| Scheme 3 → Scheme 5 | `Scheme3ToScheme5Channel` | Separate payment/channel derivations and opt-in-gated channel state transition |
+| Scheme 3 transport | `Scheme3Transport` | Carrier-agnostic resolved/skip/held flow; runs the Scheme 3 matcher before reporting |
 | Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
 | ANO-CCA bridge | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | The scheme3-specific ANO/unlinkability results still instantiate legacy 768; no active 1024 closed unlinkability theorem |
 | Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |

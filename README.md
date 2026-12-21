@@ -20,9 +20,13 @@ removed from the tree and remain in git history (see `c8aa14f`).
 
 | Path | What |
 | --- | --- |
-| [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: active ML-KEM-1024 schemeId-3 target and legacy 768 evidence |
+| [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: active ML-KEM-1024 schemeId-3 target, legacy 768 evidence, and typed Scheme 3/Scheme 5 scanner and adapter models |
 | [`docs/`](docs/) | Design and research notes, indexed by topic |
 | [`lean/docs/`](lean/docs/) | Proof explanations, active-security gaps, review handoff, and maintenance notes |
+
+The typed models are described in the [Lean module map](lean/README.md) and
+[composable-model design note](lean/docs/composable-scheme-models.md). They do
+not claim full ERC wire conformance or prescribe a data carrier for Scheme 3.
 
 ## Existing proof results
 
