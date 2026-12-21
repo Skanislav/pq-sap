@@ -8,6 +8,11 @@ optimization: after one KEM exchange, later payments derive
 finding and the shape-check contract. No protocol
 change; the ERC keeps fresh ML-KEM encapsulation per payment.*
 
+The 768 sizes below describe the published draft/announcer snapshot considered
+in this dated note, not the checkout's forthcoming schemeId-3 ML-KEM-1024
+target. The objection to nonce-only announcements is independent of the KEM
+parameter set.
+
 ## 1. Question
 
 A first payment performs a full ML-KEM-768 encapsulation; the announcement

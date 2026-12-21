@@ -7,14 +7,20 @@ what the smaller game to formalise later would be. The modelling choices are the
 statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
 not in this repository).
 
+The 768-specific examples below refer to the current published draft's legacy
+profile; they do not model or establish security for this checkout's active
+ML-KEM-1024 target.
+
 ## What the proofs already consume
 
-The unlinkability theorem (`KEM.unlinkAdvantage_le_of_anoCca`) and the hybrid reduction
-(`hybrid768_anonAdvantage_le_anoCca`) state their anonymity term through the ANO-CCA game, but for an
-adversary that never queries the decapsulation oracle. That game is **equal** to the CPA game
-(`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`, `simulateQ_toANO_CCA`). The adversary sees
-announcements only. So the shipped chain needs ANO-CPA of the hybrid, which is reduced to leg 2
-(`anonAdvantage_parallel_le_of_freeRider₁`) and then to MLWE (`SPRTwoHop`, `HybridMLKEM`).
+The generic unlinkability theorem and the legacy 768 hybrid reduction
+(`hybrid768_anonAdvantage_le_anoCca`) state their anonymity term through the
+ANO-CCA game, but for an adversary that never queries the decapsulation oracle.
+That game is **equal** to the CPA game
+(`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`, `simulateQ_toANO_CCA`).
+The historical 768 chain therefore needs ANO-CPA of the hybrid, which is
+reduced to leg 2 (`anonAdvantage_parallel_le_of_freeRider₁`) and then to MLWE
+(`SPRTwoHop`, `HybridMLKEM`); this is not an active 1024 security result.
 
 ## Who gets which signal
 

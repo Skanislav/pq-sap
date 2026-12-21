@@ -34,15 +34,16 @@ import PqStealth.SPRCCA
 import PqStealth.ByteSplit
 import PqStealth.DetectionSoundness
 import PqStealth.DeltaCompleteness
+import PqStealth.MLKEM1024ReferenceChecks
 import PqStealth.Axioms
 
-/-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
+/-! # PqStealth: active SchemeId 3 ML-KEM-1024 target
 
-Importing this module brings in the whole development and, via
-`PqStealth.Axioms`, runs the axiom audit as part of the build. The modules are the
-algebraic core (`Blinding`, `Invariants`), the game layer (`Games`, `Reorder`,
-`KEMAnonymity`, `SharedSecretHiding`, `AnonymityFromSPR`), the ML-KEM-768
-reduction to MLWE (`MLKEM`, `SPRTwoHop`) and the generic KEM layer with the
-parallel hybrid (`HybridKEM`, `KEMProfile`, `HybridMLKEM`), plus `HybridRO`, the same hybrid with its combiner as a random oracle. Design essays:
-`docs/`.
+The repository targets the confirmed forthcoming ERC-8441 update that binds
+explicit schemeId 3 to ML-KEM-1024. The currently published Draft EIP still
+describes ML-KEM-768; this target does not claim conformance to that draft or
+deployed behavior. The separately named legacy 768 reductions and vectors are
+not the active binding. The 1024 statements preserve their conditional
+assumptions and do not establish concrete KEM security or correctness bounds.
+Importing this module runs the axiom audit in `PqStealth.Axioms`.
 -/

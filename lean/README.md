@@ -2,11 +2,14 @@
 
 [![Lean](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml/badge.svg)](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml)
 
-Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) proofs for ERC-8441
-schemeId 3 (hybrid ML-KEM-768 + secp256k1 stealth addresses). The top-level
-[README](../README.md) says what is proved and what is not. Reviewing the proofs
-does not require building Lean: every headline statement is listed in
-[`PqStealth/Axioms.lean`](PqStealth/Axioms.lean) with its frozen axioms.
+Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development targets
+ERC-8441 schemeId 3 → ML-KEM-1024, per the confirmed forthcoming update. The
+currently published [EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441)
+still specifies ML-KEM-768. This checkout targets the forthcoming change and
+does not claim current wire conformance or deployed ML-KEM-1024 behavior.
+[README](../README.md) states the proof boundary. Reviewing proofs does not
+require building Lean: headline statements and frozen axioms are listed in
+[`PqStealth/Axioms.lean`](PqStealth/Axioms.lean).
 
 ## Reading paths
 
@@ -20,8 +23,12 @@ does not require building Lean: every headline statement is listed in
 Detailed proof notes, active-security analyses, review handoff, and maintenance
 records are indexed in [`docs/README.md`](docs/README.md).
 
-The hybrid, the ERC-8441 scheme-3 modules and their design notes arrive with the
-open pull requests listed in the top-level README.
+Explicitly ML-KEM-768-named results are retained as legacy/reference evidence;
+they do not transfer by changing parameters. Treat 1024 correctness/failure
+probability and unsupported reductions as hypotheses. There is no concrete
+1024 security/failure bound or KEM reduction. Vector replay is evidence only:
+it does not establish security, ANO-CCA, active detection, byte-to-game
+correspondence, or wire conformance.
 
 ## Module map
 
@@ -32,23 +39,23 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Announcement model | `Games`, `KEMAnonymity` | The scheme as a game; KEM anonymity and the unlinkability reduction |
 | DH leg | `EcdhKEM` | Textbook (EC)DH as a `KEM` with a real `decaps`: determinism, key consistency, `CiphertextFreeRider`, correctness |
 | Match oracle | `MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary |
-| secp256k1 DH leg | `Secp256k1KEM` | Conditional on primality of `p` and `n` and annihilation by `n`. Samples nonzero viewing and ephemeral scalars; generated public keys and ciphertexts are nonidentity on support, and decapsulation rejects identity ciphertexts. |
-| Reference checks | `CombinerCollision`, `Erc8441VectorReplay` | Ideal combiner collision bound and selected ERC vector checks, not full wire conformance |
+| secp256k1 DH leg | `Secp256k1KEM` | Conditional on primality of `p` and `n` and annihilation by `n`; nonzero generated scalars and identity rejection |
+| Reference checks | `CombinerCollision`, `Erc8441VectorReplay`, `MLKEM1024ReferenceChecks` | Active 1024 fixture checks/replays; `Erc8441VectorReplay` retains historical 768 vectors as legacy evidence. Not full wire conformance |
 | Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
-| Combiner link | `HybridCombineLink` | The byte combiner `hybridCombine` at the type of the abstract `combine`; its byte preimage determines the six inputs when the packers are injective on size-correct ML-KEM values (`CombinerPackers.InjOn`, witness `combinerPackers_injOn_witness`) |
-| Hybrid with DH leg | `EcdhHybrid768` | `hybrid768_anonAdvantage_le_anoCca` with `ecdhKEM` as leg 1 |
-| KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Hiding is VCVio's IND-CPA advantage; anonymity from ciphertext pseudorandomness; ML-KEM-768 down to the two MLWE hops |
+| Combiner link | `HybridCombineLink` | Abstract byte combiner; its concrete fixed-width packer witness is legacy 768, not an active 1024 wire-to-game bridge |
+| Hybrid with DH leg | `EcdhHybrid768` | Legacy ML-KEM-768 hybrid result, not the active schemeId-3 binding |
+| KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Legacy 768 results plus active 1024 adapter and conditional two-hop/three-MLWE SPR capstones; no concrete 1024 security bound |
 | SPR-CCA | `SPRCCA` | SPR-CCA (Xagawa, ePrint 2021/1323, Def. 2.9) and the named reduction from the per-branch anonymity term (Theorem 2.5) |
-| Detection | `DetectionSoundness` | Smoothness (SSMT-CCA) and the false-positive bound for KEM-built schemes and scheme 3 |
-| Completeness | `DeltaCompleteness` | δ-correctness of KEMs, parallel composition, δ-completeness of KEM-built schemes |
-| Scheme 3 | `Scheme3`, `Scheme3Wire`, `Erc8441Concrete` | Scheme-3 announcement model; wire-format invariants (ERC-8441 §2–§3); the concrete byte layer |
-| Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid KEMs; the random-oracle combiner; the hybrid's ciphertext anonymity down to MLWE |
-| ANO-CCA assumption | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | ERC-8441's ANO-CCA assumption as a named term; KEM-generic unlinkability through a named ANO-CCA reduction; our ANO games against VCVio's `KeyEncapMech.ANO`; the closed ML-KEM-768 unlinkability bound |
+| Detection | `DetectionSoundness`, `MLKEM1024ReferenceChecks` | Generic smoothness/false-positive bounds plus conditional 1024 false-positive statement |
+| Completeness | `DeltaCompleteness`, `MLKEM1024ReferenceChecks` | Generic δ composition and conditional 1024 completeness statement; no numeric failure bound |
+| Scheme 3 | `Scheme3`, `Scheme3Wire`, `Erc8441Concrete` | SchemeId-3 ML-KEM-1024 announcement and wire-format invariants; not current published-draft/deployed conformance |
+| Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
+| ANO-CCA bridge | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | The scheme3-specific ANO/unlinkability results still instantiate legacy 768; no active 1024 closed unlinkability theorem |
 | Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
-| Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | The unintended-key guessing game (`badOther`) and its ML-KEM-768 bound: a reduction to a two-key prediction game on the rejection function ([`proof note`](docs/proofs/unintended-key-bound.md)) |
+| Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | Legacy ML-KEM-768 unintended-key bound: a reduction to a two-key prediction game |
 | Proof support | `Reorder`, `ByteSplit` | Reordering of independent draws; fixed-offset splitting of byte vectors |
-| Audit | `Axioms` | Frozen axiom lists for the headline declarations |
+| Audit | `Axioms` | Frozen axiom lists, including active 1024 SPR/hybrid/size declarations |
 
 ## Build and verification for maintainers
 

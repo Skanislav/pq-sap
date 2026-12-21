@@ -1,8 +1,14 @@
 # PQ stealth addresses: ERC-8441 proofs
 
-Formal security work for **ERC-8441 schemeId 3**: a hybrid ML-KEM-768 +
-secp256k1 stealth-address scheme that runs on the deployed
-[ERC-5564](https://eips.ethereum.org/EIPS/eip-5564) announcer.
+The active target is ERC-8441 schemeId 3 → ML-KEM-1024, per the confirmed
+forthcoming update. The currently published
+[EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441) still specifies
+ML-KEM-768. This checkout targets the forthcoming change and does not establish
+current wire conformance or deployed ML-KEM-1024 behavior.
+
+ML-KEM-768 is retained only as legacy/reference evidence. Dispatch is explicit:
+schemeId 3 selects the 1024 profile; unknown IDs and wrong-profile payloads
+fail closed, without parsing-based inference.
 
 Repository: <https://github.com/Skanislav/pq-sap>
 
@@ -14,21 +20,24 @@ removed from the tree and remain in git history (see `c8aa14f`).
 
 | Path | What |
 | --- | --- |
-| [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: KEM anonymity games and the reduction of ML-KEM-768 anonymity to MLWE |
-| [`docs/`](docs/README.md) | Research and design notes, indexed by topic |
-| [`lean/docs/`](lean/docs/README.md) | Proof explanations, open active-security gaps, review handoff, and maintenance notes |
+| [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: active ML-KEM-1024 schemeId-3 target and legacy 768 evidence |
+| [`docs/`](docs/) | Design and research notes, indexed by topic |
+| [`lean/docs/`](lean/docs/) | Proof explanations, active-security gaps, review handoff, and maintenance notes |
 
-## What is proved on `main`
+## Existing proof results
 
 Every statement is checked by `lake build`; `lean/PqStealth/Axioms.lean` freezes
 the axioms of the headline theorems, so a `sorry` or a new axiom fails the build.
 
 - **KEM anonymity (CPA).** Games and advantages for ciphertext anonymity, and the
   unlinkability reduction (`Games`, `KEMAnonymity`).
-- **ML-KEM-768 down to MLWE.** Shared-secret hiding is VCVio's KEM IND-CPA
-  advantage (`SharedSecretHiding`). `AnonymityFromSPR`, `MLKEM` and `SPRTwoHop`
-  structure the anonymity reduction with seeded-MLWE terms and named primitive
-  and encoding assumptions. These are conditional statements.
+- **ML-KEM-1024.** Active schemeId-3 target: `MLKEM`, `SPRTwoHop`, and
+  `HybridMLKEM` provide 1024-specific two-hop and three-MLWE SPR decompositions,
+  plus a conditional passive parallel-hybrid capstone. Primitive idealizations
+  and simulator residuals remain assumptions; there is no KEM reduction or
+  concrete 1024 security/failure bound.
+- **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
+  the active schemeId-3 binding.
 
 ## Not proved
 
@@ -37,34 +46,30 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   The ANO-CCA expression in Lean is exactly the same advantage for the named
   adversary that never queries decapsulation
   (`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`).
-  This does not establish the ERC's stronger ML-KEM-768 ANO-CCA assumption or
-  hybrid ANO-CCA. `mlkem768_ANO_CCA_Advantage_le_SPR_CCA` is an active
-  decomposition, not a bound on the remaining SPR-CCA terms. The
-  [match-oracle model](lean/docs/active-security/match-oracle-threat-model.md) likewise gives an
-  embedding, not an active security bound.
-- **ML-KEM-1024.** The ERC scheme modeled here uses ML-KEM-768. The pinned VCVio
-  code supplies the 1024 parameters and generic machinery, not a 1024 KEM security
-  bound imported into this stack. [#76](https://github.com/Skanislav/pq-sap/pull/76)
-  is a separate reference-profile PR, not the published ERC scheme.
-- **Packing.** `CombinerPackers.InjOn` expresses injectivity on size-correct ML-KEM key and
-  ciphertext values, and everywhere for point and ECDH packers. Concrete ML-KEM-768 packers are
-  injective on their restricted domains; `combinerPackers_injOn_witness` witnesses that domain is
-  inhabited. This does not establish injectivity on unrestricted query values or that honest
-  outputs lie in the restricted domains. The point packers remain parameters; compressed-point
-  encoding and decoding are not proved.
+  No concrete ANO-CCA guarantee is established for the active ML-KEM-1024
+  profile or hybrid ANO-CCA. `mlkem768_ANO_CCA_Advantage_le_SPR_CCA` remains
+  legacy and is an active decomposition, not a bound on the remaining terms.
+  The [match-oracle model](lean/docs/active-security/match-oracle-threat-model.md) likewise
+  gives an embedding, not an active security bound.
+- **ML-KEM-1024 proof boundary.** Treat correctness/failure probability and
+  any unsupported reduction as hypotheses, not established bounds. No
+  parameter migration or vector replay by itself proves security, ANO-CCA,
+  active detection, byte-to-game correspondence, or wire conformance. The
+  currently published draft still specifies ML-KEM-768; this checkout targets
+  its confirmed forthcoming change, not currently deployed 1024 behavior.
+- **Packing.** `CombinerPackers.InjOn` and `combinerPackers_injOn_witness` describe the legacy ML-KEM-768 fixed-width packers, injective only on their restricted domains. This does not establish injectivity on unrestricted query values, that honest outputs lie in those domains, or an active 1024 byte-to-game bridge. The point packers remain parameters; compressed-point encoding and decoding are not proved.
 - **Completeness.** `scheme3_completeWithin` bounds missed detections by the hybrid decapsulation
   failure `δ`; component composition gives `δ = δ₁ + δ₂`, and the ECDH leg's `δ₁ = 0`. The
-  ML-KEM-768 `δ₂ = 2⁻¹⁶⁴·⁸` value from FIPS 203 Table 1 is an explicit hypothesis, not discharged
-  here.
+  ML-KEM-1024 failure-probability value is an independent hypothesis; no
+  concrete value is asserted here.
 - **Detection.** `scheme3_falsePositiveRate_le` bounds false positives by named SPR-CCA,
   SSMT-CCA smoothness, and auxiliary-collision terms. These are formal conditional bounds, not
-  vacuous ones. No concrete bound for these terms is established for the ML-KEM-768 hybrid; in
-  particular the existing ciphertext-only three-MLWE SPR decomposition does not cover the
-  key-including term.
-- **Existing SPR results.** The SPR decomposition and anonymity reductions remain conditional on
-  their named primitive/encoding assumptions. For the ML-KEM-768 result, those are CPA-context,
-  ciphertext-only terms. They do not prove an active concrete-to-ROM bridge or bound the
-  detection theorem's key-including SPR-CCA term.
+  vacuous ones. No concrete bound for these terms is established for the legacy
+  ML-KEM-768 hybrid; existing ciphertext-only decompositions do not cover the
+  active profile's key-including term.
+- **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
+  their named assumptions; they do not prove an active concrete-to-ROM bridge
+  or bound the active detection theorem's key-including SPR-CCA term.
 - **Byte-to-game correspondence.** The byte combiner is a deterministic SHA3-256 function. The
   proof that the preimage determines inputs on the restricted witness domain does not establish
   injectivity for all queries or a byte-to-tuple oracle game equivalence. No end-to-end

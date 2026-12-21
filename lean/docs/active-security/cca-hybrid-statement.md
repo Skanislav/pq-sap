@@ -9,6 +9,10 @@ below is kept in this note, not in `lean/PqStealth/`. The proposed bound fixes w
 proved; it does not establish that bound. Design background:
 `cca-hybrid-anonymity.md`.
 
+The concrete ML-KEM-768 references in this provisional statement describe the
+legacy profile, not the active schemeId-3 ML-KEM-1024 target. This note proves
+no CCA result for either profile.
+
 ## What it says
 
 For an ERC-8441-shaped hybrid (classical leg 1, ML-KEM leg 2, combiner a lazily sampled random

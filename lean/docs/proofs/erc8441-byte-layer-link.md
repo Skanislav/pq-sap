@@ -1,8 +1,10 @@
 # What links the byte layer to the abstract scheme
 
-Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the hybrid theorems
-(abstract types). This records the proved links and remaining limits; it does not claim an end-to-end
-byte-to-game correspondence.
+Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the
+abstract hybrid theorems. This records the proved links and remaining limits;
+it does not claim an end-to-end byte-to-game correspondence. SchemeId 3 → ML-KEM-1024
+is the active target per the confirmed forthcoming update; the published draft
+still says ML-KEM-768, and this note does not claim current wire conformance.
 
 ## Connected (proved)
 
@@ -20,20 +22,23 @@ byte-to-game correspondence.
   SHA3-256 to a fixed-width packed preimage. Its passive anonymity specialization holds for any
   packers; it does not rely on injectivity or treat SHA3-256 as a random oracle.
 
-## Packing: restricted witness, not unrestricted injection
+## Packing: restricted legacy witness, not active 1024 injection
 
-`mlkem768EkPacker_injOn` and `mlkem768CtPacker_injOn` prove restricted injectivity on size-correct
-ML-KEM values. `combinerPackers_injOn_witness` uses fixed-width byte vectors for point and ECDH
-fields, not a compressed-point encoder. Neither honest output lengths nor a concrete point
-codec or validated unrestricted oracle-query domain are proved here.
+`combinerPackers_injOn_witness` proves restricted injectivity for the legacy
+ML-KEM-768 packers. The `MLKEM1024ReferenceChecks` V3-08 replay checks exact
+expected bytes for the active 1024 target; it does not provide a concrete 1024
+`CombinerPackers` injectivity witness or a full byte-to-game bridge. Neither
+the honest output lengths nor a concrete point codec or validated unrestricted
+oracle-query domain is proved here.
 
 ## Completeness and detection
 
 `scheme3_completeWithin` bounds missed detections by the KEM's decapsulation failure `δ`.
-The parallel composition adds its component error bounds; the ML-KEM-768 failure bound remains
-an explicit premise. `scheme3_falsePositiveRate_le` retains named SPR and SSMT advantages and an
-auxiliary-collision probability. It neither gives a small concrete rate nor bounds detection
-for adversarial announcements. Its key-including SPR term is not the ciphertext-only CPA term.
+The parallel composition adds its component error bounds; the ML-KEM-1024 failure bound is an
+explicit hypothesis, with no concrete value established. `scheme3_falsePositiveRate_le` retains
+named SPR and SSMT advantages and an auxiliary-collision probability. It neither gives a small
+concrete rate nor bounds detection for adversarial announcements. Its key-including SPR term is
+not the ciphertext-only CPA term.
 
 ## Separate active obligations
 

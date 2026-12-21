@@ -9,31 +9,37 @@ shape of the upstream lemma that is not available.
 
 ## The teaching point
 
-A stealth scheme's UNLINKABILITY reduces to the KEM's ANONYMITY — does a
-ciphertext hide which public key it was encapsulated to — NOT to IND-CCA, which
-hides the message. VCVio ships ML-KEM IND-CCA statements (its MLWE reductions
-are `sorry` at the pinned commit) but NOT anonymity, so the anonymity
-assumption is stated in `KEMAnonymity.lean` in the same shape VCVio uses for
-its own games, and the reduction is proved there.
+A stealth scheme's UNLINKABILITY reduces to KEM anonymity — whether a
+ciphertext hides which public key it was encapsulated under — not to IND-CCA
+message confidentiality. At VCVio pin `17fee88`, `KeyEncapMech/ANO.lean`
+exports key-revealing ANO games. This development's `KEMAnonymity.lean` defines
+the ciphertext-only form used by passive stealth observers and connects it to
+the upstream interface in `UpstreamANO.lean`. The upstream ideal-K-PKE
+IND-CPA-to-MLWE theorem is not a concrete ML-KEM KEM-level anonymity bound.
 
-The anonymity game is the hidden-bit game with the bit selecting which of two
-public keys the challenge ciphertext is encapsulated to; the adversary sees
+The local anonymity game is the hidden-bit game with the bit selecting which of
+two public keys the challenge ciphertext is encapsulated to; the adversary sees
 both public keys and the ciphertext. The distinguisher is exactly
 `StealthScheme.UnlinkAdv PK C` — a key-privacy adversary and an unlinkability
 adversary have the same shape.
 
-Still open beyond that file: anonymity → MLWE for ML-KEM, the deeper piece
-VCVio does not cover (see `fo-anonymity-lift.md`), which is where the novel work
-sits.
+The unconditional KEM-level anonymity → MLWE bridge remains unavailable
+upstream. This development exposes conditional legacy 768 and active-target
+1024 routes through named SPR and MLWE advantages, but does not discharge the
+primitive and simulator residuals or establish concrete security; those are
+the remaining gaps.
 
 ## The SPR route (Xagawa EC'22; Maram–Xagawa PKC'23)
 
 Neither VCVio nor FIPS 203 supplies `anonymity → MLWE` for ML-KEM. The route
-the literature takes goes through SPR — *strong pseudorandomness* of
-ciphertexts: a challenge ciphertext is indistinguishable from one produced by a
-key-independent simulator (for ML-KEM: uniform bytes). If ciphertexts are
-indistinguishable from key-independent, they cannot reveal which key they were
-made for.
+goes through SPR — *strong pseudorandomness* of ciphertexts: a challenge
+ciphertext is indistinguishable from one produced by a key-independent
+simulator. Uniform ciphertext bytes are textbook intuition, not the concrete
+simulator used here. For 768 the analysis proves a constant statistical
+distance from compressed ciphertexts; no analogous concrete 1024 distance is
+claimed. Both capstones use ciphertexts generated from uniform ring elements
+and FIPS compression. If ciphertexts are indistinguishable from a
+key-independent distribution, they cannot reveal which key they were made for.
 
 The route is Xagawa (ePrint 2021/1323): Theorem 2.5 is the two SPR hops plus one identical-distribution step that `KEM.anonAdvantage_le_sprAdv` and `KEM.ANO_CCA_Advantage_le_of_spr_full` prove, and §4 gives SPR-CCA of the FO variants from strong disjoint-simulatability. Grubbs–Maram–Paterson (EC'22) prove ANON-CCA directly by simulating both decapsulation oracles. That needs `K = H(μ, c)` and collision-freeness of `T[PKE, G]` ([GMP21a] Theorem 5, as cited by Xagawa, whose Theorem 2.4 restates it). Maram–Xagawa (PKC'23, ePrint 2022/1696) carry the SPR route to round-3 Kyber.
 
@@ -134,24 +140,22 @@ Net effect: the shared-secret-hiding half of the unlinkability bound IS a KEM
 IND-CPA advantage in VCVio's own formulation, so any bound proved for
 `KEMScheme.IND_CPA_Advantage` transfers to it verbatim.
 
-## What is NOT proved, because VCVio does not supply it
+## The remaining KEM-level gap at the current pin
 
-A bound on `KEMScheme.IND_CPA_Advantage` for ML-KEM in terms of MLWE.
+A bound on `KEMScheme.IND_CPA_Advantage` for the FIPS ML-KEM KEM in terms of
+MLWE is still not established here.
 
-At the pinned VCVio revision (`1f43ff5`) `LatticeCrypto/MLKEM/Security.lean`
-carries **no** KEM-level reduction. Older revisions had `kpke_ind_cpa_security`,
-about `AsymmEncAlg.IND_CPA_advantage` of **K-PKE** — the underlying public-key
-encryption scheme — rather than `KEMScheme.IND_CPA_Advantage` of the KEM, and it
-was `sorry` there, as were `kpke_delta_correct` and `ind_cca_security`. Those
-lemmas are absent at the pin, so the bridge is blocked on upstream not having
-written it rather than on a specific outstanding `sorry`.
+At VCVio pin `17fee88`, `SecurityINDCPA.lean` proves a reduction for the *ideal
+K-PKE*, using named MLWE problems. It does not cover the FIPS seed-expanded
+K-PKE. `Security.lean` packages ML-KEM through Fujisaki–Okamoto and records the
+remaining requirements: concrete K-PKE correctness, the seed-expanded-to-ideal
+bridge, and the FO/KEM security bound.
 
-The step between the two is the T-transform half of Fujisaki–Okamoto: the KEM's
-shared secret is derived from a uniformly random message via a hash modelled as
-a random oracle, so KEM IND-CPA follows from K-PKE IND-CPA plus message
-entropy. Neither that reduction nor `kpke_ind_cpa_security` itself is in scope
-here, so the ML-KEM modules state equalities and restated bounds, never an MLWE
-bound; importing one would import `sorryAx`.
+The T-transform half of Fujisaki–Okamoto is the missing route from K-PKE
+IND-CPA to KEM IND-CPA. The legacy 768 and active-target 1024 SPR capstones in
+this tree give conditional decompositions to named MLWE advantages, but retain
+explicit primitive/simulator residuals and do not supply that KEM-level bridge.
+No concrete 1024 security or failure bound follows from them.
 
 ### The exact missing lemma
 
@@ -287,9 +291,10 @@ not the arithmetic instantiation.
 Both are VCVio `LearningWithErrors.Problem`s and both are **seeded**: the
 challenge sample is `rho`, not the matrix, because the reduction must hand the
 distinguisher a genuine encapsulation key and cannot invert `SampleNTT`. This is
-the same choice `ConstructionA.blindingProblem` makes, and it differs from the
-shape `kpke_ind_cpa_security` announces upstream (`TqMatrix params.k params.k`
-as the sample), which no reduction can actually use for a key hop.
+the same choice `ConstructionA.blindingProblem` makes. It differs from the
+matrix-sampled `mlkemMLWEKeys`/`mlkemMLWEEnc` problems in VCVio's ideal-K-PKE
+reduction (`SecurityINDCPA.lean`); those are not the seeded hops in this
+concrete SPR decomposition.
 
 * `keyHopProblem : Problem Seed32 (TqVec k) (TqVec k)` —
   `noiseless ŝ rho = Â(rho) · ŝ`, secret and error the `PRF_η₁` distributions,

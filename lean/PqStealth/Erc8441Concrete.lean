@@ -24,9 +24,10 @@ Constructions (ERC §1.1–§1.3, §2): combiner
 (§1.2, `ss_ec` = x-coordinate alone); offset `SHA256("pq-stealth/offset/v1" ‖ ss)`
 with fail-on-out-of-range — an `Option Scalar`, NOT mod-reduction (§1.3
 diff vs ERC-5564); view tag = first byte of SHA-256 under its own domain
-(§1.3); meta-address `spending_pk ‖ viewing_pk_ec ‖ ek` = 1250 B (§2.2, ek
-= 1184 B per FIPS 203 §7.1 = 3·384+32); announcement payload `epk ‖ ct` =
-1121 B (§2.3); seed envelope 128 B (§2.1).
+(§1.3); meta-address `spending_pk ‖ viewing_pk_ec ‖ ek` = 1634 B for the
+active repository target (§2.2, ek = 1568 B per ML-KEM-1024); announcement
+payload `epk ‖ ct` = 1601 B (§2.3); seed envelope 128 B. The currently
+published Draft EIP differs and still specifies ML-KEM-768.
 -/
 
 open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak
@@ -469,15 +470,23 @@ def offsetScalar (ss : ByteArray) : Option Scalar :=
 /-- Compressed secp256k1 point (`0x02‖x` or `0x03‖x`, 33 B). -/
 abbrev Point33 : Type := ByteArray
 
-/-- ML-KEM-768 encapsulation key: 1184 B (FIPS 203 §7.1: 3·384 + 32). -/
-theorem ek_length : 1184 = 3 * 384 + 32 := by decide
+/-- Legacy ML-KEM-768 encapsulation-key size (FIPS 203): 1184 B. -/
+theorem legacy768_ek_length : 1184 = 3 * 384 + 32 := by decide
 
-/-- The meta-address length budget: 33 + 33 + 1184 = 1250 B (ERC §2.2). -/
-theorem meta_length : 1250 = 33 + 33 + 1184 := by decide
+/-- Legacy ML-KEM-768 meta-address length: 33 + 33 + 1184 = 1250 B. -/
+theorem legacy768_meta_length : 1250 = 33 + 33 + 1184 := by decide
 
-/-- The announcement payload budget: `epk ‖ ct` = 33 + 1088 = 1121 B
-(ERC §2.3; 1088 = ML-KEM-768 ciphertext per FIPS 203 §7.2). -/
-theorem announcement_payload_length : 1121 = 33 + 1088 := by decide
+/-- Legacy ML-KEM-768 announcement payload: 33 + 1088 = 1121 B. -/
+theorem legacy768_announcement_payload_length : 1121 = 33 + 1088 := by decide
+
+/-- Active repository-target ML-KEM-1024 encapsulation key: 1568 B. -/
+theorem ek_length : 1568 = 4 * 384 + 32 := by decide
+
+/-- Active repository-target meta-address length: 33 + 33 + 1568 = 1634 B. -/
+theorem meta_length : 1634 = 33 + 33 + 1568 := by decide
+
+/-- Active repository-target announcement payload: 33 + 1568 = 1601 B. -/
+theorem announcement_payload_length : 1601 = 33 + 1568 := by decide
 
 /-- The seed envelope: 32+32+64 = 128 B (§2.1: spending_seed ‖ viewing_ec_seed
 ‖ (d ‖ z)). -/
