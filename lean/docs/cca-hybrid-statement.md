@@ -1,13 +1,12 @@
-# CCA anonymity of the parallel hybrid: milestone-2 statement
+# CCA anonymity of the parallel hybrid: provisional milestone-2 statement
 
-> **Parked (2026-12-15): not on the critical path.** The shipped unlinkability result consumes only
-> the CPA advantage; this milestone is kept as a reference and its blockers are recorded below.
-> The residual active threat is the match oracle, `match-oracle-threat-model.md`.
+> **Provisional; outside CI.** Stage 1 is an identity for the real
+> decapsulation handler, not a simulator-equivalence or anonymity theorem.
+> This is not a security result or a shipped claim.
 
-**Status: statement only, not proved, not in the build.** The Lean below typechecks against the
-pinned VCVio with `sorry` in the theorem and in one witness, so it lives in this note, not in
-`lean/PqStealth/`. Nothing here is a security result. It fixes *what would have to be proved*, so
-the statement can be reviewed before any proof work. Design background:
+**Status: provisional statement, outside CI; only the handler-only script is proved.** The Lean
+below is kept in this note, not in `lean/PqStealth/`. The proposed bound fixes what would have to be
+proved; it does not establish that bound. Design background:
 `cca-hybrid-anonymity.md`.
 
 ## What it says
@@ -17,17 +16,23 @@ oracle), against any **key-revealing** ANO-CCA adversary `A` (VCVio's `KeyEncapM
 
 ```
 ANO_CCA(hybrid, A) ≤ ANO_CCA(leg 2, B_A)                  -- ciphertext-only; the ERC's assumption
-                   + 2 · IND_CCA(leg 2, C_A)
-                   + 2 · (qPre + qPost) / |K₂|
+                   + 2 · IND_CCA(leg 2, C_A)             -- decapsulation substitution
+                   + 2 · (qPre + qPost) / |K₂|           -- direct combiner-key hits
                    + 2 · UKG(leg 2, D_A, list length qPre + qPost)
                    + 4 · qDpre · γ
+                   + 2 · δ₂                                -- correctness-failure event
+                   + 2 · Pr[hybrid public keys collide]   -- separate collision event
 ```
 
+The IND-CCA term is for the decapsulation substitution hop; it is not the direct
+combiner-query hit term. Correctness failure (`δ₂`) and public-key collision are separate,
+independently unresolved events; the displayed multipliers are proposed counts, not proved
+constants.
 `B_A`, `C_A`, `D_A` are named programs in the file below. The query counts are `A`'s own direct
 combiner queries before (`qPre`) and after (`qPost`) the challenge, and its hybrid decapsulation
 queries before it (`qDpre`).
 
-## Open points a reviewer should know
+## Provisional scope and open points
 
 * **`UKG` is a new assumption**, not a consequence of leg-2 IND-CCA: "given both public keys, the
   challenge ciphertext and a decapsulation oracle (challenge masked), a bounded list of guesses
@@ -35,10 +40,13 @@ queries before it (`qDpre`).
   is the implicit-rejection output, a concrete function of the secret `z`. The heuristic
   `q / 2²⁵⁶` treats it as a random function of `z`; it is not proved.
 * **`γ` (`CtSpread`)** must hold at every leg-2 oracle state. For ML-KEM it should be about `2⁻²⁵⁶`
-  if encapsulation is injective in the message; not checked.
-* **The constant `4` on `qDpre·γ`** is the safe count from the hop list; whether it can be `2` is open.
-* **Equal public keys** make the simulated and real tables differ; the bias is `0` by symmetry, which
-  the proof must split on explicitly.
+  if encapsulation is injective in the message; not checked. This is a separate ciphertext-spread
+  event, not the correctness-failure or key-collision event.
+* **The constants are unproved.** In particular, the factors on correctness failure and key
+  collision are suggested by the hop list, not derived. The `4` on `qDpre·γ` is likewise a
+  proposed safe count, not a proved bound.
+* **Equal public keys** are a distinct collision event. The claimed zero bias by symmetry still
+  requires an explicit proof; the displayed collision term and its factor are not established.
 * **Scope.** Upstream's `MLKEM.asKEMScheme` decapsulation is `some (decapsInternal …)`, so H1
   holds, but it skips the checked-interface key-hash test: the statement covers the semantic model,
   not byte-exact FIPS 203. `mlkem768KEM` is a `ProbComp` KEM, so using it as leg 2 needs a lift to
@@ -47,25 +55,24 @@ queries before it (`qDpre`).
   `keygenInternal` builds `dk` with `ekPKE := ek`, so `p₂ := (·.ekPKE)`. H4 is *not* a consequence
   of the semantic model: `c = encrypt ek m (G(m, H(ek))).2` is injective in `m` only if the
   primitives are (a `G`-collision-freeness fact), and then `γ = 2⁻²⁵⁶` since `m` is uniform on 256
-  bits. It should be stated as an explicit injectivity hypothesis on the primitives. `UKG` concerns
-  `jReject dk.z c.u c.v`, a concrete function of the secret `z`.
-* **Leg 1.** A generic `ecdhKEM` (scalar ring `F`, group `G`, coordinate map `f`; decapsulation
-  `some (f (sk • c))`) has `Leg1Deterministic`, `PKConsistent₁` and `CiphertextFreeRider` proved
-  (second Lean block below). It is not instantiated at secp256k1 (the curve group is not built).
-  All hypotheses except H4-for-ML-KEM have toy or generic witnesses; none has an ERC-8441 witness.
-* **Combiner domain: checked (2026-12-15).** `Erc8441Concrete.hybridCombine` is
-  `SHA3-256(ds ‖ ssEc ‖ ssPq ‖ epk ‖ ct ‖ viewingPkEc ‖ ek)`. With `pk₁ = viewingPkEc`,
-  `pk₂ = ek`, `c₁ = epk`, `c₂ = ct`, `k₁ = ssEc`, `k₂ = ssPq`, those are exactly the six inputs of
-  `combinerSpec`, plus the constant domain separator `ds`. Modelling the hash as a random oracle on
-  the *tuple* is faithful only because the byte encoding is injective on tuples: every field has a
-  fixed length (33, 32, 32, 33, 1088, 1184 bytes), so equal concatenations have equal fields. That
-  injectivity, and the step from SHA3-256 to a random oracle, are not proved here; the byte layer
-  (`Erc8441Concrete`) is also not yet connected to `Scheme3` by any theorem.
+  bits. It should be stated as an explicit injectivity hypothesis on the primitives. `UKG`
+  concerns the other key's decapsulation of the challenge ciphertext.
+* **Witness scope.** The toy witness at the end establishes H1–H4 and `CiphertextFreeRider`
+  jointly; it does not witness H5 (`Leg2DeltaCorrect`). No claim of H5 or joint witness coverage
+  for all hypotheses is made.
+* **Combiner domain.** `Erc8441Concrete.hybridCombine` hashes the encoded
+  preimage using deterministic SHA3-256. `HybridCombineLink` supplies
+  restricted preimage injectivity; it does not prove a correspondence for
+  unrestricted oracle queries or identify the hash with a random oracle.
 * `indLiftProb` / `indLiftBase` are global instances in the draft; scope them before it moves to the build.
 
-## Review findings (advisor, 2026-12-15): fix before any proof
+## Review findings (advisor, 2026-12-15)
 
-The draft below is **not** the final statement. Four changes are needed:
+**Provisional status:** the code below contains the candidate statement and Stage 1 handler result;
+Stages 2–5 and the main theorem remain unproved. Constants on the correctness and collision terms
+are not derived. The original findings follow.
+
+The four changes were:
 
 1. **False for an arbitrary stateful `impl₂`.** An FO-style leg 2 whose `decaps` queries `G(m', H ek)`,
    plus an `impl₂` with a "leak" oracle returning repeated inputs, lets `A` see a repeated
@@ -80,10 +87,17 @@ The draft below is **not** the final statement. Four changes are needed:
 4. **Equal hybrid public keys break the first hop**, not only the last: add `2·Pr[hybrid keys collide]`.
 
 Corrections to the text below: the factor 2 comes from `boolBias = |2·Pr[win] − 1|`, not from "per
-hidden bit"; and `4·qDpre·γ` is probably `2·qDpre·γ` (split the pre-challenge hit by key slot).
-Proof stages and tools are in the work plan; the first stage is the real game as one stateful handler.
+hidden bit"; and `2·qDpre·γ` is a proposed, unproved accounting (split the pre-challenge hit by key
+slot). The first stage is only the real game as one stateful handler.
 
-## The Lean (draft, with `sorry`)
+## The handler-only proof script (provisional; outside CI)
+
+`simulateQ_hybridHandler_decaps` says that the real handler combines the two
+actual decapsulation outputs in one lazy-combiner lookup, or returns `none`
+if either leg rejects. The candidate IND simulation substitutes its challenge
+key in the corresponding branch; Stage 1 does not identify that simulated
+answer with the real one. Stages 2–5 (hops,
+bad-event bounds, and assembly) remain unproved.
 
 ```lean
 import VCVio.OracleComp.QueryTracking.QueryBound.Basic
@@ -103,8 +117,6 @@ variable {PK₁ SK₁ C₁ K₁ PK₂ SK₂ C₂ K₂ K : Type} {ι₂ : Type} {
 abbrev HWorld (h₂ : OracleSpec ι₂) (PK₁ PK₂ C₁ C₂ K₁ K₂ K : Type) :=
   unifSpec + (h₂ + combinerSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K)
 
-#check (inferInstance : MonadLiftT ProbComp (OracleComp (HWorld h₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K)))
-#check (inferInstance : MonadLiftT (OracleComp (unifSpec + h₂)) (OracleComp (HWorld h₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K)))
 
 /-- the hybrid over the right-associated world: one combiner query per use. -/
 def parallelROIn
@@ -187,6 +199,36 @@ def CtSpread (runtime : ProbCompRuntime (OracleComp (unifSpec + h₂)))
     (kem₂ : KEMScheme (OracleComp (unifSpec + h₂)) K₂ PK₂ SK₂ C₂) (γ : ENNReal) : Prop :=
   ∀ pk sk, (pk, sk) ∈ support kem₂.keygen → ∀ c : C₂,
     (runtime.evalDist (Prod.fst <$> kem₂.encaps pk)) {c} ≤ γ
+
+/-- H1', leg-2 decapsulation is a deterministic function of `(sk, c)`. The simulations replay
+leg-2 decapsulation, so a randomised one would make the real and simulated answers differ. -/
+def Leg2Deterministic (kem₂ : KEMScheme (OracleComp (unifSpec + h₂)) K₂ PK₂ SK₂ C₂) : Prop :=
+  ∃ f : SK₂ → C₂ → Option K₂, ∀ sk c, kem₂.decaps sk c = pure (f sk c)
+
+/-- Leg-2 correctness error: with a freshly generated key pair, honest encapsulation followed by
+decapsulation fails to return the encapsulated key with probability at most `δ`. (ML-KEM is not
+perfectly correct.) The hybrid game answers a decapsulation on the challenge's leg-2 ciphertext
+by the encapsulated key; the real decapsulation can differ from it exactly on this event. -/
+noncomputable def Leg2DeltaCorrect (runtime : ProbCompRuntime (OracleComp (unifSpec + h₂)))
+    (kem₂ : KEMScheme (OracleComp (unifSpec + h₂)) K₂ PK₂ SK₂ C₂) (δ : ENNReal) : Prop :=
+  runtime.evalDist (do
+    let (pk, sk) ← kem₂.keygen
+    let (c, k) ← kem₂.encaps pk
+    let o ← kem₂.decaps sk c
+    pure (decide (o ≠ some k)) : OracleComp (unifSpec + h₂) Bool) {true} ≤ δ
+
+/-- Probability that two independent hybrid key generations produce the same pair of public
+keys. If they collide, the two recipients' combiner tables coincide and the simulations (which
+treat the two slots separately) no longer match the real game. -/
+noncomputable def keyCollisionProb (runtime : ProbCompRuntime (OracleComp (unifSpec + h₂)))
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp (unifSpec + h₂)) K₂ PK₂ SK₂ C₂) :
+    ENNReal :=
+  runtime.evalDist (do
+    let k0 ← (liftM kem₁.keygen : OracleComp (unifSpec + h₂) _)
+    let k1 ← (liftM kem₁.keygen : OracleComp (unifSpec + h₂) _)
+    let o0 ← kem₂.keygen
+    let o1 ← kem₂.keygen
+    pure (decide (k0.1 = k1.1 ∧ o0.1 = o1.1)) : OracleComp (unifSpec + h₂) Bool) {true}
 
 /-! ### The unintended-key guessing game (the `badOther` term) -/
 
@@ -308,7 +350,7 @@ noncomputable def simImpl (cfg : SimCfg S PK₁ PK₂ C₁ C₂ K₁ K₂) :
 end sim
 
 
-/-! ### Faithfulness table (what `A` sees, real hybrid game vs the three simulations)
+/-! ### Faithfulness table (provisional; decapsulation substitutions and direct-query events are distinct)
 
 `b` is the hidden bit; `c* = (c₁*, c₂*)`; `k₂*` is the leg-2 key encapsulated with `c₂*`;
 `k_o` is the *other* key's leg-2 decapsulation of `c₂*`. "pt(x)" is the combiner table entry at
@@ -317,27 +359,30 @@ end sim
 | phase | query `(β, (c₁, c₂))` | real game | `B_A`, `D_A` | `C_A` | covered by |
 |---|---|---|---|---|---|
 | pre | any | `pt(k₂)` | same (own table, own leg-1 keys, oracle leg 2) | same, slot `b` via IND-CCA oracle, slot `¬b` via own key | exact |
-| pre | any with `c₂ = c₂*` (a guess of `c₂*`) | `pt(k₂*)` or `pt(k_o)`, and the challenge key when `c = c*` | `pt(k₂)` of the simulated key | as `B_A` | `qDpre · γ` per hop (H4) |
+| pre | any with `c₂ = c₂*` (a guess of `c₂*`) | `pt(k₂*)` or `pt(k_o)`, and the challenge key when `c = c*` | `pt(k₂)` of the simulated key | as `B_A` | separate pre-hit event, bounded using H4 |
 | post | `c = c*` | `none` | `none` | `none` | exact |
 | post | `c₁ rejected` (leg 1 `none`) | `none` | `none` (leg 1 runs first) | `none` | exact (H2) |
-| post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β = b` | `pt(k₂*)` | `fresh(β, c₁)` | `pt(k)`, `k` the challenge key | bad: direct `A` query with `(c₂*, k₂*)`; `C_A`, `B_A`'s `qH/|K₂|` |
-| post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β ≠ b` | `pt(k_o)` | `fresh(β, c₁)` | `pt(k_o)` (own key) | bad: direct `A` query with `(c₂*, k_o)`; `D_A` (`UKG`) |
+| post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β = b` | `pt(k₂*)` | `fresh(β, c₁)` | `pt(k)`, `k` the challenge key | decapsulation substitution: IND-CCA hop; direct combiner hit is separate |
+| post | `c₂ = c₂*`, `c₁ ≠ c₁*`, `β ≠ b` | `pt(k_o)` | `fresh(β, c₁)` | `pt(k_o)` (own key) | decapsulation substitution: UKG hop; direct combiner hit is separate |
 | post | `c₂ ≠ c₂*` | `pt(k₂)` | same | same | exact |
 | post | combiner, direct | `pt(x)` | same, recorded | same, recorded | exact |
-| post | challenge key `K*` | `pt(c*, k₁*, k₂*)` | `fresh` uniform | `pt(c*, k₁*, k)` | bad: as row 5 |
-| pre/post | the two public keys are equal | tables coincide | tables differ | | bias is `0` by symmetry; proof obligation |
+| post | challenge key `K*` | `pt(c*, k₁*, k₂*)` | `fresh` uniform | `pt(c*, k₁*, k)` | decapsulation substitution uses IND-CCA hop; direct query hit is separate |
+| pre/post | the two public keys are equal | tables coincide | tables differ | | separate public-key collision event; bound and constant remain unproved |
 
-Hop list (per hidden bit `b`), which fixes the constants:
+The decapsulation-substitution hops and direct-query events are distinct: IND-CCA and UKG concern
+substitutions in simulated decapsulation answers, while `(qPre+qPost)/|K₂|` concerns `A`'s direct
+combiner queries. Correctness failure and public-key collision are also separate bad events;
+neither displayed multiplier is proved.
+
+Hop list (informal accounting; it does not establish the constants):
 
 * `G0` the real game. `G½`: the `b`-side `c₂*` answers and `K*` replaced by fresh values. `G1`: the
   `¬b`-side `c₂*` answers replaced too. `G1` is `B_A`'s world.
-* `G0 → G½` is bounded by `Pr[direct (c₂*, k₂*) query] + Pr[pre-phase hit on c₂*]`, measured in
-  `G0` — exactly what `C_A` runs in its real-key world — giving `qH/|K₂| + IND-CCA(C_A) + qDpre·γ`.
-* `G½ → G1` is bounded by `Pr[direct (c₂*, k_o) query] + Pr[pre-phase hit on c₂*]`, measured in
-  `G1`, which is what `D_A` runs: `UKG(D_A) + qDpre·γ`.
+* `G0 → G½` uses `C_A` for decapsulation substitution and separately accounts for the direct-query
+  and pre-hit events.
+* `G½ → G1` uses `D_A` (`UKG`) for decapsulation substitution and separately accounts for pre-hits.
 * `bias(G1) = ANO(B_A)`, by `CiphertextFreeRider`.
-* Summing the two hops over `b ∈ {0,1}` gives the constants `2, 2, 2, 4` of the theorem. Whether
-  the pre-hit term can be paid once instead of twice is open; `4` is the safe count.
+* Summing the two hops over `b ∈ {0,1}` motivates displayed factors, but does not derive them.
 
 Assumptions the rows use: H1 (`Leg2Total`: a masked `c₂*` still decapsulates to `some`),
 H2 (leg-1 decapsulation is a function), H3 (`p sk = pk`, both legs), H4 (`CtSpread`),
@@ -487,28 +532,34 @@ def MakesAtMostCombinerQueries (A : HybridAdv (K := K) kem₁ kem₂ p₁ p₂) 
   (∀ st c k, OracleComp.IsQueryBoundP (A.postChallenge st c k)
       (fun i => i matches .inl (.inr (.inr _))) qPost)
 
-/-- **Milestone 2 target** (statement only; the proof is not started).
+/- **Provisional milestone-2 target; outside CI. Stage 1 only is proved.** The main theorem and
+the proposed inequality below are not proved.
 
 `A` is a key-revealing ANO-CCA adversary against the ERC-8441 shape of hybrid, with the combiner a
-lazily sampled random oracle. The hybrid's advantage is bounded by:
+lazily sampled random oracle. **Leg 2 is a `ProbComp` KEM** (`h₂ := []ₒ`): a leg 2 with its own
+stateful oracle makes the statement false (the oracle can leak the challenge key), and
+`mlkem768KEM` is a `ProbComp` KEM. The candidate bound separates:
 * the leg-2 ANO-CCA advantage of the ciphertext-only `B_A`;
-* `2 ×` the leg-2 IND-CCA advantage of `C_A`, and `2 × (qPre+qPost)/|K₂|`: per hidden bit, the
-  chance that `A` queries the combiner with the challenge's leg-2 ciphertext and key
-  (the two worlds are each paid once, and both advantages are biases `|P(1|1) − P(1|0)|`);
+* `2 ×` the leg-2 IND-CCA advantage of `C_A` for decapsulation substitution;
+* `2 × (qPre+qPost)/|K₂|` for direct combiner-query hits with the challenge key;
 * `2 ×` the advantage of `D_A` in the unintended-key game at list length `qPre+qPost`;
-* `4 · qDpre · γ`: a pre-challenge decapsulation query on the challenge's leg-2 ciphertext makes
-  the real game and each simulation differ, and both of the two hops per hidden bit pay for it
-  (see the hop list above `reductionB`). `γ` is the ciphertext spread at *every* leg-2 oracle
-  state, since the challenge encapsulation runs at whatever state the pre-phase left.
+* `4 · qDpre · γ` for pre-challenge hits on the challenge's leg-2 ciphertext;
+* `2 · δ₂` for the distinct correctness-failure event;
+* `2 ·` the probability that the two hybrid public keys coincide, a distinct collision event.
 
-The `UKG` term is a new assumption about leg 2, not a consequence of its IND-CCA security. -/
+The multipliers shown for the pre-hit, correctness, and collision terms are candidate counts from
+informal hop accounting, not proved constants. H5 (`Leg2DeltaCorrect`) is an unproved hypothesis
+and is not witnessed by the toy example below. The `UKG` term is a new assumption about leg 2, not
+a consequence of its IND-CCA security. -/
 theorem anoCCA_hybrid_le
-    (impl₂ : QueryImpl h₂ (StateT σ₂ ProbComp)) (s₂ : σ₂)
-    (A : HybridAdv (K := K) kem₁ kem₂ p₁ p₂) (qPre qPost qDpre : ℕ) (γ : ENNReal)
+    (impl₂ : QueryImpl ([]ₒ : OracleSpec PEmpty) (StateT σ₂ ProbComp)) (s₂ : σ₂)
+    (kem₂ : KEMScheme (OracleComp (unifSpec + ([]ₒ : OracleSpec PEmpty))) K₂ PK₂ SK₂ C₂)
+    (A : HybridAdv (K := K) kem₁ kem₂ p₁ p₂) (qPre qPost qDpre : ℕ) (γ δ₂ : ENNReal)
     (hq : MakesAtMostCombinerQueries (K := K) kem₁ kem₂ p₁ p₂ A qPre qPost qDpre)
-    (h1 : Leg2Total kem₂) (h2 : Leg1Deterministic kem₁)
+    (h1 : Leg2Total kem₂) (h1' : Leg2Deterministic kem₂) (h2 : Leg1Deterministic kem₁)
     (h3₁ : PKConsistent₁ kem₁ p₁) (h3₂ : PKConsistent₂ kem₂ p₂)
-    (h4 : ∀ s, CtSpread (leg2Runtime impl₂ s) kem₂ γ) (hfr : CiphertextFreeRider kem₁) :
+    (h4 : ∀ s, CtSpread (leg2Runtime impl₂ s) kem₂ γ)
+    (h5 : Leg2DeltaCorrect (leg2Runtime impl₂ s₂) kem₂ δ₂) (hfr : CiphertextFreeRider kem₁) :
     (parallelROIn (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Advantage (hybridRuntime (K := K) impl₂ s₂) A
       ≤ kem₂.ANO_CCA_Advantage (leg2Runtime impl₂ s₂)
           ((reductionB (K := K) kem₁ kem₂ p₁ p₂ A).toUpstream kem₂)
@@ -516,13 +567,57 @@ theorem anoCCA_hybrid_le
         + 2 * ((qPre + qPost : ℕ) : ENNReal) / (Nat.card K₂ : ENNReal)
         + 2 * UKG_Advantage kem₂ (leg2Runtime impl₂ s₂) (qPre + qPost)
             (reductionD (K := K) kem₁ kem₂ p₁ p₂ A)
-        + 4 * (qDpre : ENNReal) * γ := by
+        + 4 * (qDpre : ENNReal) * γ + 2 * δ₂
+        + 2 * keyCollisionProb (leg2Runtime impl₂ s₂) kem₁ kem₂ := by
   sorry
+
+
+/-! ### Stage 1: the real game as one stateful handler -/
+
+section stage1
+
+/-- The handler of the real hybrid world: uniform sampling, the leg-2 oracle on the first state
+component, and the lazy combiner table on the second. `hybridRuntime` interprets the game with
+exactly this handler. -/
+noncomputable def hybridHandler (impl₂ : QueryImpl h₂ (StateT σ₂ ProbComp)) :
+    QueryImpl (HWorld h₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K)
+      (StateT (σ₂ × CombCache PK₁ PK₂ C₁ C₂ K₁ K₂ K) ProbComp) :=
+  (QueryImpl.ofLift unifSpec ProbComp).liftTarget
+      (StateT (σ₂ × CombCache PK₁ PK₂ C₁ C₂ K₁ K₂ K) ProbComp)
+    + (QueryImpl.add (leg2Impl (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂) (K₁ := K₁) (K₂ := K₂)
+        (K := K) impl₂)
+      (lazyCombiner (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂) (K₁ := K₁) (K₂ := K₂)
+        (K := K) (σ₂ := σ₂)))
+
+/-- With both legs' decapsulations deterministic, the real hybrid decapsulation is one lazy
+combiner lookup on the leg outputs, and `none` if either leg rejects. -/
+theorem simulateQ_hybridHandler_decaps (impl₂ : QueryImpl h₂ (StateT σ₂ ProbComp))
+    (f₁ : SK₁ → C₁ → Option K₁) (f₂ : SK₂ → C₂ → Option K₂)
+    (hf₁ : ∀ sk c, kem₁.decaps sk c = pure (f₁ sk c))
+    (hf₂ : ∀ sk c, kem₂.decaps sk c = pure (f₂ sk c)) (sk : SK₁ × SK₂) (c : C₁ × C₂) :
+    simulateQ (hybridHandler (K := K) impl₂)
+        ((parallelROIn (K := K) kem₁ kem₂ p₁ p₂).decaps sk c) =
+      (match f₁ sk.1 c.1, f₂ sk.2 c.2 with
+        | some k₁, some k₂ =>
+          some <$> (lazyCombiner (K := K) (σ₂ := σ₂) (p₁ sk.1, p₂ sk.2, c.1, c.2, k₁, k₂))
+        | _, _ => pure none) := by
+  simp only [parallelROIn, parallelROOver, hf₁, hf₂]
+  rcases f₁ sk.1 c.1 with _ | k₁ <;> rcases f₂ sk.2 c.2 with _ | k₂
+  all_goals
+    simp only [liftM_pure, QueryImpl.add_apply_inr, pure_bind, bind_pure_comp, map_pure,
+    simulateQ_pure, simulateQ_map, simulateQ_query, OracleQuery.input_query, OracleQuery.cont_query,
+    id_map, Option.some.injEq, imp_self, implies_true, map_inj_right_of_nonempty]
+    try exact rfl
+
+end stage1
 
 /-! ### Inhabitance: the hypotheses are jointly satisfiable (toy `Unit` KEMs, `γ = 1`).
 This shows only that H1–H4 and `CiphertextFreeRider` can hold together, not that ERC-8441's legs
 meet them. -/
 section witness
+
+/-! The toy witness covers H1–H4 and `CiphertextFreeRider` only; H5
+(`Leg2DeltaCorrect`) is not witnessed here. -/
 open scoped ENNReal
 
 def unitKEM₁ : KEM Unit Unit Unit Unit where
@@ -542,6 +637,7 @@ example : Leg2Total unitKEM₂ := by
   simp only [this, ne_eq, reduceCtorEq, not_false_eq_true]
 
 example : Leg1Deterministic unitKEM₁ := ⟨fun _ _ => some (), fun _ _ => rfl⟩
+example : Leg2Deterministic unitKEM₂ := ⟨fun _ _ => some (), fun _ _ => rfl⟩
 
 example : PKConsistent₁ unitKEM₁ (fun _ => ()) := fun _ _ _ => rfl
 example : PKConsistent₂ unitKEM₂ (fun _ => ()) := fun _ _ _ => rfl
