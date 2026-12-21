@@ -35,6 +35,9 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
 Open pull requests, stacked bottom to top. Each targets the branch below it, so review in this order.
 The stack stays open for external review; it is not merged into `main`.
 
+The [reviewer handoff](lean/docs/review-handoff.md) summarizes the scope and
+links each result to its Lean entry point.
+
 | Order | PR | Base | What it adds | Still assumed or open |
 |---|---|---|---|---|
 | 1 | [#63](https://github.com/Skanislav/pq-sap/pull/63) | `main` | Generic passive hybrid anonymity, match-oracle embedding, DH leg, and a conditional ML-KEM-768 instance. | The concrete passive bound retains two idealization terms. The active simulator equivalence is not a hybrid ANO-CCA bound. |
