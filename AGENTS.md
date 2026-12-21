@@ -32,6 +32,11 @@ lake build                # the build is the check; a cold build takes hours
 python3 scripts/check_citations.py   # doc citations resolve to declarations
 ```
 
+If you use the local devcontainer setup described in
+[Build and check](README.md#build-and-check), run `pqbuild` from your Git
+worktree or `pqsync lake …` for other Lake commands. Do not build directly
+on the `/work` bind mount or bypass the shared cache lock.
+
 CI (`.github/workflows/lean.yml`) runs `lake build` and rejects any `sorry` or
 warning under `lean/PqStealth/`.
 

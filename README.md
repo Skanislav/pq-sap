@@ -83,6 +83,20 @@ lake build              # a cold build takes hours
 python3 scripts/check_citations.py
 ```
 
+For local checkouts with the worktree-cache devcontainer setup, run `pqbuild`
+from your Git worktree instead of building on the host bind mount. This
+devcontainer setup is not included in the repository. Rebuild and recreate
+your local devcontainer once to attach the shared Lake cache volume. The first
+build with an empty cache can still be cold; later worktrees on the same
+Docker engine reuse matching proof and dependency artifacts. Each worktree
+keeps its own staged sources and build directory, including its own copy of
+the prebuilt Mathlib seed when it uses the image's pins.
+
+Use `pqbuild` or `pqsync lake …` for commands that use this cache: these
+entrypoints serialize cache access across worktrees. For a worktree with a
+different dependency pin, run `pqsync lake exe cache get` first if its
+Mathlib artifacts are not already available.
+
 CI runs `lake build` and rejects any `sorry` or warning under `lean/PqStealth/`.
 Never run `lake update` casually: the pin is reviewed, see
 [`lean/docs/vcvio-pin.md`](lean/docs/vcvio-pin.md).
