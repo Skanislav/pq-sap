@@ -36,17 +36,18 @@ package options.
    and compiles from source; a cold build is hours, not minutes.
 4. `lake build` — must be green with no `warning:` or `error:` from
    `PqStealth/`.
-5. **The axiom guard re-runs itself.** There is no separate command: the 114
+5. **The axiom guard re-runs itself.** There is no separate command: the 122
    `#guard_msgs (whitespace := lax) in #print axioms …` blocks in
    `PqStealth/Axioms.lean` are part of the build, and a changed axiom list or a
    `sorry` anywhere in a headline theorem's dependency cone is a compile error.
    If a guard fails, do not edit the expected list to make it pass until you
    understand which upstream change moved it.
 6. **Diff two upstream files for things to adopt:**
-   - `LatticeCrypto/MLKEM/Security.lean` — the three `sorry`s at the pin
-     (`kpke_ind_cpa_security`, `kpke_delta_correct`, `ind_cca_security`). If any
-     of them becomes a proof, `docs/spr-two-hop.md` and `MLKEM.lean`'s "missing
-     upstream lemma" section need rewriting.
+   - `LatticeCrypto/MLKEM/Security.lean` — at `1f43ff5` this file carries no
+     KEM-level reduction; the `kpke_ind_cpa_security` / `kpke_delta_correct` /
+     `ind_cca_security` trio that earlier pins had is gone. If a KEM-level
+     lemma appears, `docs/spr-two-hop.md` and `MLKEM.lean`'s "missing upstream
+     lemma" section need rewriting.
    - `VCVio/CryptoFoundations/KeyEncapMech.lean` — at the pin it stops at
      `IND_CPA_*` / `IND_CCA_*` and has no anonymity notion at all. If a
      KEM-level anonymity / ANO-CCA definition lands, adopt it in place of our
@@ -95,8 +96,9 @@ retracted on 2026-08-19 — VCVio's programming-oracle bridge exists at the pin.
    non-cryptographic assumption in that file.
 
 3. **A KEM-level `kem_ind_cpa_security`.**
-   `Security.lean` supplies `kpke_ind_cpa_security`, which is about K-PKE, not
-   the KEM, and is `sorry` at the pin. The statement we want is recorded
+   `Security.lean` at `1f43ff5` supplies no such lemma (older pins had
+   `kpke_ind_cpa_security`, about K-PKE, not the KEM, and `sorry`). The
+   statement we want is recorded
    verbatim in `MLKEM.lean` under "The missing upstream lemma" — it elaborates
    as written against the pinned VCVio:
 
@@ -124,7 +126,7 @@ Ordered by how loudly it fails.
 - **Every `HasQuery.toQueryImpl + f` handler — `KEMAnonymity.lean`, `MatchOracle.lean`,
   `HybridRO.lean`.** The second summand must be a `QueryImpl` structure (see the bump log
   above). A bump that changes this again fails at these three definitions first.
-- **`PqStealth/Axioms.lean` — 114 frozen `#print axioms` messages.** Failing
+- **`PqStealth/Axioms.lean` — 122 frozen `#print axioms` guard blocks.** Failing
   loudly is the whole point, but note the *shape* is fragile too: the blocks use
   a 3-line form with `#print axioms` indented onto a continuation line. That is
   structurally incompatible with mathlib's `style.commandStart` linter — with

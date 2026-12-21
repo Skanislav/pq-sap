@@ -5,16 +5,23 @@ import PqStealth.KEMAnonymity
 import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
+import PqStealth.Scheme3
+import PqStealth.ANOAssumption
+import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
 import PqStealth.MLKEM
 import PqStealth.SPRTwoHop
+import PqStealth.ClosedUnlinkability
 import PqStealth.HybridMLKEM
 import PqStealth.Reorder
 import PqStealth.KEMProfile
+import PqStealth.Erc8441Concrete
+
 import PqStealth.UnintendedKeyMLKEM
+import PqStealth.CombinerCollision
 import PqStealth.CCAHybridReal
 
 /-!
@@ -125,6 +132,7 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.ANO_CCA_Advantage_le_of_spr_full' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CCA_Advantage_le_of_spr_full
 
+
 /-- info: 'PqStealth.probComp_hnf' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.probComp_hnf
 
@@ -140,6 +148,54 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.mlkem768_ANO_CCA_Advantage_le_sprTerms' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_ANO_CCA_Advantage_le_sprTerms
 
+/-! ## ERC-8441 ANO-CCA assumption layer (`ANOAssumption`) -/
+
+/-- info: 'PqStealth.scheme3ParallelHybrid768' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3ParallelHybrid768
+
+/-- info: 'PqStealth.hybrid768AnonAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768AnonAdvantage
+
+
+/-! ## ERC-8441 scheme-3 abstract model (`Scheme3`) -/
+
+/-- info: 'PqStealth.scheme3_perfectlyComplete' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_perfectlyComplete
+
+/-- info: 'PqStealth.scheme3_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le
+
+/-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_anonAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_anonAdvantage_le
+
+/-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_sprTerms' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_sprTerms
+
+/-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_lift' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_lift
+
+/-- info: 'PqStealth.scheme3HybridKEM_anonAdvantage_reduce' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_anonAdvantage_reduce
+
+/-! ## Scheme-3 wire-format and fail-closed-scanning invariants (`Scheme3Wire`) -/
+
+/-- info: 'PqStealth.scheme3EphemeralPubKey_roundtrips' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3EphemeralPubKey_roundtrips
+
+/-- info: 'PqStealth.scheme3EphemeralPubKeyEncode_length' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3EphemeralPubKeyEncode_length
+
+/-- info: 'PqStealth.mlkem768_decaps_total' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_decaps_total
+
+/-- info: 'PqStealth.mlkem768_scan_is_total_and_pure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_scan_is_total_and_pure
+
+/-- info: 'PqStealth.scheme3HybridKEM_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEM_perfectlyCorrect
+
+/-- info: 'PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMOfComponents_perfectlyCorrect
 
 /-- info: 'PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_ofKEMFull_le_full_decomposition
@@ -229,6 +285,11 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.sprAdv_le_three_mlwe_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.sprAdv_le_three_mlwe_hypotheses_inhabited
 
+/-! ## Closed ML-KEM-768 unlinkability (`ClosedUnlinkability`) -/
+
+/-- info: 'PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed
+
 /-! ## KEM-generic unlinkability through a named reduction (`KEMProfile`) -/
 
 /-- info: 'PqStealth.KEM.unlinkAdvantage_le_of_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -295,6 +356,7 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum
 
+/-! ## The classical free-rider hypothesis (`ANOAssumption`) -/
 /-! ## The classical free-rider hypothesis (`HybridKEM`) -/
 
 /-- info: 'PqStealth.CiphertextFreeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -320,6 +382,13 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁
 
+/-- info: 'PqStealth.hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.hybrid768_anonAdvantage_le_anoCca
+
+/-- info: 'PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_unlinkAdvantage_le_of_hybrid768
+
+/-! ## `CiphertextFreeRider` controls (`ANOAssumption`) -/
 /-! ## Hybrid ⊕ ML-KEM-768 anonymity down to MLWE (`HybridMLKEM`) -/
 
 /-- info: 'PqStealth.KEM.mlkem768SprBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
@@ -342,11 +411,51 @@ newly classical proof visible. `whitespace := lax` is required because
 /-- info: 'PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond
 
+/-! ## Bridge to VCVio's ANO games (`UpstreamANO`) -/
+
 /-- info: 'PqStealth.KEM.ANO_CPA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CPA_Advantage_eq_upstream
 
 /-- info: 'PqStealth.KEM.ANO_CCA_Advantage_eq_upstream' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_CCA_Advantage_eq_upstream
+
+/-! ## The concrete ERC-8441 constant layer (`Erc8441Concrete`)
+
+**Six** lemmas from that module are guarded here — the numeral and byte-length
+identities. They were `native_decide`, which adds a per-theorem
+`_native.native_decide.ax` axiom, invisible to this audit because the module was
+not imported here; they are now kernel `decide`, hence the empty lists.
+
+This is **not** an audit of the whole module. `Erc8441Concrete` carries ~50
+declarations, including SHA-3/SHA-256 constructions and their round-trip and
+length theorems; those are not guarded here. Spot-checked, the digest-length and
+`natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
+that is a check, not a guard — a regression there would not fail the build.
+
+The genuinely un-auditable parts are `Crypto/KAT` (seven theorems) and
+`Erc8441VectorReplay` (eight theorems). All of them are `native_decide` over
+SHA-256/SHA3-256 computations, which `decide` cannot reduce.
+A guard there would assert kernel backing the kernel cannot give, so there is
+none, by design.
+-/
+
+/-- info: 'PqStealth.Erc8441.Secp256k1.n_lt_p' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.n_lt_p
+
+/-- info: 'PqStealth.Erc8441.domainSeparator_bytes_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.domainSeparator_bytes_length
+
+/-- info: 'PqStealth.Erc8441.ek_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ek_length
+
+/-- info: 'PqStealth.Erc8441.meta_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.meta_length
+
+/-- info: 'PqStealth.Erc8441.announcement_payload_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.announcement_payload_length
+
+/-- info: 'PqStealth.Erc8441.seed_envelope_length' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seed_envelope_length
 
 /-! ## Textbook (EC)DH leg (`EcdhKEM`) -/
 
@@ -379,3 +488,14 @@ newly classical proof visible. `whitespace := lax` is required because
 
 /-- info: 'PqStealth.KEM.parallelROWith_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.parallelROWith_perfectlyCorrect
+
+/-- info: 'PqStealth.scheme3HybridKEMROWith_eq' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMROWith_eq
+
+/-- info: 'PqStealth.scheme3HybridKEMROWith_perfectlyCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3HybridKEMROWith_perfectlyCorrect
+
+/-! ## Combiner collision bound (`CombinerCollision`) -/
+
+/-- info: 'PqStealth.KEM.combiner_collision_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.combiner_collision_le
