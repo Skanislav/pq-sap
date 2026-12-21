@@ -252,23 +252,17 @@ theorem ciphertextBytes_mlkem1024 : mlkem1024.ciphertextBytes = 1568 := by decid
 /-- Concrete encoding of `t̂` at ML-KEM-1024 has size 1536. -/
 theorem size_byteEncode12Vec_mlkem1024 (t : TqVec mlkem1024.k) :
     ((mlkem1024Encoding.byteEncode12Vec t : ByteArray).size) = 1536 := by
-  have h := concreteEncoding_byteEncode12Vec_size mlkem1024 t
-  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
-  exact h
+  exact concreteEncoding_byteEncode12Vec_size mlkem1024 t
 
 /-- Concrete encoding of `u` at ML-KEM-1024 has size 1408. -/
 theorem size_byteEncodeDUVec_mlkem1024 (u : RqVec mlkem1024.k) :
     ((mlkem1024Encoding.byteEncodeDUVec u : ByteArray).size) = 1408 := by
-  have h := concreteEncoding_byteEncodeDUVec_size mlkem1024 u
-  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
-  exact h
+  exact concreteEncoding_byteEncodeDUVec_size mlkem1024 u
 
 /-- Concrete encoding of `v` at ML-KEM-1024 has size 160. -/
 theorem size_byteEncodeDV_mlkem1024 (v : Rq) :
     ((mlkem1024Encoding.byteEncodeDV v : ByteArray).size) = 160 := by
-  have h := concreteEncoding_byteEncodeDV_size mlkem1024 v
-  norm_num [mlkem1024Encoding, concreteEncoding] at h ⊢
-  exact h
+  exact concreteEncoding_byteEncodeDV_size mlkem1024 v
 
 /-- Honest ML-KEM-1024 K-PKE key generation emits a 1536-byte `t̂` and 32-byte `ρ`. -/
 theorem size_keygenFromSeed_mlkem1024 (d : Seed32) :
