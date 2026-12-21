@@ -30,21 +30,6 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   structure the anonymity reduction with seeded-MLWE terms and named primitive
   and encoding assumptions. These are conditional statements.
 
-## In review
-
-Open pull requests, stacked bottom to top. Each targets the branch below it, so review in this order.
-The stack stays open for external review; it is not merged into `main`.
-
-The [reviewer handoff](lean/docs/review-handoff.md) summarizes the scope and
-links each result to its Lean entry point.
-
-| Order | PR | Base | What it adds | Still assumed or open |
-|---|---|---|---|---|
-| 1 | [#63](https://github.com/Skanislav/pq-sap/pull/63) | `main` | Generic passive hybrid anonymity, match-oracle embedding, DH leg, and a conditional ML-KEM-768 instance. | The concrete passive bound retains two idealization terms. The active simulator equivalence is not a hybrid ANO-CCA bound. |
-| 2 | [#60](https://github.com/Skanislav/pq-sap/pull/60) | #63 | Conditional scheme-3 model for ML-KEM-768, exact Lean V3-08 wire check, and Python reference vectors. | No full transfer from the deployed wire format to scheme-3 unlinkability. |
-| 3 | [#69](https://github.com/Skanislav/pq-sap/pull/69) | #60 | DH free-rider witness, nonzero viewing and ephemeral scalar sampling, and combiner preimage injectivity. | Primality of `p` and `n`, and annihilation by `n`, are explicit hypotheses. |
-| 4 | [#70](https://github.com/Skanislav/pq-sap/pull/70) | #69 | Byte combiner, restricted packer injectivity, and conditional completeness, detection, and SPR bounds. | Byte-to-game correspondence and the concrete detection and active-security bounds remain open. |
-
 ## Not proved
 
 - **Passive versus active anonymity.** The unlinkability adversary gets no
