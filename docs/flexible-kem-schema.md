@@ -44,7 +44,7 @@ Worth stating explicitly, because it is what makes the schema portable:
   MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps` interface,
   and detection works for all three.
 - **No curve.** A classical ECDH leg is a KEM too; it just happens to satisfy
-  the anonymity condition for free (see §4).
+  the ciphertext marginal is independent of the recipient key (see §4).
 
 ### Scope caveat: receiving versus spending
 
@@ -78,7 +78,7 @@ Instantiation means discharging these. The Lean column says where.
 | # | Obligation | Plain-English statement | Lean status |
 |---|---|---|---|
 | 1 | **KEM interface** | provide `keygen`/`encaps`/`decaps` | `KEMScheme`; nothing to prove |
-| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | generic composition proved for perfect correctness; δ-version is **open** |
+| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | Generic composition proves `δ = δ₁ + δ₂`; `scheme3_completeWithin` gives conditional scheme completeness. The concrete ML-KEM-768 failure bound remains a hypothesis; see the [README](../README.md#not-proved). |
 | 3 | **Shared-secret hiding** | distinguish the shared secret from uniform | Two named IND-CPA reductions (`SharedSecretHiding`) |
 | 4 | **Ciphertext anonymity** | distinguish which recipient the ciphertext is for | Passive ANO-CPA; the CCA notation is an exact equality for the oracle-ignoring reduction (`KEMProfile`) |
 | 5 | **Free-riding** (hybrids only) | a component whose ciphertext does not depend on the recipient contributes *zero* anonymity | `CiphertextFreeRider`, **proved** it holds for a DH-shaped leg and **proved** it fails for a recipient-embedding one |
@@ -88,8 +88,8 @@ separate `auxKeyIndependence` term for a concrete instantiation.
 
 ## 4. Why hybrids behave differently from plain KEMs
 
-Composing two KEMs by *parallel concatenation* — X-Wing's shape, both
-ciphertexts published — splits the four requirements in an asymmetric way:
+Composing two KEMs as a parallel hybrid, with both ciphertexts public,
+splits the requirements:
 
 - **No generic confidentiality-OR theorem is proved here.** This documentation
   concerns the ciphertext-anonymity result; it does not establish that either
@@ -114,13 +114,12 @@ auxiliary-data independence term. An active guarantee needs its own theorem.
 composition, and passive hybrid ciphertext bounds can be reused where their
 premises apply. They do not prove conformance of a concrete encoder or scanner.
 
-**Additionally required, and easy to overlook.** A second KEM means a second
-meta-address shape. The on-chain contract currently identifies the KEM **by
-total length alone**, over four parameter sets whose sizes are pairwise
-distinct. A fifth shape, or two KEMs colliding in length, breaks that silently.
-The announcer already carries a `schemeId` and indexes it in the event, but
-nothing dispatches on it. Settling that is a prerequisite for agility, and it is
-protocol work, not proof work (see `kem-agility.md`, issue #37).
+**Additionally required: an explicit wire-profile binding.** Under
+[Option B](kem-agility.md#wire-dispatch-option-b), the sender publishes
+the bound `schemeId` and the scanner selects the configured profile by that
+ID before checking length or parsing. Unsupported IDs and invalid payloads
+do not fall back to another profile. A new profile does not reinterpret
+existing announcements.
 
 **Not supplied by any of this.** What the KEM's actual ε values are. For ML-KEM
 that remains the ERC's own stated assumption; for Frodo it would be Frodo's.

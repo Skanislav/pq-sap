@@ -2,14 +2,9 @@
 
 **Status: for external review.** This note describes a self-contained slice of
 `lean/PqStealth/`: a KEM-generic stealth-address security layer, plus a proved
-statement about *parallel* (PQ/T) hybrids, that together answer one question:
-*if a stealth-address scheme depends on its KEM only through two named security
-bounds, what does a hybrid KEM buy, and what can be swapped?*
-
-Everything below is machine-checked at Lean `v4.36.0`, VCVio pinned at
-`de1c84d6`. No `sorry`, no extra axioms: every theorem guarded in
-`PqStealth/Axioms.lean` reports exactly `[propext, Classical.choice,
-Quot.sound]`.
+statement about *parallel* hybrids, where both ciphertexts are public. The
+verification baseline is the repository's pinned Lean and VCVio environment;
+`PqStealth/Axioms.lean` guards the headline theorems.
 
 ## 1. The claim
 
@@ -31,10 +26,9 @@ terms for a new scheme. See [`flexible-kem-schema.md`](flexible-kem-schema.md).
 
 ## 2. The hybrid result (the part worth reviewing)
 
-For a **parallel** hybrid — X-Wing's shape, both ciphertexts published — the
-following are proved for an arbitrary pair of KEMs, in the ciphertext-anonymity
-(ANO-CPA) game, with no assumption beyond the free-rider hypothesis where
-stated:
+For a **parallel hybrid** with both ciphertexts public, the following are
+proved for an arbitrary pair of KEMs in the ciphertext-anonymity (ANO-CPA)
+game. The free-rider hypothesis is required only where stated:
 
 ```
 KEM.anonAdvantage_parallel_le_sum_uncond :
@@ -59,40 +53,12 @@ KEM.anonAdvantage_parallel_eq₂ :
 adversaries that correlate their verdict across legs. The upper bounds use no
 projection of the hybrid adversary onto one leg; `projAdv₂` in `_eq₂` goes the
 other way, turning a leg-2 adversary into a hybrid adversary for the lower bound.
-
-A parallel hybrid's ciphertext anonymity is bounded by the sum of its legs'
-ciphertext-anonymity advantages against the explicit reduction adversaries.
-Under the free-rider condition on leg 1, its term is zero. This is an
-anonymity result only: no generic confidentiality-OR theorem follows.
-`_eq₂` still gives a lower bound from leg 2. A recipient-independent
-ciphertext leg contributes zero anonymity; the upper bound does not establish
-an equality for arbitrary adversaries.
-
-The concrete ML-KEM result below is likewise a bound on ciphertext anonymity,
-not shared-secret confidentiality. Each of its two branches has three seeded
-MLWE advantages and two separate idealization residuals
-(`primitiveIdealization` and `keyIdealization`); those residuals are hypotheses,
-not MLWE terms or established small constants. Active SPR is not bounded by
-this passive proof.
-
-### A concrete instance with explicit idealization terms
-
-`HybridMLKEM.lean` composes the free-rider bound with the ML-KEM-768
-SPR-to-MLWE reduction:
-
-```
-KEM.anonAdvantage_parallel_mlkem768_le_mlwe
-```
-
-For a leg 1 satisfying `CiphertextFreeRider` and ML-KEM-768 as leg 2, under any
-`combine`, the hybrid's ANO-CPA advantage is at most the two per-branch
-`mlkem768SprBound`s at the reduction adversary `redAdv₂ kem₁ adv`: three seeded
-MLWE advantages plus the two named idealization terms (`primitiveIdealization`,
-`keyIdealization`), per branch. This is the statement that does not pass through
-a `∀ adv ≤ ε` assumption. It is ANO-CPA only, and the cost of `redAdv₂`
-is documented, not proved (§3). `anonAdvantage_parallel_mlkem768_le_mlwe_inhabited`
-discharges every hypothesis at a DH-shaped leg 1, so the conditional is not
-vacuous through its hypotheses; it does not say the residual terms are small.
+The upper bound is the sum of both legs' ciphertext-anonymity advantages
+against the named reduction adversaries. Under the free-rider condition on
+leg 1, its term is zero. The leg-2 projection is a separate lower-bound result
+for embedded leg-2 adversaries, not an equality for arbitrary hybrid
+adversaries. These results establish neither a generic confidentiality OR
+nor a privacy hedge.
 
 ## 3. What is assumed, and the one honest gap
 
@@ -111,9 +77,11 @@ stated plainly:
 > are in practice vacuous.
 
 Counting oracle queries alone does not bound internal computation. Cite
-the per-adversary reductions rather than a blanket small bound. `HybridMLKEM`
-is passive; the scoped active simulator equivalence in `CCAHybridReal` and the
-conditional `UKG` reduction do not establish hybrid ANO-CCA.
+the per-adversary reductions rather than a blanket small bound. The scoped
+active simulator equivalence in `CCAHybridReal` and the conditional `UKG`
+reduction do not establish hybrid ANO-CCA. ML-KEM-1024-specific results and
+concrete ANO-CCA bounds are separate follow-ups; see the
+[README](../README.md#not-proved) for the existing proof scope.
 
 ## 4. Review asks
 
@@ -128,8 +96,8 @@ conditional `UKG` reduction do not establish hybrid ANO-CCA.
    DH leg satisfies) and not with the measurable space as a parameter (which
    would be vacuously true). Confirm this is the right strength for Bao–Pan
    Lemma 4.
-3. **Assumptions at use sites.** Are the two primitive idealizations and the
-   scheme-level auxiliary-data obligation sufficiently explicit for a consumer?
+3. **Assumptions at use sites.** Can a consumer distinguish the KEM's
+   reduction terms from the scheme-level auxiliary-data obligation?
 
 ## 5. How to check
 
