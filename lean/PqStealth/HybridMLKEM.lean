@@ -4,31 +4,18 @@ import PqStealth.SPRTwoHop
 /-!
 # A parallel hybrid's ciphertext anonymity, down to MLWE
 
-`HybridKEM` bounds a parallel hybrid's ANO-CPA advantage by its legs' advantages
-(`anonAdvantage_parallel_le_of_freeRider₁`: if leg 1's ciphertext does not depend
-on the recipient, the hybrid is bounded by leg 2 against the reduction adversary
-`redAdv₂`). `AnonymityFromSPR` and `SPRTwoHop` bound a single ML-KEM-768
-ciphertext's anonymity by named MLWE advantages. This module composes the two.
+`HybridKEM` bounds a parallel hybrid's passive ciphertext-anonymity advantage
+using explicit reductions. With a free-rider first leg, the hybrid is bounded
+by the second leg's anonymity at `redAdv₂`. `AnonymityFromSPR` and `SPRTwoHop`
+then bound a single ML-KEM-768 ciphertext's passive anonymity. This module
+composes those results; it proves no generic confidentiality-OR theorem and
+does not bound active SPR.
 
-No `ε` appears. The conclusion is a sum of concrete quantities: the three seeded
-MLWE advantages of the hop adversaries built from `redAdv₂ kem₁ adv`, and the two
-named idealization terms. So, unlike a `∀ adv, Adv adv ≤ ε` assumption (which `KEMProfile` used to
-have and no longer does), it does not quantify over unbounded adversaries and is not
-vacuous.
-
-## Scope
-
-* **ANO-CPA only.** No decapsulation oracle; no CCA hybrid is proved.
-* **Leg 1 must be a free rider** (`CiphertextFreeRider`): its ciphertext is
-  distributed independently of the recipient, as for a plain DH ephemeral key.
-  Leg 2 is ML-KEM-768 and carries all of the bound.
-* **Reduction cost.** The adversary in the bound is `redAdv₂ kem₁ adv`, which
-  samples leg 1's keys and encapsulates itself; it is a different, costlier
-  adversary than `adv`. The `ProbComp` model has no cost measure, so "costlier"
-  is documented, not proved.
-* The two idealization terms (`primitiveIdealization`, `keyIdealization`) are
-  the named residuals of `SPRTwoHop`; they are hypotheses bounded by `εPrim` and
-  `εKeyIdeal`, exactly as there.
+For each of two branches the bound contains three seeded MLWE advantages and
+two separate idealization residuals, `primitiveIdealization` and
+`keyIdealization`. Their upper bounds are explicit hypotheses, not claimed
+small. The named adversary `redAdv₂ kem₁ adv` may perform more work than `adv`;
+the `ProbComp` model has no cost measure.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete

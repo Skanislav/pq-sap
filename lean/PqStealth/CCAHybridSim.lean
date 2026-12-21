@@ -10,11 +10,9 @@ import VCVio.OracleComp.QueryTracking.QueryBound.Basic
 /-!
 # The random-oracle hybrid in simulator form
 
-`PqStealth.CCAHybrid` proves CCA anonymity of the random-oracle hybrid `parallelRO` whose second
-leg is a `ProbComp` KEM. This module builds the common machinery: the hybrid's oracle world, one
-stateful simulator `simImpl` that answers the hybrid adversary's three oracles (uniform sampling,
-the combiner, decapsulation) on top of a lazily sampled combiner table, the games the proof
-compares, and the events its hops bound.
+This module provides the common machinery for the random-oracle hybrid's simulator-form games:
+the oracle world, the stateful `simImpl` answering uniform-sampling, combiner, and decapsulation
+queries over a lazily sampled combiner table, and the events used to bound the game hops.
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

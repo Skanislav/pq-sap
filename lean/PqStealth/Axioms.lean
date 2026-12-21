@@ -15,6 +15,7 @@ import PqStealth.HybridMLKEM
 import PqStealth.Reorder
 import PqStealth.KEMProfile
 import PqStealth.UnintendedKeyMLKEM
+import PqStealth.CCAHybridReal
 
 /-!
 # Build-checked axiom audit
@@ -297,7 +298,12 @@ newly classical proof visible. `whitespace := lax` is required because
 /-! ## The classical free-rider hypothesis (`HybridKEM`) -/
 
 /-- info: 'PqStealth.CiphertextFreeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.CiphertextFreeRider
+/-! ## CCA hybrid real-game equivalence (`CCAHybridReal`) -/
+
+/-- info: 'PqStealth.KEM.hybrid_ANO_CCA_Game_eq_gameReal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybrid_ANO_CCA_Game_eq_gameReal
 
 /-- info: 'PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider

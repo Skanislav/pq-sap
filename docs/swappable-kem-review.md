@@ -13,29 +13,21 @@ Quot.sound]`.
 
 ## 1. The claim
 
-A stealth-address receiver uses its KEM for exactly two cryptographic purposes:
-a shared secret (drives the view tag and the address) and an anonymous
-ciphertext (the announcement is public). The generic layer states both as
-*outcomes* over an arbitrary KEM:
+The receiving-side proof uses a KEM to derive a shared secret and publishes
+its ciphertext. `KEM.unlinkAdvantage_le_of_anoCca` bounds passive announcement
+unlinkability by **four terms**:
 
-| Obligation | Lean | Status |
-|---|---|---|
-| KEM interface (`keygen`/`encaps`/`decaps`) | `KEMScheme` | VCVio, nothing to prove |
-| IND-CCA | `IND_CCA_Advantage kem rt adv` | the advantage of a named adversary; no bound for a real KEM yet |
-| ANO-CCA | `ANO_CCA_Advantage kem rt adv` | same; the CPA part is reduced to MLWE in `HybridMLKEM` |
-| unlinkability ≤ those terms | `KEM.unlinkAdvantage_le_of_anoCca` | **proved**, with the ANO-CCA term the advantage of a named adversary |
+| Term | What the proof needs |
+|---|---|
+| Shared-secret hiding, each of the two branches | The IND-CPA advantage of its named reduction (`SharedSecretHiding`) |
+| `auxKeyIndependence` | A separate scheme-level obligation: the tag and address must not identify the recipient even after replacement of the shared secret with a uniform value |
+| Ciphertext anonymity | The ciphertext-only ANO-CPA advantage of the named reduction |
 
-Reading note: in the last row the ANO-CCA term is the advantage of an adversary that never queries
-the decapsulation oracle, which is equal to the CPA advantage
-(`KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`). The ERC's CCA assumption is stronger than
-what the unlinkability proof consumes.
-
-So the scheme is KEM-agnostic exactly to the extent it meets this schema. The
-*shape* is reusable: a new KEM plugs in by bounding the ANO-CCA advantage of the named
-adversary through its own reduction. No such bound exists yet for ML-KEM-768 at the CCA
-level (§3), so treat this as the interface, not as a finished bound. See
-`docs/flexible-kem-schema.md` for the plain-English form and
-`docs/research/kem-agility.md` for the protocol mechanics of an actual swap.
+The theorem writes the anonymity term as ANO-CCA for the adversary that never
+queries decapsulation; `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO` proves
+the exact equality. The stronger ERC assumptions are not required for this
+passive game. The generic decomposition does not discharge any of the four
+terms for a new scheme. See [`flexible-kem-schema.md`](flexible-kem-schema.md).
 
 ## 2. The hybrid result (the part worth reviewing)
 
@@ -68,20 +60,22 @@ adversaries that correlate their verdict across legs. The upper bounds use no
 projection of the hybrid adversary onto one leg; `projAdv₂` in `_eq₂` goes the
 other way, turning a leg-2 adversary into a hybrid adversary for the lower bound.
 
-The operational reading: **a parallel hybrid's ciphertext anonymity is an AND of
-its legs.** `_eq₂` gives the lower bound (any leg-2 break is a hybrid break with
-the same advantage); the sum bound gives the upper bound. A leg whose ciphertext
-does not depend on the recipient (a DH/ephemeral-public-key leg) contributes
-exactly zero, so X-Wing's ciphertext anonymity is bounded by its ML-KEM leg's,
-up to the cost of the reduction `redAdv₂` — an equality only as a supremum over
-adversaries, which the ε forms of §3 cannot express. The hybrid
-hedges *confidentiality* (an OR: the shared secret stays pseudorandom if either
-leg's does) but cannot manufacture unlinkability. These are CPA-level results;
-no CCA hybrid is proved here. `CiphertextFreeRider` is that
-recipient-independence condition, and it is witnessed (a genuine DH-shaped KEM
-satisfies it) and negatively controlled (a recipient-embedding KEM fails it).
+A parallel hybrid's ciphertext anonymity is bounded by the sum of its legs'
+ciphertext-anonymity advantages against the explicit reduction adversaries.
+Under the free-rider condition on leg 1, its term is zero. This is an
+anonymity result only: no generic confidentiality-OR theorem follows.
+`_eq₂` still gives a lower bound from leg 2. A recipient-independent
+ciphertext leg contributes zero anonymity; the upper bound does not establish
+an equality for arbitrary adversaries.
 
-### A concrete instance, with no ε
+The concrete ML-KEM result below is likewise a bound on ciphertext anonymity,
+not shared-secret confidentiality. Each of its two branches has three seeded
+MLWE advantages and two separate idealization residuals
+(`primitiveIdealization` and `keyIdealization`); those residuals are hypotheses,
+not MLWE terms or established small constants. Active SPR is not bounded by
+this passive proof.
+
+### A concrete instance with explicit idealization terms
 
 `HybridMLKEM.lean` composes the free-rider bound with the ML-KEM-768
 SPR-to-MLWE reduction:
@@ -116,17 +110,10 @@ stated plainly:
 > near 1, so no useful `ε` satisfies the predicate, and the ε-wrapped theorems
 > are in practice vacuous.
 
-This is a known, documented limitation, not a hidden one. A query budget (the
-`countAllHashes`/`WriterT` idiom) does **not** fix it: VCVio's cost models charge
-oracle queries only, and the winning adversary needs almost none. ML-KEM's secret
-has small coefficients, so given `(ρ, t)` an adversary enumerates `s`, checks
-`t - A·s` is small, and decrypts. MLWE is a computational assumption, so a query
-count says nothing about it. The meaningful form is a reduction,
-`Adv(adv) ≤ f(redAdv adv)`; for ANO-CPA that is `HybridMLKEM`, and for ANO-CCA
-it is the open FO lift (`lean/docs/fo-anonymity-lift.md`). Query counting remains
-relevant there, for the decapsulation-query term. **Cite the per-adversary reductions**
-(`anonAdvantage_parallel_le_of_freeRider₁`, `_le_sum_uncond`), which compare
-adversaries to adversaries and need no ε at all.
+Counting oracle queries alone does not bound internal computation. Cite
+the per-adversary reductions rather than a blanket small bound. `HybridMLKEM`
+is passive; the scoped active simulator equivalence in `CCAHybridReal` and the
+conditional `UKG` reduction do not establish hybrid ANO-CCA.
 
 ## 4. Review asks
 
@@ -141,15 +128,14 @@ adversaries to adversaries and need no ε at all.
    DH leg satisfies) and not with the measurable space as a parameter (which
    would be vacuously true). Confirm this is the right strength for Bao–Pan
    Lemma 4.
-3. **The ε vacuity.** A query budget does not fix it (§3). Is it right to
-   present the ε forms as interface only and cite the reductions, and is the
-   attack argument in §3 correct?
+3. **Assumptions at use sites.** Are the two primitive idealizations and the
+   scheme-level auxiliary-data obligation sufficiently explicit for a consumer?
 
 ## 5. How to check
 
 ```sh
-cd lean && lake build          # v4.36.0, VCVio de1c84d6
-# axiom audit is in-build: Axioms.lean guards every theorem above
+cd lean && lake build          # v4.36.0, VCVio 17fee88a
+# Axioms.lean audits the headline reductions and the active simulator equivalence
 ```
 
 The modules in scope: `Advantage`, `Games`, `KEMAnonymity`, `HybridKEM`,

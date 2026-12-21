@@ -65,33 +65,24 @@ Both hops land on VCVio's `LearningWithErrors.advantage`.
 
 ### Caveats for the analysis
 
-* This is the **CPA-level** statement. The lift to a decap-*querying* adversary
-  is now `KEM.ANO_CCA_Advantage_le_of_spr_full` (`KEMAnonymity.lean`) with the
-  concrete instance `mlkem768_ANO_CCA_Advantage_le_sprTerms` (`SPRTwoHop.lean`);
-  what it consumes is exactly the two per-branch SPR terms computed here, so the
-  residual is this file's named terms, not a new game. The FO/implicit-rejection
-  subtlety (Maram–Xagawa's counterexample to a naive `ANO-CCA ≤ ANO-CPA + ε`) is
-  why the lift carries a key-independent simulator and a bad event rather than a
-  black-box FO step — see `fo-anonymity-lift.md`.
+* This is the **CPA-level** statement. The separate live-oracle decomposition
+  `KEM.ANO_CCA_Advantage_le_of_spr_full` and its ML-KEM-768 instance
+  `mlkem768_ANO_CCA_Advantage_le_sprTerms` leave **active** `ANO_SPR_Term`
+  quantities. The passive MLWE bound on `sprAdv` does not bound these terms.
 * FIPS 203's final KDF hashes only the message-derived secret and does **not**
   hash the ciphertext. That is what makes the modular route applicable; a
   ciphertext-hashing KDF would need a different argument.
 
 ## The capstone
 
-`unlinkAdvantage_ofKEMFull_le_full_decomposition` chains the SPR bound into
-`unlinkAdvantage_ofKEMFull_le`, so stealth unlinkability with the complete
-announcement decomposes into five named advantages:
-
-* two shared-secret-hiding terms — each a KEM IND-CPA advantage
-  (`SharedSecretHiding`; → MLWE is paper-level, VCVio's own K-PKE lemma being a
-  `sorry` placeholder);
-* the auxiliary-data key-independence term — the blinding argument
-  (a term of the earlier scheme-2 design, whose module is no longer in this repository);
-* two SPR terms — each → 2·MLWE by the two-hop argument above.
-
-No unnamed slack: this is the complete reduction skeleton of the scheme's
-privacy.
+The passive unlinkability decomposition has two shared-secret-hiding terms,
+each an IND-CPA advantage, plus the separate `auxKeyIndependence` term and
+passive ciphertext anonymity. The anonymity is bounded by the two per-branch
+SPR terms; there is no generic confidentiality-OR theorem. Each branch's
+ML-KEM SPR decomposition contains three seeded MLWE advantages and two
+distinct idealization residuals, `primitiveIdealization` and
+`keyIdealization`. These remain explicit hypotheses/residuals, not MLWE terms
+or claimed small bounds. The passive proof does not bound active SPR.
 
 ## Shared-secret hiding IS VCVio's KEM IND-CPA advantage
 

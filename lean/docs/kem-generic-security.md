@@ -49,30 +49,30 @@ A consumer that needs stealth unlinkability states
 ```
 (kem : KEMScheme (OracleComp unifSpec) K PK SK C) (auxGen) (adv)
   : (ofKEMFull kem auxGen).unlinkAdvantage adv
-      ≤ sshP true + auxKeyIndep + ANO_CCA_Advantage kem rt ((unlinkToANO (adv.cipherOf auxGen)).toANO_CCA) + sshP false
+      ≤ sshP true + auxKeyIndep
+        + ANO_CPA_Advantage kem rt (namedAnonReduction adv) + sshP false
 ```
 
-The anonymity term is the advantage of one concrete adversary, derived from `adv`, and
-the statement never mentions ML-KEM, Kyber, lattices, or a parameter set. The test that
-this is generic: the same theorem applies to an arbitrary **parallel hybrid** of two
-abstract KEMs (`KEM.parallel`), with no new proof. An end-to-end ML-KEM-768 instance
-that bounds the anonymity term by MLWE is **not landed**: the CPA part is
-`HybridMLKEM`, and the CCA part waits on the FO lift.
+The decomposition contains two shared-secret hiding terms (IND-CPA
+advantages), the separate `auxKeyIndependence` term, and passive anonymity.
+There is no generic confidentiality-OR theorem. The anonymity reductions are
+passive: the adversary sees announcements and has no decapsulation oracle.
+The statement never mentions ML-KEM, Kyber, lattices, or a parameter set. The
+CPA result is generic, while active SPR is not bounded by the passive proof.
+The concrete ML-KEM-768 result has two further, explicit idealization
+residuals, `primitiveIdealization` and `keyIdealization`; they are not absorbed
+into the MLWE terms or claimed small.
 
 ## What it does NOT do
 
-The generic layer proves *no KEM secure*. It proves that the stealth-address
-argument depends on a KEM only through its IND-CCA and ANO-CCA advantages, and it
-exposes the ANO-CCA one as the term a new KEM must bound. The concrete reductions
-(seeded-MLWE decomposition of the SPR terms in `SPRTwoHop`, the implicit-rejection FO
-lift of ANO-CPA to ANO-CCA) stay KEM-specific and stay where they were. A FrodoKEM or
-NewHope instantiation would bring its own analyses.
+The generic layer proves no concrete KEM secure. It gives the passive
+decomposition above; the IND-CPA and ANO-CPA terms need concrete bounds, and
+the auxiliary-data term must be handled for the scheme using the KEM. The
+passive ML-KEM decomposition is KEM-specific and gives no active SPR bound.
 
-**Why there is no `∀ adv, Adv adv ≤ ε` form.** An unbounded adversary can test whether
-the challenge ciphertext lies in the encapsulation image of one recipient's key, or
-recover a secret key from its public key. A query budget does not help: VCVio's cost
-models charge oracle queries only, and the attack needs almost none. MLWE hardness is a
-computational assumption, so the meaningful form is a reduction.
+The statements use the advantages of named adversaries. A query budget alone
+does not bound computation, so a blanket `∀ adv, Adv adv ≤ ε` does not express
+a computational security assumption in this model.
 
 ## The CPA → CCA anonymity bridge
 

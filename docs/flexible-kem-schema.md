@@ -23,24 +23,23 @@ caveat at the end of §2.)
 |---|---|---|
 | Can two parties agree on a secret? | `keygen`, `encaps(pk) → (ct, ss)`, `decaps(sk, ct) → ss` | The announcement carries `ct`; the scanner recovers `ss`. |
 | Does decapsulation actually work? | correctness, ideally *up to δ* | Scan completeness: a recipient must detect their own payments. |
-| Is the ciphertext confidential? | IND-CCA to `εIND` | The shared secret drives the view tag and the address; if `ss` leaks, so does everything derived from it. |
-| Is the ciphertext anonymous? | ANO-CCA to `εANO` | The announcement is public. If `ct` reveals which key it is for, the payment is linked. |
+| Is the shared secret hidden? | IND-CPA for the named reduction | The shared secret drives the view tag and address. |
+| Is the ciphertext anonymous? | Ciphertext-only ANO-CPA for the named reduction | A ciphertext that identifies its recipient links the announcement. |
 
-Nothing else about the KEM is used. In particular the schema never asks the KEM
-to sign, to hold funds, or to be reversible.
+Those are KEM-side obligations. Passive unlinkability also has a separate
+auxiliary-data independence term for the scheme's view tags and addresses.
 
 ## 2. What the schema does *not* require
 
 Worth stating explicitly, because it is what makes the schema portable:
 
-- **No specific hardness assumption.** The schema asks for IND-CCA and ANO-CCA
-  as *outcomes*. Whether a given KEM reaches them via module-LWE, plain LWE,
-  ring-LWE, or a classical/quantum hybrid is the KEM's business.
-- **CCA is what the schema asks for, CPA is what the proofs consume.** The unlinkability game
-  gives the adversary only announcements, no decapsulation oracle, so its anonymity term is the
-  CPA advantage (see `lean/docs/kem-generic-security.md`, "The CPA → CCA anonymity bridge").
-  A one-bit match / no-match signal is the residual active case
-  (`lean/docs/match-oracle-threat-model.md`).
+- **No specific hardness assumption.** The decomposition names the reduction
+  advantages, not a particular computational assumption.
+- **Passive is not active.** The unlinkability adversary gets no decapsulation
+  oracle. The ANO-CCA notation in the bound is equal to ANO-CPA for the named
+  oracle-ignoring reduction. The ERC names stronger CCA assumptions; they are
+  not supplied by this proof. A match/no-match signal is a separate active
+  model (`lean/docs/match-oracle-threat-model.md`).
 - **No algebraic structure *for receiving*.** LWE over `ℤ_q^n`, RLWE over `R_q`,
   MLWE over `R_q^k` all present the same `keygen`/`encaps`/`decaps` interface,
   and detection works for all three.
@@ -80,55 +79,40 @@ Instantiation means discharging these. The Lean column says where.
 |---|---|---|---|
 | 1 | **KEM interface** | provide `keygen`/`encaps`/`decaps` | `KEMScheme`; nothing to prove |
 | 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | generic composition proved for perfect correctness; δ-version is **open** |
-| 3 | **Confidentiality** | no adversary distinguishes the real shared secret from random: `IND-CCA ≤ εIND` | the advantage `IND_CCA_Advantage kem rt adv` of a named adversary; no bound for a real KEM yet (see §6) |
-| 4 | **Anonymity** | no adversary tells which recipient a ciphertext is for: `ANO-CCA ≤ εANO` | `KEMProfile.unlinkAdvantage_le_of_anoCca`: the anonymity slot is the ANO-CCA advantage of a named adversary. Bounded for ML-KEM-768 at the CPA level only (`HybridMLKEM`) |
+| 3 | **Shared-secret hiding** | distinguish the shared secret from uniform | Two named IND-CPA reductions (`SharedSecretHiding`) |
+| 4 | **Ciphertext anonymity** | distinguish which recipient the ciphertext is for | Passive ANO-CPA; the CCA notation is an exact equality for the oracle-ignoring reduction (`KEMProfile`) |
 | 5 | **Free-riding** (hybrids only) | a component whose ciphertext does not depend on the recipient contributes *zero* anonymity | `CiphertextFreeRider`, **proved** it holds for a DH-shaped leg and **proved** it fails for a recipient-embedding one |
 
-A KEM meets this schema by bounding the advantage terms of rows 3 and 4 for the named
-adversaries; every theorem in the generic chain then applies to it with no further work.
+The decomposition does not discharge the two hiding terms, anonymity, or the
+separate `auxKeyIndependence` term for a concrete instantiation.
 
 ## 4. Why hybrids behave differently from plain KEMs
 
 Composing two KEMs by *parallel concatenation* — X-Wing's shape, both
 ciphertexts published — splits the four requirements in an asymmetric way:
 
-- **Confidentiality composes as an OR.** The shared secret stays unpredictable
-  if *either* component's does. This is the hedge people mean by "PQ/T hybrid".
-- **Anonymity composes as an AND.** Both ciphertexts are on-chain, so breaking
-  *either* component's anonymity breaks the hybrid's. A classical leg cannot
-  hide the post-quantum ciphertext that sits beside it.
-
-Both halves are now machine-checked, and they are the sharpest thing the
-formalization contributes here:
-
-- `anonAdvantage_parallel_eq₂` — a hybrid is **at least** as linkable as its
-  second leg: an adversary that ignores the first ciphertext has exactly leg 2's
-  advantage. (Only the leg-2 projection is proved; there is no leg-1 analogue.)
-- `anonAdvantage_parallel_le_sum_uncond` — and **at most** the sum of its legs'
-  advantages against the reduction adversaries `redAdv₁`/`redAdv₂`, not against
-  the hybrid adversary itself. No side conditions.
-- `anonAdvantage_eq_zero_of_freeRider` — under the free-rider hypothesis, a leg
-  whose ciphertext does not depend on the recipient contributes **exactly
-  zero**, so the hybrid's anonymity is bounded by the post-quantum leg's, up to
-  the cost of the reduction `redAdv₂` (equality only as a supremum over
-  adversaries).
+- **No generic confidentiality-OR theorem is proved here.** This documentation
+  concerns the ciphertext-anonymity result; it does not establish that either
+  leg's shared-secret confidentiality suffices for a hybrid.
+- **Anonymity composes by explicit reductions.** The upper bound has two
+  ciphertext-anonymity terms evaluated at `redAdv₁` and `redAdv₂`. A free-rider
+  first leg contributes zero. The lower bound from leg 2 is exact for its
+  embedded adversary.
 
 The operational reading: **a parallel hybrid cannot manufacture unlinkability.**
-It is a hedge on confidentiality, not on privacy.
+The proved result is passive ciphertext anonymity, not an active SPR bound.
 
 ## 5. What a second KEM instantiation must actually prove
 
 Given the schema, adding (say) FrodoKEM alongside ML-KEM-768 requires:
 
-**Re-established per KEM.** Obligations 2–4 from §3: correctness or δ-correctness,
-an IND-CCA bound, an ANO-CCA bound. These are properties of the KEM, and no
-amount of generic machinery supplies them.
+**Re-established per KEM.** Supply correctness and bounds for the named
+passive hiding and anonymity reductions. For the scheme, discharge the
+auxiliary-data independence term. An active guarantee needs its own theorem.
 
-**Already generic — no work.** The announcement model, the four-term
-unlinkability decomposition, the wire invariants (`epk ‖ ct` round-trips,
-fixed lengths, total decapsulation, pure scanning), hybrid correctness
-composition, and the AND structure above all hold for any KEM meeting the
-schema.
+**Already generic.** The announcement decomposition, conditional correctness
+composition, and passive hybrid ciphertext bounds can be reused where their
+premises apply. They do not prove conformance of a concrete encoder or scanner.
 
 **Additionally required, and easy to overlook.** A second KEM means a second
 meta-address shape. The on-chain contract currently identifies the KEM **by
@@ -150,13 +134,9 @@ satisfies the predicate, and any theorem concluding in ε is vacuously true. An 
 version of this development had such wrappers (`indCcaAssumed`, `anoCcaAssumed`); they
 were removed.
 
-See the `KEMProfile.lean` module docstring and `docs/swappable-kem-review.md` §3. A query budget (VCVio's `countAllHashes`, a
-`WriterT` cost oracle) would not fix it: VCVio charges oracle queries only, and
-the attack — enumerate ML-KEM's small secret `s` from `(ρ, t)`, then decrypt —
-needs almost none. MLWE is a computational assumption, so the meaningful form
-is a reduction. **Cite the per-adversary reductions** (`anonAdvantage_parallel_le_of_freeRider₁`,
-`anonAdvantage_parallel_le_sum_uncond`), which compare adversaries to
-adversaries and are tight without any ε at all.
+Counting oracle queries alone does not bound internal computation. Cite the
+per-adversary reductions (`anonAdvantage_parallel_le_of_freeRider₁`,
+`anonAdvantage_parallel_le_sum_uncond`), with the model's explicit assumptions.
 
 A faithful schema needs obligations 3 and 4 to read:
 
@@ -167,13 +147,7 @@ That is the sentence this document would like to end on, and does not yet.
 
 ## 7. Summary
 
-A stealth-address scheme is KEM-agnostic exactly to the extent that it depends
-on the KEM only through: a working `decaps`, an IND-CCA bound, and an ANO-CCA
-bound — plus, for hybrids, the free-riding condition, and, if the account
-derives a lattice key rather than a hash commitment, ring-shaped shared-secret
-material (§2's scope caveat). Everything else in this
-repository's scheme layer is either proved unconditionally or parameterised over
-an arbitrary ring. Swapping the KEM therefore means answering four questions
-afresh and re-using the entire argument; the one thing that must *not* be
-re-used is a claim that a parallel composition buys privacy, which is now a
-theorem rather than an opinion.
+KEM swaps can reuse the generic passive decomposition. Each instantiation
+still needs its own correctness and security bounds and must account for
+auxiliary data; a confidentiality guarantee for a hybrid also depends on the
+combiner. None of those claims follows merely from matching the KEM interface.
