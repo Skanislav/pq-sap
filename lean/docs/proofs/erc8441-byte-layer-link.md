@@ -33,6 +33,19 @@ the 768-width witness.
 This is not a full byte-to-game bridge: arbitrary query-domain membership, a concrete point codec,
 byte-to-game equivalence, and full wire conformance are not proved.
 
+## Conditional passive active-1024 unlinkability
+
+`Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le` instantiates
+the typed scheme-3 model with secp256k1 ECDH and the active ML-KEM-1024 KEM.
+Its combiner packer `pk` has the protocol's 1568-byte key and ciphertext widths,
+but is an arbitrary supplied packer. The theorem neither requires `InjOn` nor identifies `pk`
+with a concrete secp256k1 point codec or proves unrestricted combiner-domain membership.
+It also retains the SEC 2 facts (primality of `p` and `n`, and order-divides-`n`) as explicit
+hypotheses, with the ECDH map `f`, viewing/encapsulation public-key reconstruction functions, and
+spending-key generator supplied as parameters. The result is passive and conditional on the two
+explicit `primitiveIdealization` and `keyIdealization` bounds for the named ML-KEM reduction
+adversary. It is not a byte-to-game equivalence, full wire-conformance result, or ANO-CCA theorem.
+
 ## Completeness and detection
 
 `scheme3_completeWithin` bounds missed detections by the KEM's decapsulation failure `δ`.

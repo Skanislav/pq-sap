@@ -45,8 +45,9 @@ All modules live in [`PqStealth/`](PqStealth/).
 | secp256k1 DH leg | `Secp256k1KEM` | Conditional on primality of `p` and `n` and annihilation by `n`; nonzero generated scalars and identity rejection |
 | Reference checks | `CombinerCollision`, `Erc8441VectorReplay`, `MLKEM1024ReferenceChecks` | Active 1024 fixture checks/replays; `Erc8441VectorReplay` retains historical 768 vectors as legacy evidence. Not full wire conformance |
 | Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
-| Combiner link | `HybridCombineLink` | Abstract byte combiner; restricted-domain packer witnesses for active 1024 and legacy 768, not a wire-to-game bridge |
+| Combiner link | `HybridCombineLink` | Abstract byte combiner; restricted-domain packer witnesses for active 1024 and legacy 768; conditional passive active-1024 scheme-3 unlinkability that reduces only the anonymity term; no byte-to-game bridge |
 | Hybrid with DH leg | `EcdhHybrid768` | Legacy ML-KEM-768 hybrid result, not the active schemeId-3 binding |
+| Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Legacy 768 results plus active 1024 adapter and conditional two-hop/three-MLWE SPR capstones; no concrete 1024 security bound |
 | ML-KEM-1024 lengths | `MLKEM` | Concrete encoder and honest K-PKE/internal public-key and ciphertext lengths: 1536 + 32 and 1408 + 160 bytes (1568 total each); not a full wire-conformance proof |
 | SPR-CCA | `SPRCCA` | SPR-CCA (Xagawa, ePrint 2021/1323, Def. 2.9) and the named reduction from the per-branch anonymity term (Theorem 2.5) |
@@ -57,8 +58,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Scheme 5 | `Scheme5` | Typed one-channel counter-window scanner with injected derivations; not wire conformance |
 | Scheme 3 → Scheme 5 | `Scheme3ToScheme5Channel` | Separate payment/channel derivations and opt-in-gated channel state transition |
 | Scheme 3 transport | `Scheme3Transport` | Carrier-agnostic resolved/skip/held flow; runs the Scheme 3 matcher before reporting |
-| Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
-| Closed passive unlinkability | `ClosedUnlinkability` | Conditional ML-KEM-768 and active ML-KEM-1024 capstones, ML-KEM-only (not the scheme-3 hybrid); shared-secret-hiding and aux-independence terms stay unreduced; the active result retains primitive and key-idealization hypotheses and makes no ANO-CCA claim |
+| Closed passive unlinkability | `ClosedUnlinkability`, `HybridCombineLink` | Conditional ML-KEM-768 and active 1024 capstones; `ClosedUnlinkability` is ML-KEM-only (not the scheme-3 hybrid) with shared-secret-hiding and aux-independence terms unreduced; the secp256k1 scheme-3 result retains residual hypotheses, reduces only the anonymity term, and provides no point codec or byte-to-game bridge |
 | ANO-CCA bridge | `ANOAssumption`, `KEMProfile`, `UpstreamANO` | Legacy 768 ANO-CCA theorem; no ANO-CCA claim for active 1024 |
 | Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |

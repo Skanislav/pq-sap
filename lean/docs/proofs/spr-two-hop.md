@@ -91,6 +91,19 @@ distinct idealization residuals, `primitiveIdealization` and
 `keyIdealization`. These remain explicit hypotheses/residuals, not MLWE terms
 or claimed small bounds. The passive proof does not bound active SPR.
 
+The typed active scheme-3 specialization
+`Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le` combines
+the scheme-3 hiding/auxiliary-independence decomposition with the secp256k1
+free-rider collapse and `KEM.anonAdvantage_parallel_mlkem1024_le_mlwe`.
+Its two idealization hypotheses are instantiated at the exact reduction
+adversary `KEM.redAdv₂ ecdhKem (scheme3AdvReduce spendingPubGen
+(adv.cipherOf (scheme3Aux viewTag stealthAddress)))`. Both residual epsilons
+remain explicit, alongside the two per-branch `mlkem1024SprBound` terms. The
+SEC 2 facts and the ECDH map, key-reconstruction functions, and fixed-width
+packers remain explicit inputs. This is passive typed-model only; it neither
+proves active SPR or ANO-CCA, nor supplies a point codec, unrestricted
+packer-domain membership, or wire/game equivalence.
+
 ## Shared-secret hiding IS VCVio's KEM IND-CPA advantage
 
 `unlinkAdvantage_ofKEMFull_le` bounds unlinkability by the anonymity advantage
