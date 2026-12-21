@@ -6,6 +6,11 @@ import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
+import PqStealth.PaymentObservation
+import PqStealth.Scheme3Observation
+import PqStealth.Scheme5
+import PqStealth.Scheme3ToScheme5Channel
+import PqStealth.Scheme3Transport
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
@@ -614,3 +619,17 @@ none, by design.
 
 /-- info: 'PqStealth.scheme3_falsePositiveRate_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_falsePositiveRate_le
+
+/-! ## Composable Scheme 3/Scheme 5 and carrier-agnostic transport adapters -/
+
+/-- info: 'PqStealth.scheme5_complete_for_unique_candidate' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme5_complete_for_unique_candidate
+
+/-- info: 'PqStealth.scheme5_v507_sequence' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme5_v507_sequence
+
+/-- info: 'PqStealth.scheme3_to_scheme5_domain_separation' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_to_scheme5_domain_separation
+
+/-- info: 'PqStealth.scheme3_match_reports_once' does not depend on any axioms -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_match_reports_once

@@ -2,10 +2,15 @@ import PqStealth.Blinding
 import PqStealth.Invariants
 import PqStealth.Games
 import PqStealth.KEMAnonymity
+import PqStealth.PaymentObservation
 import PqStealth.UpstreamANO
 import PqStealth.MatchOracle
 import PqStealth.HybridKEM
 import PqStealth.Scheme3
+import PqStealth.Scheme3Observation
+import PqStealth.Scheme5
+import PqStealth.Scheme3ToScheme5Channel
+import PqStealth.Scheme3Transport
 import PqStealth.ANOAssumption
 import PqStealth.Scheme3Wire
 import PqStealth.EcdhKEM
