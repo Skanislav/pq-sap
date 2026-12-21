@@ -13,9 +13,10 @@ This module supplies KEM adapters, not the wire dispatcher.
 
 Proved for both parameter sets: the concrete ciphertext type is infinite, so a
 uniform sampler over that type is unavailable, and a compressed-uniform
-ciphertext simulator is defined. The 1024 adapter also has concrete `u`/`v`
-byte counts and total decapsulation. The 768-only byte-layout details and
-unlinkability capstones remain legacy ML-KEM-768 results.
+ciphertext simulator is defined. The 1024 adapter also proves the concrete encoder sizes and the
+component and total byte lengths of honest K-PKE key-generation and encryption outputs, plus
+total decapsulation. The 768-only byte-layout details and unlinkability capstones
+remain legacy ML-KEM-768 results.
 
 Unproved: the KEM-level IND-CPA-to-MLWE bridge and any concrete 1024 security
 or failure bound. See `docs/proofs/spr-two-hop.md`.

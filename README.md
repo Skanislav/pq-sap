@@ -37,9 +37,12 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   unlinkability reduction (`Games`, `KEMAnonymity`).
 - **ML-KEM-1024.** Active schemeId-3 target: `MLKEM`, `SPRTwoHop`, and
   `HybridMLKEM` provide 1024-specific two-hop and three-MLWE SPR decompositions,
-  plus a conditional passive parallel-hybrid capstone. Primitive idealizations
-  and simulator residuals remain assumptions; there is no KEM reduction or
-  concrete 1024 security/failure bound.
+  plus a conditional passive parallel-hybrid capstone. Honest K-PKE key generation
+  and encryption, and internal keygen/encapsulation constructors, have proved
+  encoded component sizes 1536 + 32 and 1408 + 160 bytes respectively (1568 bytes
+  each). This is not full wire conformance or a byte-to-game bridge. Primitive
+  idealizations and simulator residuals remain assumptions; there is no KEM
+  reduction or concrete 1024 security/failure bound.
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
 

@@ -27,9 +27,11 @@ still says ML-KEM-768, and this note does not claim current wire conformance.
 `combinerPackers_injOn_witness` proves restricted injectivity for the legacy
 ML-KEM-768 packers. The `MLKEM1024ReferenceChecks` V3-08 replay checks exact
 expected bytes for the active 1024 target; it does not provide a concrete 1024
-`CombinerPackers` injectivity witness or a full byte-to-game bridge. Neither
-the honest output lengths nor a concrete point codec or validated unrestricted
-oracle-query domain is proved here.
+`CombinerPackers` injectivity witness or a full byte-to-game bridge.
+The honest ML-KEM-1024 K-PKE outputs do have proved component lengths in
+`PqStealth.MLKEM` (1536 + 32 bytes for the public key, 1408 + 160 bytes for
+the ciphertext), but this does not provide a concrete point codec or validated
+unrestricted oracle-query domain.
 
 ## Completeness and detection
 
