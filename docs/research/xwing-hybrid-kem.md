@@ -1,18 +1,17 @@
 # X-Wing as the discovery KEM: what a PQ/T hybrid buys us, and what it doesn't
 
-> D-numbers in this note refer to the earlier decision log (`docs/DECISIONS.md`), which has been
-> removed from the tree. It remains in git history at `c8aa14f`.
+> The earlier decision log, removed from the tree, is in git history at `c8aa14f`.
 
 *2026-08-27. Companion artifacts: `python/benchmarks/xwing_bench.py` (+
 `xwing_20260827.json`), validated against the official draft test vectors.
-Extends the D-012 discovery-KEM design space and the D-016 "lattice is
+Extends the discovery-KEM design space and the "lattice is
 load-bearing" finding.*
 
 ## 1. Question
 
-D-016 settled that discovery needs a structured PQ KEM — hash-only key
+Earlier analysis settled that discovery needs a structured PQ KEM — hash-only key
 exchange is impossible beyond a polynomial (and quantumly, no) gap. That
-leaves the residual risk D-012 priced with NTRU/HQC backups: **what if
+leaves the residual risk priced with NTRU/HQC backups: **what if
 Module-LWE falls to classical cryptanalysis?** The standard industry answer
 is a PQ/T hybrid, and the standalone hybrid KEM is X-Wing
 (X25519 + ML-KEM-768). This memo evaluates X-Wing as an alternative (or
@@ -180,12 +179,11 @@ no deployed spec — noted as the research-grade option, not proposed.
   imported from the draft: store/exchange the decapsulation key only as
   the 32-B seed (binding), and run the ML-KEM encapsulation-key check.
 
-## 6. Verdict — **adopted as optional (D-017, locked 2026-08-27)**
+## 6. Verdict — **adopted as optional (locked 2026-08-27)**
 
 *User decision 2026-08-27: X-Wing is offered as an optional hybrid
 parameter set; the default stays ML-KEM-768. Folded into the ERC draft
-(Parameter sets `0x02` variant, Rationale, Security Considerations) and
-`docs/DECISIONS.md` D-017. Original assessment below.*
+(Parameter sets `0x02` variant, Rationale, Security Considerations). Original assessment below.*
 
 X-Wing is the **best-value second-assumption play in the whole measured
 design space**: cheaper on scan than any non-MLWE family including NTRU,
@@ -198,9 +196,9 @@ single point of failure in ML-KEM's SPR either way.
 
 Recommendation: keep ML-KEM-768 as the default (scheme ID 2) and consider
 X-Wing/MLKEM768-X25519 as an *optional hybrid parameter set* in the ERC,
-replacing NTRU as the named hedge (D-012 shortlist update: NTRU's only
+replacing NTRU as the named hedge (NTRU's only
 remaining edge is footprint, and it has no combiner spec, no anonymity
-analysis, and slower scans). Adopted as D-017.
+analysis, and slower scans).
 
 ## Sources
 

@@ -3,7 +3,7 @@
 **Status: design note.** The match-oracle game and its bridge to ANO-CCA are Lean, in
 `PqStealth/MatchOracle.lean`; nothing else here is proved. It records which oracle an adversary
 can plausibly get against ERC-8441 scheme 3, why the full CCA games are stronger than that, and
-what the smaller game formalised here captures. The modelling choices are the project's; the
+what the smaller game to formalise later would be. The modelling choices are the project's; the
 statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
 not in this repository).
 
@@ -40,7 +40,7 @@ PCO(β, c, k) := [ decaps(sk_β, c) = some k ]
 
 This is a **plaintext-checking oracle**, weaker than decapsulation: it reveals one bit per query and
 never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle replaced by `PCO`
-(the challenge ciphertext is masked, as in upstream's `ANO_CCA_Game`).
+(the challenge ciphertext is masked after the challenge and answered before it, as in upstream's `ANO_CCA_postChallengeImpl` (`VCVio/CryptoFoundations/KeyEncapMech/ANO.lean:122-126`)).
 
 * `ANO-PCA ≤ ANO-CCA`: a CCA adversary answers each `PCO` query by one decapsulation query and a
   comparison, so every PCA adversary embeds in the CCA game. PCA is the smaller target, and the
@@ -56,11 +56,10 @@ never a key. The game ANO-PCA is the ANO-CCA game with the decapsulation oracle 
 
 The deployed match bit checks `(view tag, address)`, both computable from the shared secret `k` and the
 public spending key, so a full-match signal is simulated by `PCO(β, c, k)` and `ANO_PCA` covers it. A
-**view-tag-only prefilter** answers `[H(k)[0] = t]`; it is not the equality-to-`k` query formalised by
-`PCO`. Its coverage here is only informal: the same embedding idea would use an equally masked
-comparison oracle, but that tag-comparison game and reduction are not formalised or proved. A
-decapsulation query returns `k`, from which `[H(k)[0] = t]` is computable, so the CCA embedding
-bounds it; a tighter tag-only game would need its own reduction and is left for later.
+**view-tag-only prefilter** instead answers `[H(k)[0] = t]`. For an oracle with
+the same challenge mask as the ANO-CCA game, that tag comparison could be
+computed from a decapsulation answer. This is an informal comparison, not the
+proved embedding of exact-key queries and not a bound for a deployed tag oracle.
 
 ## The hybrid PCA reduction: the simplification mostly does not materialise
 
@@ -106,8 +105,7 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
     event. A pre-challenge hit adds nothing the bad event does not count. The earlier hypothesis
     holds on this point.
   * **The `k₂*` term is leg-2 OW-PCA, tight, with a plaintext-checking oracle that is not masked on
-    the challenge.** Upstream's oracle (`OW_PCVA_queryImpl`, HHK17 Definition 2.1) answers every
-    ciphertext including the challenge. The reduction receives `c₂*` up front, runs `A`, and tests
+    the challenge.** Upstream's plaintext-checking oracle, the checking half of `OW_PCVA_queryImpl` (`VCVio/CryptoFoundations/FujisakiOkamoto/Defs.lean:280-291`; HHK17 Definition 2.1), answers every ciphertext including the challenge; its validity half refuses the challenge. The reduction receives `c₂*` up front, runs `A`, and tests
     each combiner query `x` made with prefix `c₂*` through `PCO(c₂*, x)`, outputting the one that
     passes: `qH` oracle calls, no loss in advantage. Caveat: this assumption is stated with an
     unmasked oracle, so it is not the same game as the masked leg-2 oracle inside `ANO_PCA`; a
@@ -129,7 +127,7 @@ These come from the review of the CCA statement and apply unchanged:
 * leg 2 is a `ProbComp` KEM (`h₂ := []ₒ`), which matches `mlkem768KEM`; a stateful `h₂` oracle
   makes the statement false;
 * leg-2 decapsulation is a deterministic function;
-* a leg-2 correctness term `δ₂` (ML-KEM is not perfectly correct);
+* a leg-2 correctness term `δ₂` (ML-KEM is not perfectly correct; `KEM.DeltaCorrect`, `DeltaCompleteness`; FIPS 203 Table 1 gives `2⁻¹⁶⁴·⁸` for ML-KEM-768);
 * a `Pr[hybrid keys collide]` term, since the two recipients' public keys could coincide;
 * the combiner is a random oracle on the six-field tuple, faithful because the byte encoding is
   injective (`cca-hybrid-statement.md`, "Combiner domain");

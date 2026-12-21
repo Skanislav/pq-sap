@@ -23,10 +23,10 @@ both public keys and the ciphertext. The distinguisher is exactly
 adversary have the same shape.
 
 Still open beyond that file: anonymity → MLWE for ML-KEM, the deeper piece
-VCVio does not cover (Grubbs–Maram–Paterson), which is where the novel work
+VCVio does not cover (see `fo-anonymity-lift.md`), which is where the novel work
 sits.
 
-## The SPR route (Grubbs–Maram–Paterson EC'22; Maram–Xagawa PKC'23)
+## The SPR route (Xagawa EC'22; Maram–Xagawa PKC'23)
 
 Neither VCVio nor FIPS 203 supplies `anonymity → MLWE` for ML-KEM. The route
 the literature takes goes through SPR — *strong pseudorandomness* of
@@ -34,6 +34,8 @@ ciphertexts: a challenge ciphertext is indistinguishable from one produced by a
 key-independent simulator (for ML-KEM: uniform bytes). If ciphertexts are
 indistinguishable from key-independent, they cannot reveal which key they were
 made for.
+
+The route is Xagawa (ePrint 2021/1323): Theorem 2.5 is the two SPR hops plus one identical-distribution step that `KEM.anonAdvantage_le_sprAdv` and `KEM.ANO_CCA_Advantage_le_of_spr_full` prove, and §4 gives SPR-CCA of the FO variants from strong disjoint-simulatability. Grubbs–Maram–Paterson (EC'22) prove ANON-CCA directly by simulating both decapsulation oracles. That needs `K = H(μ, c)` and collision-freeness of `T[PKE, G]` ([GMP21a] Theorem 5, as cited by Xagawa, whose Theorem 2.4 restates it). Maram–Xagawa (PKC'23, ePrint 2022/1696) carry the SPR route to round-3 Kyber.
 
 `AnonymityFromSPR.lean` machine-checks that implication and leaves the lattice
 content as two named per-branch SPR quantities:
@@ -68,10 +70,9 @@ Both hops land on VCVio's `LearningWithErrors.advantage`.
 * This is the **CPA-level** statement. The separate live-oracle decomposition
   `KEM.ANO_CCA_Advantage_le_of_spr_full` and its ML-KEM-768 instance
   `mlkem768_ANO_CCA_Advantage_le_sprTerms` leave **active** `ANO_SPR_Term`
-  quantities. The passive MLWE bound on `sprAdv` does not bound these terms.
-* FIPS 203's final KDF hashes only the message-derived secret and does **not**
-  hash the ciphertext. That is what makes the modular route applicable; a
-  ciphertext-hashing KDF would need a different argument.
+  quantities. `SPRCCA` identifies them with named SPR-CCA advantages; the
+  passive MLWE bound on `sprAdv` does not bound them. See `fo-anonymity-lift.md`
+  for the distinction between the formal result and the literature.
 
 ## The capstone
 

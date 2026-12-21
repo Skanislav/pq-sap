@@ -12,6 +12,7 @@ import PqStealth.EcdhKEM
 import PqStealth.EcdhHybrid768
 import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
+import PqStealth.HybridCombineLink
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -29,6 +30,10 @@ import PqStealth.CCAHybridSim
 import PqStealth.CCAHybridReal
 import PqStealth.CombinerCollision
 import PqStealth.Erc8441VectorReplay
+import PqStealth.SPRCCA
+import PqStealth.ByteSplit
+import PqStealth.DetectionSoundness
+import PqStealth.DeltaCompleteness
 import PqStealth.Axioms
 
 /-! # PqStealth: machine-checked KEM anonymity core for the ERC-8441 hybrid
