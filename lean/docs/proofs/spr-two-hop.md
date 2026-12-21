@@ -443,6 +443,14 @@ SPR bound into `unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
 compressed-uniform simulator. This is an ML-KEM-only result, not a proof for
 the ECDH/ML-KEM scheme-3 hybrid.
 
+The active ML-KEM-1024 instance now has the parallel conditional capstone
+`mlkem1024_unlinkAdvantage_le_three_mlwe_compressed`. It composes the active
+1024 three-seeded-MLWE SPR bound with the same KEM unlinkability decomposition.
+The compressed-uniform ciphertext is the final ideal game's own distribution,
+so encoding regularity is zero. Primitive and key-generation idealization bounds
+remain explicit hypotheses; this is passive unlinkability only, not a concrete
+security bound, ANO-CCA theorem, byte-to-game bridge, or wire-conformance claim.
+
 `Scheme3.scheme3_unlinkAdvantage_le_of_sprTerms` supplies the generic
 scheme-3-shaped four-term unlinkability bound with an abstract per-branch
 anonymity bound. It does not instantiate the SPR arithmetic premises or show

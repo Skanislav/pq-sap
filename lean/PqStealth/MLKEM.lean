@@ -14,10 +14,10 @@ This module supplies KEM adapters, not the wire dispatcher.
 
 Proved for both parameter sets: the concrete ciphertext type is infinite, so a
 uniform sampler over that type is unavailable, and a compressed-uniform
-ciphertext simulator is defined. The 1024 adapter also proves the concrete encoder sizes and the
-component and total byte lengths of honest K-PKE key-generation and encryption outputs, plus
-total decapsulation. The 768-only byte-layout details and unlinkability capstones
-remain legacy ML-KEM-768 results.
+ciphertext simulator is defined. The 1024 adapter also proves the concrete
+encoder sizes, honest K-PKE output lengths, and total decapsulation. The 768-only
+byte-layout details remain legacy ML-KEM-768 results; closed unlinkability
+capstones for both parameter sets live in `ClosedUnlinkability.lean`.
 
 Unproved: the KEM-level IND-CPA-to-MLWE bridge and any concrete 1024 security
 or failure bound. See `docs/proofs/spr-two-hop.md`.
@@ -422,6 +422,36 @@ theorem mlkem768_unlinkAdvantage_le_indCpa
       + (KEMScheme.IND_CPA_Advantage ProbCompRuntime.probComp
         (indCpaAdv mlkem768KEM auxGen adv false)).toReal :=
   unlinkAdvantage_ofKEMFull_le_indCpa mlkem768KEM auxGen adv
+
+/-! ## Active ML-KEM-1024 stealth scheme -/
+
+variable (auxGen1024 : SharedSecret → EncapsulationKey mlkem1024 mlkem1024Encoding → Aux)
+
+/-- The post-quantum stealth scheme on active ML-KEM-1024. -/
+def mlkem1024StealthScheme :
+    StealthScheme (EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (DecapsulationKey mlkem1024 mlkem1024Encoding
+        × EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (Ciphertext mlkem1024 mlkem1024Encoding × Aux) :=
+  StealthScheme.ofKEMFull mlkem1024KEM auxGen1024
+
+/-- Unlinkability decomposition for active ML-KEM-1024 against its
+compressed-uniform ciphertext simulator. Residual primitive and key idealizations
+remain explicit; there is no concrete bound or wire/game claim. -/
+theorem mlkem1024_unlinkAdvantage_le
+    (adv : StealthScheme.UnlinkAdv (EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (Ciphertext mlkem1024 mlkem1024Encoding × Aux)) :
+    (mlkem1024StealthScheme auxGen1024).unlinkAdvantage adv ≤
+      sharedSecretHiding mlkem1024KEM auxGen1024 adv true
+      + auxKeyIndependence mlkem1024KEM auxGen1024 adv
+      + (mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext
+          (adv.cipherOf auxGen1024) true
+        + mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext
+          (adv.cipherOf auxGen1024) false)
+      + sharedSecretHiding mlkem1024KEM auxGen1024 adv false :=
+  unlinkAdvantage_ofKEMFull_le_full_decomposition mlkem1024KEM auxGen1024
+    mlkem1024CompressedUniformCiphertext adv
+
 
 end Capstones
 

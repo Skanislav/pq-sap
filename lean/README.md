@@ -58,7 +58,8 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Scheme 3 → Scheme 5 | `Scheme3ToScheme5Channel` | Separate payment/channel derivations and opt-in-gated channel state transition |
 | Scheme 3 transport | `Scheme3Transport` | Carrier-agnostic resolved/skip/held flow; runs the Scheme 3 matcher before reporting |
 | Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
-| ANO-CCA bridge | `ANOAssumption`, `KEMProfile`, `UpstreamANO`, `ClosedUnlinkability` | The scheme3-specific ANO/unlinkability results still instantiate legacy 768; no active 1024 closed unlinkability theorem |
+| Closed passive unlinkability | `ClosedUnlinkability` | Conditional ML-KEM-768 and active ML-KEM-1024 capstones; the active result retains primitive and key-idealization hypotheses and makes no ANO-CCA claim |
+| ANO-CCA bridge | `ANOAssumption`, `KEMProfile`, `UpstreamANO` | Legacy 768 ANO-CCA theorem; no ANO-CCA claim for active 1024 |
 | Hash primitives | `Crypto.Sha256`, `Crypto.Keccak`, `Crypto.KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
 | Algebraic core | `Blinding`, `Invariants`, `Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
 | Unintended key | `UnintendedKey`, `UnintendedKeyMLKEM` | Legacy ML-KEM-768 unintended-key bound: a reduction to a two-key prediction game |
