@@ -36,7 +36,7 @@ package options.
    and compiles from source; a cold build is hours, not minutes.
 4. `lake build` — must be green with no `warning:` or `error:` from
    `PqStealth/`.
-5. **The axiom guard re-runs itself.** There is no separate command: the 122
+5. **The axiom guard re-runs itself.** There is no separate command: the 159
    `#guard_msgs (whitespace := lax) in #print axioms …` blocks in
    `PqStealth/Axioms.lean` are part of the build, and a changed axiom list or a
    `sorry` anywhere in a headline theorem's dependency cone is a compile error.
@@ -75,7 +75,6 @@ does not establish that ANO #1187 is included; do not remove or assume the
 upstream integration without checking the pinned source.
 
 ## What in our tree is sensitive to a bump
-
 
 Ordered by how loudly it fails.
 
@@ -127,10 +126,10 @@ Ordered by how loudly it fails.
   reach into VCVio's monadic API in the tree; if the `evalDist` API or the
   `OracleComp` bind normal form is reworked upstream, this file is where the
   work is.
-- **`PqStealth/MLKEM.lean` — everything that names concrete ML-KEM-768
-  internals.** The three `DecidableEq` instances become redundant (and possibly
+- **`PqStealth/MLKEM.lean` — everything that names concrete ML-KEM-1024 internals.**
+  The three `DecidableEq` instances become redundant (and possibly
   ambiguous) the moment upstream ships its own; the `Ciphertext` infiniteness
-  argument depends on the encoded types staying `ByteArray`; the 1088-byte
+  argument depends on the encoded types staying `ByteArray`; the active 1568-byte
   simulator depends on the FIPS 203 layout VCVio implements.
 - **Reduction lemmas that name VCVio hypotheses:**
   `probOutput_bind_bijective_uniform_cross` (`DKSAP.lean`),

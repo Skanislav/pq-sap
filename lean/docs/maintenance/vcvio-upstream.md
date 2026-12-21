@@ -9,17 +9,19 @@
 >
 > Names such as `DKSAP`, `BlindingROM`, `MultiUnlink`, `Soundness` and
 > `ROMUpToBad` may refer to scheme-2 modules removed from this tree. Those are
+> historical records, not active dependencies.
+
 This ledger records last-known and verified claims: work reported merged
 upstream, work still carried locally, and historical asks that no longer apply
 to the current scheme-3 development.
 
 ## Still carried locally at the pin
 
-1. **Concrete ML-KEM `DecidableEq` instances.** `PqStealth/MLKEM.lean`
-   still defines the three instances for `EncodedTHat`, `EncodedU`, and
-   `EncodedV` by transporting `DecidableEq ByteArray`. The pin record says the
-   concrete encoding does not expose these instances. Remove the local copies
-   only after a pin whose API supplies them has been checked.
+1. **Concrete ML-KEM `DecidableEq` instances.** The active ML-KEM-1024 adapter
+   and retained legacy ML-KEM-768 adapter in `PqStealth/MLKEM.lean` derive
+   instances for encoded types. The pin record says the concrete encoding does
+   not expose these instances. Remove local copies only after a pin whose API
+   supplies them has been checked.
 
 2. **Public `byteEncode_size`.** The local ML-KEM byte-layout argument still
    takes the `v`-component byte count from FIPS 203 because the pin's
@@ -47,16 +49,16 @@ to the current scheme-3 development.
    a substitute. The missing step is the Fujisaki–Okamoto T-transform. The
    seeded-on-`rho` hop shapes in `SPRTwoHop.lean` remain relevant input: a
    reduction needs to construct a real encapsulation key. This gap prevents
-   closing the concrete ML-KEM unlinkability bound from the two-hop result.
+   closing a concrete ML-KEM unlinkability bound from the two-hop result;
+   the active 1024 SPR/MLWE capstones are conditional, not a KEM reduction.
 
-6. **Random-oracle imports and related bridge APIs.** The current proofs
-   directly import `OracleComp.QueryTracking.RandomOracle.Basic` and
-   `DeferredSampling`; the pin notes these modules are not reached by VCVio's
-   root import. `ROMUpToBad.lean` is no longer in this tree, so its custom
-   uniform-forwarding programmed-RO bridge and residual lemma requests are
-   historical scheme-2 work, not an active scheme-3 dependency. Reassess the
-   import graph and any need for a public pre-populated-cache programming API
-   at the next bump.
+6. **Random-oracle imports and related bridge APIs.** Current proofs directly
+   import `OracleComp.QueryTracking.RandomOracle.Basic` and `DeferredSampling`;
+   the pin notes these modules are not reached by VCVio's root import.
+   `ROMUpToBad.lean` is no longer in this tree, so its custom uniform-forwarding
+   programmed-RO bridge and residual lemma requests are historical scheme-2
+   work, not an active scheme-3 dependency. Reassess the import graph and any
+   need for a public pre-populated-cache programming API at the next bump.
 
 7. **Uniform projection from a byte vector.** The old one-byte view-tag
    hypothesis belonged to scheme-2 `Soundness.lean`, which is gone. It is not
@@ -114,3 +116,4 @@ for item 6; and confirm the ANO API against `UpstreamANO.lean` for item 9.
 Do not remove downstream workarounds until the bumped tree builds with those
 uses migrated. The definitive local list of pin-sensitive code is in
 [`vcvio-pin.md`](vcvio-pin.md).
+

@@ -11,3 +11,21 @@ Source URLs (verified 2026-11-17):
   https://raw.githubusercontent.com/namnc/pq-stealth-scheme3-public/main/vectors/tier1/ml-kem-768-acvp.json
   (first implementation's vendored ACVP subset: 3 keygen + 3 encapsulation +
    10 decapsulation + 10 encapsulation_key_check cases)
+
+SchemeId-3 ML-KEM-1024 target fixtures under data/1024:
+section-1.json        e05a67608ee48776b91b2e685342815c1f90fb3f77c70c78ecc3ba7cc158d151
+section-2.json        8ab550da6749dc71b40414e078e6e4bf816acc275f6f320d40c45847cd1cf6bf
+keyGen.json           8d146ce961a3a0cce325a449d8e9af34a60106f2297395f62c6babc8db6d516b
+encapDecap.json       8afefb07e2171d0da76b5ff96d6b1dfc085ba0c8299f8c27839519d9ba643d9c
+encapDecap-tr1.json   852152c46e695d52fb0cd7bca9c7802ccbc18339f01d0b3f06f0fdbd52ed7520
+manifest.json         680e9046673511c6834eb0fcf3f813bbfba3440c4e585cba85065a923dffcbd2
+
+Source: PR #76 in Skanislav/pq-sap, files 71-76:
+https://github.com/Skanislav/pq-sap/pull/76
+Manifest NIST ACVP source hashes:
+keyGen.json=1708c2d54d17a53577cd56694c002ef7a6687baaf05d567a077fee770a56d713
+encapDecap.json=42d4cf0816c9998fd43259ffd28773944be096a94dff2140346fa3f6de75f055
+encapDecap-tr1.json=d27b2713e9080430de259dc7dead23cdbec7debf392f09c0d032d444fe94c87f
+The local SHA-256 values above pin exact imported bytes. The 1024 fixtures
+target the confirmed forthcoming schemeId-3 update, not the current published
+EIP-8441 Draft's ML-KEM-768 profile or a claim of live wire conformance.

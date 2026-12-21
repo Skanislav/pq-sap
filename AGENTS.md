@@ -6,11 +6,7 @@ trust the cited file over this document.
 
 ## Project Overview
 
-Formal security proofs for **ERC-8441 schemeId 3**, a hybrid ML-KEM-768 +
-secp256k1 stealth-address scheme on the deployed
-[ERC-5564](https://eips.ethereum.org/EIPS/eip-5564) announcer. Start with
-`README.md` (what is proved and what is not), then the relevant package index
-and topic note under `lean/docs/`.
+The active development target is ML-KEM-1024, per the confirmed forthcoming update; the published EIP-8441 draft still specifies ML-KEM-768. This checkout does not claim current wire conformance or deployed 1024 behavior. ML-KEM-768 is retained as legacy/reference evidence. Start with README.md and the relevant indexed notes under lean/docs/ or docs/.
 
 The repository began as a different, scheme-2 design. That work and its decision
 log are removed and live in git history (see `c8aa14f`). Do not restore removed
@@ -57,13 +53,12 @@ warning under `lean/PqStealth/`.
 
 ### Tests, fixtures, and wire behavior
 
-- Dispatch by the explicitly bound announcement `schemeId` before parsing.
-  Never infer a KEM from payload length, try parsers until one accepts, or
-  reinterpret a deployed ID. Reject/skip unsupported IDs and profile/length
-  mismatches without fallback.
-- Keep deterministic known-answer checks unchanged: tests must detect changed
-  outputs, not rewrite expected values to accommodate them. SHA3-256 and
-  Ethereum Keccak-256 are distinct despite sharing a permutation.
+- Dispatch by the explicitly bound announcement schemeId before parsing:
+  schemeId 3 selects ML-KEM-1024. Never infer a KEM from payload length, try
+  parsers until one accepts, or fall back to ML-KEM-768. Reject unsupported IDs
+  and profile/length mismatches.
+- ML-KEM-768 references are legacy evidence only, not the active schemeId-3
+  binding.
 - Do not describe the formal byte combiner or vector replay as full ERC wire
   conformance; use the README's stated proof boundary.
 

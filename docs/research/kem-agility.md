@@ -1,28 +1,26 @@
 # Reusing KEM proofs across stealth-address profiles
 
 The goal is to reuse the Lean receiving-side proofs when implementing new
-stealth-address schemes. The first target is the
-[ML-KEM-1024 research reference profile](https://github.com/Skanislav/pq-sap/pull/76),
-not the published ERC-8441 schemeId 3 profile, which uses ML-KEM-768. The
+stealth-address schemes. The active target is ERC-8441 schemeId 3 → ML-KEM-1024,
+per the confirmed forthcoming update. The currently published
+[EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441) still specifies
+ML-KEM-768; this checkout targets that forthcoming change, not currently
+deployed 1024 behavior or current wire conformance. The
 [post-quantum stealth-address research series](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094)
 discusses six schemes and motivates the shared proof layer; this repository
 does not claim coverage of all six.
 
-## Wire dispatch: Option B
+## Wire dispatch
 
-Use the [ERC-5564](https://eips.ethereum.org/EIPS/eip-5564) announcement
-`schemeId` to select the wire profile before inspecting the payload. A sender
-encodes with its configured profile and publishes the ID bound to that
-profile. A scanner chooses the IDs it supports and skips unsupported IDs.
-For a supported ID, it checks length and parses only with the selected
-profile. A length mismatch is rejected, not used to infer a KEM or try
-another parser.
+For ERC-5564 traffic, select the profile from the explicitly bound announcement
+`schemeId` before inspecting the payload. Under the target binding, schemeId 3
+selects ML-KEM-1024. Unknown IDs and wrong-profile payloads fail closed; never
+infer a KEM from length or try another parser. ML-KEM-768 is retained as legacy
+reference evidence, not as the active schemeId-3 binding.
 
 A configuration can support multiple explicitly bound profiles for future
-traffic, without changing the announcer. An ID has only one meaning within
-a binding: the separate research reference context must not reinterpret
-existing published schemeId 3 announcements as ML-KEM-1024. Registry
-migration is outside this work.
+traffic, without changing the announcer. Registry migration and deployed
+behavior remain distinct from this checkout's target.
 
 ## What the proof layer contributes
 

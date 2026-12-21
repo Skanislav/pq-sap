@@ -5,11 +5,12 @@ import VCVio.ProgramLogic.Tactics
 /-!
 # SPR of K-PKE: the two MLWE hops
 
-Proved: the two decision-MLWE problems the SPR argument needs, both as VCVio
-`LearningWithErrors.Problem`s over the seed `rho`; the two reduction adversaries
-built from an unlinkability distinguisher; that each hop's game gap IS the
-`LearningWithErrors.advantage` of its reduction adversary; and the resulting
-four-term bound on `KEM.sprAdv` for ML-KEM-768.
+Proved: the two named decision-MLWE problems and reduction adversaries for the
+two-hop SPR decomposition, instantiated at legacy ML-KEM-768 and the active
+schemeId-3 ML-KEM-1024 target. The 1024 and 768 three-MLWE capstones retain
+explicit primitive-idealization and simulator residuals; neither proves a
+concrete security bound. The MLWE game gaps equal the advantages of the named
+reduction adversaries.
 
 Also proved: the real anonymity branch may be reordered to encapsulate first
 and draw the other key afterwards (`evalDist_anonSetup_bind_anonBranch`, by
@@ -406,6 +407,46 @@ theorem mlkem768_sprAdv_le_two_hop_decomposition (b : Bool) :
 
 end Mlkem768
 
+/-! ## Active schemeId-3 ML-KEM-1024 specialization
+
+These are generic two-hop statements instantiated at the active target's
+ML-KEM-1024 parameter set. They do not establish a KEM IND-CPA-to-MLWE theorem
+or any concrete failure bound. -/
+
+section Mlkem1024Reference
+
+variable (adv1024 : StealthScheme.UnlinkAdv
+  (EncapsulationKey mlkem1024 mlkem1024Encoding)
+  (Ciphertext mlkem1024 mlkem1024Encoding))
+
+/-- Seeded-MLWE key-hop problem for the active ML-KEM-1024 target. -/
+def mlkem1024KeyHopProblem :
+    LearningWithErrors.Problem Seed32 (TqVec mlkem1024.k) (TqVec mlkem1024.k) :=
+  keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+
+/-- Seeded-MLWE ciphertext-hop problem for the active ML-KEM-1024 target. -/
+def mlkem1024CtHopProblem :
+    LearningWithErrors.Problem (Seed32 × TqVec mlkem1024.k) (TqVec mlkem1024.k)
+      (RqVec mlkem1024.k × Rq) :=
+  ctHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+
+/-- Generic SPR decomposition for the active ML-KEM-1024 target. Primitive and
+simulator residuals remain explicit and unbounded. -/
+theorem mlkem1024_sprAdv_le_two_hop_decomposition (b : Bool) :
+    mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext adv1024 b ≤
+      primitiveIdealization concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b
+        + (LearningWithErrors.advantage mlkem1024KeyHopProblem
+            (keyHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+        + (LearningWithErrors.advantage mlkem1024CtHopProblem
+            (ctHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+        + simulatorGap concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024
+            mlkem1024CompressedUniformCiphertext b :=
+  sprAdv_le_two_hop_decomposition concreteNTTRingOps mlkem1024Encoding
+    mlkem1024Primitives adv1024 mlkem1024CompressedUniformCiphertext b
+
+end Mlkem1024Reference
+
+
 /-! ## Post-plan additions: named assumption records and per-branch cap
 
 The plan closes the SPR gap by turning the three non-MLWE residuals into
@@ -702,6 +743,69 @@ theorem mlkem768_sprAdv_le_three_mlwe_compressed (b : Bool)
     _ = _ := by ring
 
 end Mlkem768Closed
+
+/-! ## Active schemeId-3 ML-KEM-1024 SPR capstone -/
+
+section Mlkem1024Closed
+
+variable (adv1024 : StealthScheme.UnlinkAdv
+  (EncapsulationKey mlkem1024 mlkem1024Encoding)
+  (Ciphertext mlkem1024 mlkem1024Encoding))
+
+/-- The compressed-uniform simulator is the final ideal game's own
+`randCt` distribution, so its encoding-regularity residual is zero. -/
+theorem encodingRegularity_mlkem1024CompressedUniformCiphertext (b : Bool) :
+    encodingRegularity concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024
+      mlkem1024CompressedUniformCiphertext b = 0 := by
+  simp only [encodingRegularity, mlkem1024CompressedUniformCiphertext,
+    PFunctor.FreeM.boolDistAdvantage]
+  simp only [MeasureTheory.Measure.boolDist_self, toReal_zero]
+
+/-- Three seeded-MLWE advantages bound the SPR term for the active ML-KEM-1024
+target, conditional on explicit primitive-idealization and key-idealization
+bounds. No concrete 1024 security or failure bound is asserted. -/
+theorem mlkem1024_sprAdv_le_three_mlwe_compressed (b : Bool)
+    (epsilonPrim epsilonKeyIdeal : ℝ)
+    (hPrim : ∀ b, primitiveIdealization concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives adv1024 b ≤ epsilonPrim)
+    (hKeyIdeal : ∀ b, keyIdealization concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives adv1024 mlkem1024CompressedUniformCiphertext b ≤ epsilonKeyIdeal) :
+    mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext adv1024 b ≤
+      epsilonPrim
+        + (LearningWithErrors.advantage
+            (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+            (keyHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+        + (LearningWithErrors.advantage
+            (ctHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+            (ctHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+        + (LearningWithErrors.advantage
+            (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+            (keyRestorationAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024
+              mlkem1024CompressedUniformCiphertext b)).toReal
+        + epsilonKeyIdeal := by
+  calc
+    mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext adv1024 b
+      ≤ epsilonPrim
+          + (LearningWithErrors.advantage
+              (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+              (keyHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+          + (LearningWithErrors.advantage
+              (ctHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+              (ctHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024 b)).toReal
+          + 0
+          + (LearningWithErrors.advantage
+              (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+              (keyRestorationAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024
+                mlkem1024CompressedUniformCiphertext b)).toReal
+          + epsilonKeyIdeal :=
+        sprAdv_le_three_mlwe concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv1024
+          mlkem1024CompressedUniformCiphertext b epsilonPrim 0 epsilonKeyIdeal hPrim
+          (fun b => le_of_eq (encodingRegularity_mlkem1024CompressedUniformCiphertext
+            adv1024 b))
+          hKeyIdeal
+    _ = _ := by ring
+
+end Mlkem1024Closed
 
 
 /-! ## The deployed-adversary (ANO-CCA) bound at ML-KEM-768

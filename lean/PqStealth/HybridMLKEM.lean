@@ -4,18 +4,18 @@ import PqStealth.SPRTwoHop
 /-!
 # A parallel hybrid's ciphertext anonymity, down to MLWE
 
-`HybridKEM` bounds a parallel hybrid's passive ciphertext-anonymity advantage
-using explicit reductions. With a free-rider first leg, the hybrid is bounded
-by the second leg's anonymity at `redAdv₂`. `AnonymityFromSPR` and `SPRTwoHop`
-then bound a single ML-KEM-768 ciphertext's passive anonymity. This module
-composes those results; it proves no generic confidentiality-OR theorem and
-does not bound active SPR.
+`HybridKEM` bounds a passive parallel hybrid when the first leg is a
+`CiphertextFreeRider`, reducing to the second leg's anonymity at `redAdv₂`.
+`AnonymityFromSPR` and `SPRTwoHop` then give conditional MLWE decompositions
+for the legacy ML-KEM-768 and active schemeId-3 ML-KEM-1024 target. This
+module proves no generic confidentiality-OR theorem and does not bound active
+SPR or instantiate an ECDH-specific 1024 hybrid.
 
-For each of two branches the bound contains three seeded MLWE advantages and
-two separate idealization residuals, `primitiveIdealization` and
-`keyIdealization`. Their upper bounds are explicit hypotheses, not claimed
-small. The named adversary `redAdv₂ kem₁ adv` may perform more work than `adv`;
-the `ProbComp` model has no cost measure.
+For each branch the active 1024 bound contains three seeded MLWE advantages
+and separate `primitiveIdealization` and `keyIdealization` residuals. Their
+upper bounds are explicit hypotheses, not claimed small. The named adversary
+`redAdv₂ kem₁ adv` may perform more work than `adv`; the `ProbComp` model has no
+cost measure.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete
@@ -89,6 +89,107 @@ theorem anonAdvantage_parallel_mlkem768_le_mlwe
             epsilonPrim epsilonKeyIdeal hPrim hKeyIdeal)
           (mlkem768_sprAdv_le_three_mlwe_compressed (redAdv₂ kem₁ adv) false
             epsilonPrim epsilonKeyIdeal hPrim hKeyIdeal)
+
+
+/-- The active ML-KEM-1024 target's bound for one branch of the hybrid theorem. -/
+noncomputable def mlkem1024SprBound
+    (adv : StealthScheme.UnlinkAdv (EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (Ciphertext mlkem1024 mlkem1024Encoding))
+    (b : Bool) (epsilonPrim epsilonKeyIdeal : ℝ) : ℝ :=
+  epsilonPrim
+    + (LearningWithErrors.advantage
+        (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+        (keyHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv b)).toReal
+    + (LearningWithErrors.advantage
+        (ctHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+        (ctHopAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv b)).toReal
+    + (LearningWithErrors.advantage
+        (keyHopProblem concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives)
+        (keyRestorationAdv concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives adv
+          mlkem1024CompressedUniformCiphertext b)).toReal
+    + epsilonKeyIdeal
+
+/-- The ciphertext-free first leg and active ML-KEM-1024 second leg reduce
+hybrid anonymity to two conditional 1024 SPR bounds. Primitive and
+key-idealization hypotheses are explicit; no KEM IND-CPA-to-MLWE lemma is
+claimed. -/
+theorem anonAdvantage_parallel_mlkem1024_le_mlwe
+    {PK₁ SK₁ C₁ K₁ K : Type} (kem₁ : KEM PK₁ SK₁ C₁ K₁)
+    (pub₁ : SK₁ → PK₁)
+    (pub₂ : DecapsulationKey mlkem1024 mlkem1024Encoding →
+      EncapsulationKey mlkem1024 mlkem1024Encoding)
+    (combine : PK₁ → EncapsulationKey mlkem1024 mlkem1024Encoding → C₁ →
+      Ciphertext mlkem1024 mlkem1024Encoding → K₁ → SharedSecret → K)
+    (hFree : CiphertextFreeRider kem₁)
+    (adv : StealthScheme.UnlinkAdv
+      (PK₁ × EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (C₁ × Ciphertext mlkem1024 mlkem1024Encoding))
+    (epsilonPrim epsilonKeyIdeal : ℝ)
+    (hPrim : ∀ b, primitiveIdealization concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives (redAdv₂ kem₁ adv) b ≤ epsilonPrim)
+    (hKeyIdeal : ∀ b, keyIdealization concreteNTTRingOps mlkem1024Encoding
+      mlkem1024Primitives (redAdv₂ kem₁ adv) mlkem1024CompressedUniformCiphertext b
+        ≤ epsilonKeyIdeal) :
+    (parallel kem₁ mlkem1024KEM pub₁ pub₂ combine).anonAdvantage adv
+      ≤ mlkem1024SprBound (redAdv₂ kem₁ adv) true epsilonPrim epsilonKeyIdeal
+        + mlkem1024SprBound (redAdv₂ kem₁ adv) false epsilonPrim epsilonKeyIdeal := by
+  calc (parallel kem₁ mlkem1024KEM pub₁ pub₂ combine).anonAdvantage adv
+      ≤ mlkem1024KEM.anonAdvantage (redAdv₂ kem₁ adv) :=
+        anonAdvantage_parallel_le_of_freeRider₁ kem₁ mlkem1024KEM pub₁ pub₂ combine
+          adv hFree
+    _ ≤ mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext (redAdv₂ kem₁ adv) true
+        + mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext (redAdv₂ kem₁ adv)
+          false :=
+        anonAdvantage_le_sprAdv mlkem1024KEM mlkem1024CompressedUniformCiphertext
+          (redAdv₂ kem₁ adv)
+    _ ≤ mlkem1024SprBound (redAdv₂ kem₁ adv) true epsilonPrim epsilonKeyIdeal
+        + mlkem1024SprBound (redAdv₂ kem₁ adv) false epsilonPrim epsilonKeyIdeal :=
+        add_le_add
+          (mlkem1024_sprAdv_le_three_mlwe_compressed (redAdv₂ kem₁ adv) true
+            epsilonPrim epsilonKeyIdeal hPrim hKeyIdeal)
+          (mlkem1024_sprAdv_le_three_mlwe_compressed (redAdv₂ kem₁ adv) false
+            epsilonPrim epsilonKeyIdeal hPrim hKeyIdeal)
+
+/-- The conditional ML-KEM-1024 hybrid bound has simultaneously satisfiable
+residual hypotheses: choose each residual's maximum over the two branches. -/
+theorem anonAdvantage_parallel_mlkem1024_le_mlwe_inhabited
+    (G PK K : Type) [Inhabited PK] (draw : ProbComp G) (dh : G → PK → G)
+    (pub₁ : PK → PK)
+    (pub₂ : DecapsulationKey mlkem1024 mlkem1024Encoding →
+      EncapsulationKey mlkem1024 mlkem1024Encoding)
+    (combine : PK → EncapsulationKey mlkem1024 mlkem1024Encoding → G →
+      Ciphertext mlkem1024 mlkem1024Encoding → G → SharedSecret → K)
+    (adv : StealthScheme.UnlinkAdv
+      (PK × EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (G × Ciphertext mlkem1024 mlkem1024Encoding)) :
+    ∃ epsilonPrim epsilonKeyIdeal : ℝ,
+      (KEM.parallel (dhShapeKEM G PK draw dh) mlkem1024KEM pub₁ pub₂ combine).anonAdvantage
+          adv
+        ≤ mlkem1024SprBound (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv) true
+            epsilonPrim epsilonKeyIdeal
+          + mlkem1024SprBound (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv) false
+            epsilonPrim epsilonKeyIdeal := by
+  refine ⟨max (primitiveIdealization concreteNTTRingOps mlkem1024Encoding
+        mlkem1024Primitives (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv) false)
+      (primitiveIdealization concreteNTTRingOps mlkem1024Encoding
+        mlkem1024Primitives (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv) true),
+    max (keyIdealization concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+        (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv)
+        mlkem1024CompressedUniformCiphertext false)
+      (keyIdealization concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+        (KEM.redAdv₂ (dhShapeKEM G PK draw dh) adv)
+        mlkem1024CompressedUniformCiphertext true), ?_⟩
+  refine KEM.anonAdvantage_parallel_mlkem1024_le_mlwe
+    (dhShapeKEM G PK draw dh) pub₁ pub₂ combine
+    (dhShapeKEM_freeRider G PK draw dh) adv _ _ ?_ ?_
+  · intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  · intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
 
 end KEM
 

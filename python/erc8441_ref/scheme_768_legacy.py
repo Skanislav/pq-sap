@@ -1,20 +1,8 @@
-"""ERC-8441 schemeId 3 — reference implementation for conformance replay.
+"""Historical ML-KEM-768 implementation retained for vector replay only.
 
-Implements the ERC text as published (ethereum/ERCs master, assets/erc-8441,
-merged 2026-10-29). Every function is a direct rendering of the normative
-section named in its docstring; nothing here is invented. This module is the
-*second, independent* implementation surface for conformance purposes: the
-first is namnc's Rust (`pq-stealth-scheme3-public`).
-
-Libraries (validated at import): kyber_py >= 1.2 for ML-KEM-768 (FIPS 203
-interface incl. the deterministic `_keygen_internal`/`_encaps_internal`
-entry points and encapsulation-key validation), pure-Python secp256k1 below
-(cross-checked against coincurve by the runner's self-test).
-
-Note on ML-KEM entry points: the ERC's Test Cases pin `ct` through
-`ML-KEM.Encaps_internal(ek, m)` (FIPS 203 Algorithm 17) and expand keys from
-the seed `(d, z)` via `ML-KEM.KeyGen_internal` (Algorithm 16).
+It does not implement active schemeId-3 dispatch in this checkout.
 """
+
 
 from __future__ import annotations
 

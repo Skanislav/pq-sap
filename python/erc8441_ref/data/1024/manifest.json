@@ -1,0 +1,21 @@
+{
+  "_what": "SHA-256 hashes pin these local fixture bytes; tier1_source records the upstream NIST ACVP source hashes. The runner verifies local file hashes and replays selected keygen, encapsulation, decapsulation, and profile vectors against ML-KEM-1024. This checks fixture integrity and selected deterministic cases; it does not regenerate frozen rows or establish full ERC wire conformance.",
+  "tier1_source": {
+    "crates/kem/tests/acvp/keyGen.json": "1708c2d54d17a53577cd56694c002ef7a6687baaf05d567a077fee770a56d713",
+    "crates/kem/tests/acvp/encapDecap.json": "42d4cf0816c9998fd43259ffd28773944be096a94dff2140346fa3f6de75f055",
+    "crates/kem/tests/acvp/encapDecap-tr1.json": "d27b2713e9080430de259dc7dead23cdbec7debf392f09c0d032d444fe94c87f"
+  },
+  "files": {
+    "section-1.json": {
+      "sha256": "e05a67608ee48776b91b2e685342815c1f90fb3f77c70c78ecc3ba7cc158d151",
+      "rows_in_plan": 7,
+      "rows_present": 6,
+      "rows_withdrawn_or_reserved": 1
+    },
+    "section-2.json": {
+      "sha256": "8ab550da6749dc71b40414e078e6e4bf816acc275f6f320d40c45847cd1cf6bf",
+      "rows_in_plan": 24,
+      "rows_present": 24
+    }
+  }
+}

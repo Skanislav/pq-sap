@@ -3,19 +3,19 @@ import PqStealth.MLKEM
 import PqStealth.KEMProfile
 
 /-!
-# ERC-8441's ANO-CCA assumption, as a named term
+# Legacy ML-KEM-768 ANO-CCA assumption in the published EIP draft
 
-ERC-8441's Security Considerations stake scheme 3's announcement privacy on a
-*stated assumption*:
+The currently published EIP-8441 Draft's Security Considerations stake scheme
+3 announcement privacy on a *stated assumption*:
 
 > `schemeId` 3 therefore assumes that ML-KEM-768 is ANO-CCA (anonymous under
 > chosen-ciphertext attack) as well as IND-CCA. FIPS 203 does not claim
 > anonymity.
 
 Nothing here proves ANO-CCA for ML-KEM-768: that is the open FO/ROM lift of
-`docs/active-security/fo-anonymity-lift.md` (Maram–Xagawa shape). What this module does is state, exactly,
-**which quantity the ERC's assumption is about**, and prove the scheme-3 results as
-bounds in terms of it.
+`docs/active-security/fo-anonymity-lift.md` (Maram–Xagawa shape). This module records the
+published draft's legacy 768 assumption and proves bounds in terms of it; it
+does not establish an active schemeId-3 ML-KEM-1024 theorem.
 
 The assumption is the *value* `KEM.ANO_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp A`
 for the named adversary `A` that each reduction below constructs from the scheme-3
@@ -54,11 +54,12 @@ What is proved vs open:
   What this does **not** cover: a CCA-level hybrid game (a decapsulation oracle for the
   *hybrid*), which needs the decapsulation-oracle simulation of
   `docs/active-security/cca-hybrid-anonymity.md`.
-* **Proved (scheme-3 capstone, instantiated):**
-  `scheme3_unlinkAdvantage_le_of_hybrid768` fills the capstone's anonymity slot for
+* **Legacy ML-KEM-768 scheme-3 capstone (proved):**
+  `legacy768_scheme3_unlinkAdvantage_le_of_hybrid` fills the capstone's anonymity slot for
   `scheme3HybridKEM spendingPubGen (scheme3ParallelHybrid768 …)`. The spending-key
   wrapper is anonymity-neutral (`scheme3HybridKEM_anonAdvantage_reduce`), so the slot
-  reduces to the hybrid collapse above.
+  reduces to the hybrid collapse above. This is not an active ML-KEM-1024 closed
+  unlinkability result.
 -/
 
 open OracleComp OracleSpec
@@ -138,9 +139,8 @@ theorem hybrid768_anonAdvantage_le_anoCca
           ((KEM.unlinkToANO (KEM.redAdv₂ ecdhKem adv)).toANO_CCA (K := SharedSecret)) :=
         KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO mlkem768KEM _
 
-/-! ## The scheme-3 capstone, instantiated -/
-
-/-- **Scheme-3 unlinkability over the ML-KEM-768 parallel hybrid.**
+/-! ## Legacy ML-KEM-768 scheme-3 capstone -/
+/-- **Legacy scheme-3 unlinkability over the ML-KEM-768 parallel hybrid.**
 
 The four-term capstone `scheme3_unlinkAdvantage_le_of_anonAdvantage_le` at
 `hybridKem := scheme3HybridKEM spendingPubGen (scheme3ParallelHybrid768 …)`, with its
@@ -151,13 +151,10 @@ the spending-key wrapper is anonymity-neutral for every adversary
 anonymity is at most that advantage (`hybrid768_anonAdvantage_le_anoCca`) under the
 free-rider premise on the ECDH leg.
 
-The two shared-secret hiding terms and the key-independence term are left as they are;
-this theorem fills only the anonymity slot. The ANO-CCA advantage on the right is what
-ERC-8441 assumes small and what the FO lift would bound; the scheme-3 adversary's
-`cipherOf` projection maps through `scheme3AdvReduce` and `KEM.redAdv₂` to a concrete
-ML-KEM-768 anonymity adversary. The anonymity game is the CPA, ciphertext-only one; no
-hybrid decapsulation oracle is modelled. -/
-theorem scheme3_unlinkAdvantage_le_of_hybrid768
+The shared-secret hiding and key-independence terms remain; this fills only the
+anonymity slot. This theorem concerns legacy ML-KEM-768 and is not an active
+ML-KEM-1024 closed unlinkability result. -/
+theorem legacy768_scheme3_unlinkAdvantage_le_of_hybrid
     {SpendingPub ViewingPub ViewingSecret EphemeralPub EcdhSecret ViewTag Address : Type}
     [DecidableEq ViewTag] [DecidableEq Address]
     (spendingPubGen : ProbComp SpendingPub)

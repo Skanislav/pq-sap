@@ -5,19 +5,20 @@ import LatticeCrypto.MLKEM.KEM
 import Extern.MLKEM.Instance
 
 /-!
-# ML-KEM-768
+# ML-KEM adapters and historical ML-KEM-768 bounds
 
-Proved: the three `DecidableEq` instances VCVio's concrete encoding lacks (it
-sets all encoded types to `ByteArray` but as a plain `def`); that the concrete
-ciphertext type is INFINITE, hence `SampleableType` on it is provably
-uninhabited and the SPR simulator must be an explicit argument; the
-uniform-1088-byte FIPS 203 simulator and the `u` half of its layout against what
-honest K-PKE encryption emits; and the three capstones -- `_le`,
-`_le_full_decomposition`, `_le_indCpa` -- with no instance hypotheses left open.
+The active repository target binds schemeId 3 to ML-KEM-1024, exposed as
+`mlkem1024KEM`; the currently published EIP draft still specifies ML-KEM-768.
+This module supplies KEM adapters, not the wire dispatcher.
 
-Assumed: the `v`-half byte count, taken from FIPS 203 because VCVio's
-`byteEncode_size` is `private`; and KEM-IND-CPA → MLWE, the missing upstream
-lemma recorded below. See `docs/proofs/spr-two-hop.md`.
+Proved for both parameter sets: the concrete ciphertext type is infinite, so a
+uniform sampler over that type is unavailable, and a compressed-uniform
+ciphertext simulator is defined. The 1024 adapter also has concrete `u`/`v`
+byte counts and total decapsulation. The 768-only byte-layout details and
+unlinkability capstones remain legacy ML-KEM-768 results.
+
+Unproved: the KEM-level IND-CPA-to-MLWE bridge and any concrete 1024 security
+or failure bound. See `docs/proofs/spr-two-hop.md`.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete
@@ -39,6 +40,19 @@ instance instDecidableEqMlkem768EncodedU : DecidableEq mlkem768Encoding.EncodedU
 /-- Decidable equality on the encoded ciphertext component `v`. -/
 instance instDecidableEqMlkem768EncodedV : DecidableEq mlkem768Encoding.EncodedV :=
   inferInstanceAs (DecidableEq ByteArray)
+/-- Decidable equality on the ML-KEM-1024 encoded public-key component. -/
+instance instDecidableEqMlkem1024EncodedTHat : DecidableEq mlkem1024Encoding.EncodedTHat :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+/-- Decidable equality on the ML-KEM-1024 encoded ciphertext component `u`. -/
+instance instDecidableEqMlkem1024EncodedU : DecidableEq mlkem1024Encoding.EncodedU :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+/-- Decidable equality on the ML-KEM-1024 encoded ciphertext component `v`. -/
+instance instDecidableEqMlkem1024EncodedV : DecidableEq mlkem1024Encoding.EncodedV :=
+  inferInstanceAs (DecidableEq ByteArray)
+
+
 
 /-! ## The concrete ciphertext type is infinite
 
@@ -216,6 +230,54 @@ def mlkem768KEM :
       (Ciphertext mlkem768 mlkem768Encoding) SharedSecret :=
   MLKEM.asKEMScheme concreteNTTRingOps mlkem768Encoding mlkem768Primitives
 
+/-- The concrete FIPS 203 ML-KEM-1024 KEM adapter used by the active
+schemeId-3 repository target. This is not a wire dispatcher. -/
+def mlkem1024KEM :
+    KEM (EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (DecapsulationKey mlkem1024 mlkem1024Encoding)
+      (Ciphertext mlkem1024 mlkem1024Encoding) SharedSecret :=
+  MLKEM.asKEMScheme concreteNTTRingOps mlkem1024Encoding mlkem1024Primitives
+
+/-- The ML-KEM-1024 `u` half is 1408 bytes. -/
+theorem uEncodedBytes_mlkem1024 : uEncodedBytes mlkem1024 = 1408 := by decide
+
+/-- The ML-KEM-1024 `v` half is 160 bytes. -/
+theorem vEncodedBytes_mlkem1024 : vEncodedBytes mlkem1024 = 160 := by decide
+
+/-- ML-KEM-1024's concrete ciphertext has the same infinite byte-array
+representation, so a uniform ciphertext sampler is unavailable. -/
+theorem infinite_mlkem1024Ciphertext :
+    Infinite (Ciphertext mlkem1024 mlkem1024Encoding) :=
+  haveI := infinite_byteArray
+  Infinite.of_injective
+    (fun b : ByteArray =>
+      (⟨b, ByteArray.mk #[]⟩ : Ciphertext mlkem1024 mlkem1024Encoding))
+    (by intro a b hab; exact congrArg KPKE.Ciphertext.uEncoded hab)
+
+/-- No uniform distribution on the ML-KEM-1024 ciphertext type exists. -/
+theorem isEmpty_sampleableType_mlkem1024Ciphertext :
+    IsEmpty (SampleableType (Ciphertext mlkem1024 mlkem1024Encoding)) :=
+  ⟨fun h =>
+    haveI := infinite_mlkem1024Ciphertext
+    @not_finite _ inferInstance (@SampleableType.finite _ h)⟩
+
+/-- The key-independent compressed-uniform ciphertext simulator used by the
+active ML-KEM-1024 SPR reductions. It is not a wire-level simulator. -/
+def mlkem1024CompressedUniformCiphertext :
+    ProbComp (Ciphertext mlkem1024 mlkem1024Encoding) :=
+  randCt mlkem1024Encoding
+
+/-- The ML-KEM-1024 KEM decapsulation interface is total: implicit rejection
+returns a shared secret for every ciphertext. This is not a completeness bound. -/
+theorem mlkem1024_decaps_total (dk : DecapsulationKey mlkem1024 mlkem1024Encoding)
+    (c : Ciphertext mlkem1024 mlkem1024Encoding) :
+    mlkem1024KEM.decaps dk c =
+      pure (some (MLKEM.decapsInternal concreteNTTRingOps mlkem1024Encoding
+        mlkem1024Primitives dk c)) := rfl
+
+
+
+
 section Capstones
 
 variable {Aux : Type} [DecidableEq Aux]
@@ -299,12 +361,11 @@ theorem MLKEM.kem_ind_cpa_security {params : Params} (ring : NTTRingOps)
             |LearningWithErrors.advantage mlwe mlweAdv|
 ```
 
-`LatticeCrypto/MLKEM/Security.lean` at the pin (`1f43ff5`) supplies no KEM-level
-IND-CPA/IND-CCA reduction: the K-PKE lemmas (`kpke_ind_cpa_security`,
-`kpke_delta_correct`, `ind_cca_security`) that older VCVio revisions carried are
-absent there, and they concerned K-PKE rather than the KEM in any case. The step
-from K-PKE to KEM-IND-CPA is the T-transform half of Fujisaki-Okamoto. See
-`docs/proofs/spr-two-hop.md`. -/
+At VCVio pin `17fee88`, `SecurityINDCPA.lean` proves an ideal-K-PKE IND-CPA
+bound using named MLWE reductions. It does not cover the FIPS seed-expanded
+K-PKE or the FO-constructed KEM. `Security.lean` documents the remaining
+real-to-ideal and KEM/FO requirements; no KEM-level IND-CPA-to-MLWE theorem is
+available here. See `docs/proofs/spr-two-hop.md`. -/
 
 /-! ## The instances resolve -/
 

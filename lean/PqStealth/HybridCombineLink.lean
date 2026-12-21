@@ -172,8 +172,8 @@ theorem mlkem768CtPacker_injOn : Set.InjOn mlkem768CtPacker mlkem768WellFormedCt
   subst hu_eq' hv_eq'
   rfl
 
-/-- The packers, as a `CombinerPackers` on the ERC-8441 widths, are injective on size-correct ML-KEM
-values; the point and ECDH packers are the identity on their fixed-width types. -/
+/-- The legacy ML-KEM-768 packers, as a `CombinerPackers` on the 768 ERC-8441
+widths, are injective on size-correct values; point and ECDH packers are identities. -/
 theorem combinerPackers_injOn_witness :
     (⟨id, mlkem768EkPacker, id, mlkem768CtPacker, id⟩ : CombinerPackers (Vector UInt8 33)
       (MLKEM.EncapsulationKey MLKEM.mlkem768 MLKEM.Concrete.mlkem768Encoding) (Vector UInt8 33)

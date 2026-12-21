@@ -3,9 +3,10 @@ import PqStealth.HybridKEM
 /-!
 # δ-completeness
 
-Perfect correctness (`KEMScheme.PerfectlyCorrect`) is an idealization: ML-KEM-768 decapsulation
-fails with probability `2⁻¹⁶⁴·⁸` (FIPS 203, Table 1). This module replaces it with a failure
-bound `δ` (Xagawa, ePrint 2021/1323, Def. 2.8; the PKE form, Def. 2.2, is a different notion):
+Perfect correctness (`KEMScheme.PerfectlyCorrect`) is an idealization: FIPS 203
+reports an ML-KEM-768 decapsulation failure probability of `2⁻¹⁶⁴·⁸` (Table 1).
+This generic module keeps the failure bound `δ` explicit (Xagawa, ePrint 2021/1323,
+Def. 2.8; the PKE form, Def. 2.2, is a different notion).
 
 * `KEM.DeltaCorrect kem δ` bounds the probability that the honest round trip fails;
 * `KEM.parallel_deltaCorrect` bounds the failure of a parallel hybrid by the sum of its legs'
