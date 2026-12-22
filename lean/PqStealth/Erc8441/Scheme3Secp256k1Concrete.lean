@@ -155,8 +155,8 @@ theorem erc8441_scheme3_mlkem1024_unlinkAdvantage_le
 `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` are jointly satisfiable**, at the honest
 spending-key generator: `hspend` by `honestSpendingKeys_spendingPubOfScalar`, the idealization
 bounds by the maximum of each residual's two branches, and `hbad` at `pBad = 1`. `hp`, `hord`
-and `hn` are inputs here, not discharged: `Nat.Prime p`, `PointOrderDividesN` and `Nat.Prime n`
-stay unproved, so non-vacuity holds only modulo them. It does not make any residual small. -/
+and `hn` are inputs here: `Secp256k1Sec2` proves them, and `Erc8441Sec2Closed` restates this
+theorem with them discharged. It does not make any residual small. -/
 theorem erc8441_scheme3_mlkem1024_hypotheses_inhabited
     (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n)
     (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)

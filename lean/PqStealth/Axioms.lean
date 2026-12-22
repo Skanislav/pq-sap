@@ -1,5 +1,6 @@
 import PqStealth.Erc8441.AddressBlinding
 import PqStealth.Erc8441.Erc8441Concrete
+import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
@@ -8,6 +9,7 @@ import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
 import PqStealth.Erc8441.Secp256k1KEM
+import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Foundations.Blinding
 import PqStealth.Foundations.Invariants
 import PqStealth.Foundations.Reorder
@@ -42,7 +44,6 @@ import PqStealth.MLKEM.SPRTwoHop.Instances
 import PqStealth.MLKEM.UnintendedKeyMLKEM
 import PqStealth.Scheme.ANOAssumption
 import PqStealth.Scheme.DetectionSoundness
-
 import PqStealth.Scheme.EcdhHybrid768
 import PqStealth.Scheme.PaymentObservation
 import PqStealth.Scheme.Scheme3
@@ -51,6 +52,7 @@ import PqStealth.Scheme.Scheme3ToScheme5Channel
 import PqStealth.Scheme.Scheme3Transport
 import PqStealth.Scheme.Scheme3Wire
 import PqStealth.Scheme.Scheme5
+import PqStealth.Crypto.KAT
 
 /-!
 # Build-checked axiom audit
@@ -512,17 +514,24 @@ length theorems; those are not guarded here. Spot-checked, the digest-length and
 `natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
 that is a check, not a guard — a regression there would not fail the build.
 
-The genuinely un-auditable parts are `Crypto/KAT` (seven theorems),
-`Erc8441VectorReplay` (eight theorems), and the hash and scalar-multiplication
-rows of `Secp256k1CodecVectors` (`v313_address`, `v316_offset_and_address`,
-`v316_stealth_pk_coords`, `v316_key_pairs_coords`, `v304_ecdh_coords`, and the
-Mathlib-level `v316_stealth_pk`, `v316_key_pairs`, `v304_ecdh`,
-`v316_erc8441StealthAddress`, `v304_xCoordBytes` built on them). All of them rest
-on `native_decide`, over SHA-256/SHA3-256/keccak256 or 256-bit scalar
-multiplications that `decide` cannot reduce in reasonable time. A guard there would
-assert kernel backing the kernel cannot give, so there is none, by design. The
-decode-only rows of `Secp256k1CodecVectors` are `decide +kernel`, and the
-`Secp256k1ScalarMul` bridge theorems are ordinary proofs; both are guarded below.
+The replay rows of `Crypto/KAT` (seven theorems), the V1 rows of
+`Erc8441VectorReplay` (`v101_offset_eq_base`, `v102_offset_big_endian`,
+`v107_view_tag`) and every row of `Secp256k1CodecVectors` (decode, hash and
+scalar-multiplication rows, and the Mathlib-level rows built on them) are
+`decide +kernel` and guarded in section A at the end of this file
+(`docs/proofs/sec2-and-kernel-evidence.md` has the per-row kernel times).
+
+The genuinely un-auditable rows are the seven that still rest on
+`native_decide`: `legacy768_v305_ikm_and_combiner`,
+`legacy768_v306_combiner_parts`, `legacy768_v306b_viewing_pk_bound`,
+`legacy768_v307_epk_bound`, `legacy768_v308_wire_shape` (`Erc8441VectorReplay`)
+and `v306_mlkem1024Reference_combiner`, `v308_mlkem1024Reference_epkCt_packing`
+(`MLKEM1024ReferenceChecks`). They hash or pack 1601- to 3294-byte inputs. The
+kernel fails on a single hex string literal that long, and with the bytes
+transported as a numeral or an array these rows still exceed 11 GB of kernel
+memory within minutes (`docs/proofs/sec2-and-kernel-evidence.md`). A guard there
+would assert kernel backing these rows do not have, so there is none, by design.
+The `Secp256k1ScalarMul` bridge theorems are ordinary proofs, guarded below.
 -/
 
 /-- info: 'PqStealth.Erc8441.Secp256k1.n_lt_p' does not depend on any axioms -/
@@ -795,3 +804,115 @@ decode-only rows of `Secp256k1CodecVectors` are `decide +kernel`, and the
 
 /-- info: 'PqStealth.scheme3_match_reports_once' does not depend on any axioms -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3_match_reports_once
+
+/-! ## A: SEC 2 facts and kernel-checked evidence
+
+`Secp256k1Sec2` proves the three SEC 2 facts (`Secp256k1.p_prime`, `Secp256k1.n_prime`,
+`secp256k1_pointOrderDividesN`) and the point count; `Erc8441Sec2Closed` restates the capstone
+with them discharged. The `Crypto/KAT`, `Erc8441VectorReplay` V1 and `Secp256k1CodecVectors` rows
+below moved from `native_decide` to `decide +kernel`, so none carries a native axiom. -/
+
+/-- info: 'PqStealth.Erc8441.Secp256k1.p_prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.p_prime
+
+/-- info: 'PqStealth.Erc8441.Secp256k1.n_prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.n_prime
+
+/-- info: 'PqStealth.Erc8441.secp256k1_finite_points' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_finite_points
+
+/-- info: 'PqStealth.Erc8441.xParity_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.xParity_injective
+
+/-- info: 'PqStealth.Erc8441.secp256k1_natCard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_natCard_le
+
+/-- info: 'PqStealth.Erc8441.mulC_n_generator' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mulC_n_generator
+
+/-- info: 'PqStealth.Erc8441.generator_nsmul_n' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.generator_nsmul_n
+
+/-- info: 'PqStealth.Erc8441.addOrderOf_generator' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.addOrderOf_generator
+
+/-- info: 'PqStealth.Erc8441.powMod_neg_seven_ne_one' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.powMod_neg_seven_ne_one
+
+/-- info: 'PqStealth.Erc8441.cube_ne_neg_seven' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.cube_ne_neg_seven
+
+/-- info: 'PqStealth.Erc8441.addOrderOf_ne_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.addOrderOf_ne_two
+
+/-- info: 'PqStealth.Erc8441.secp256k1_natCard_points' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_natCard_points
+
+/-- info: 'PqStealth.Erc8441.secp256k1_pointOrderDividesN' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_pointOrderDividesN
+
+/-- info: 'PqStealth.Crypto.KAT.sha256_empty' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha256_empty
+
+/-- info: 'PqStealth.Crypto.KAT.sha256_abc' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha256_abc
+
+/-- info: 'PqStealth.Crypto.KAT.sha256_erc_v101_base' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha256_erc_v101_base
+
+/-- info: 'PqStealth.Crypto.KAT.sha3_empty' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha3_empty
+
+/-- info: 'PqStealth.Crypto.KAT.sha3_abc' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha3_abc
+
+/-- info: 'PqStealth.Crypto.KAT.sha3_erc_v305' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.sha3_erc_v305
+
+/-- info: 'PqStealth.Crypto.KAT.keccak256_abc' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Crypto.KAT.keccak256_abc
+
+/-- info: 'PqStealth.Erc8441.VectorReplay.v101_offset_eq_base' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.VectorReplay.v101_offset_eq_base
+
+/-- info: 'PqStealth.Erc8441.VectorReplay.v102_offset_big_endian' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.VectorReplay.v102_offset_big_endian
+
+/-- info: 'PqStealth.Erc8441.VectorReplay.v107_view_tag' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.VectorReplay.v107_view_tag
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v313_address' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v313_address
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_offset_and_address' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_offset_and_address
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_stealth_pk_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_stealth_pk_coords
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_key_pairs_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_key_pairs_coords
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v304_ecdh_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v304_ecdh_coords
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_stealth_pk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_stealth_pk
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_key_pairs' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_key_pairs
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v304_ecdh' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v304_ecdh
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v316_erc8441StealthAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v316_erc8441StealthAddress
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v304_xCoordBytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v304_xCoordBytes
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2

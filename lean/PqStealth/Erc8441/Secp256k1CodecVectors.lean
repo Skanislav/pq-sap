@@ -1,6 +1,6 @@
+import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Erc8441.Erc8441VectorReplay
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
-import PqStealth.Erc8441.Secp256k1ScalarMul
 
 /-!
 # Replay of the ERC-8441 point-codec vectors (section 2)
@@ -27,11 +27,12 @@ self-consistent encoding; these rows pin the encoding itself (tag byte, `x ‖ y
   for both the main and the `near_n` keys.
 * V3-04: `ss_ec` is the `x` coordinate of `esk·viewing_pk_ec`.
 
-Rows that only decode and re-encode are checked by `decide +kernel` and carry no native axiom.
-Rows that hash (keccak256, SHA-256) or multiply points are `native_decide`, like
-`Erc8441VectorReplay`, and are not axiom-guarded. Each scalar-multiplication row is evaluated on
-`Secp256k1ScalarMul`'s coordinate arithmetic and then carried to Mathlib's `+` and `•` by its
-bridge theorems, under `Nat.Prime p`.
+Every row is checked by `decide +kernel`, including the hash (keccak256, SHA-256) and
+scalar-multiplication rows, so none carries a native axiom and all are axiom-guarded. Each
+scalar-multiplication row is evaluated on `Secp256k1ScalarMul`'s coordinate arithmetic and then
+carried to Mathlib's `+` and `•` by its bridge theorems. The Mathlib-level rows use the proved
+SEC 2 facts of `Secp256k1Sec2` (`Secp256k1.p_prime`, `secp256k1_pointOrderDividesN`) and take no
+hypotheses.
 -/
 
 namespace PqStealth.Erc8441.CodecVectors
@@ -101,13 +102,13 @@ theorem v313_decode_uncompressed :
       = vec33 "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df" := by
   decide +kernel
 
-/-! ## Hash rows (`native_decide`) -/
+/-! ## Hash rows (kernel-checked) -/
 
 /-- V3-13: the address of `stealth_pk` is `keccak256(x ‖ y)[12..32]`. -/
 theorem v313_address :
     (decodeHex "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df").map ethAddress
       = some (hexBA "ab406ee684c8c7c1df9bc48f1704a1de3cc0b5b7") := by
-  native_decide
+  decide +kernel
 
 /-- V3-16: `H(ss)` is the fixture's `H_ss`, and the fixture's `stealth_pk` has the fixture's
 address. The `near_n` `stealth_pk` is a valid point. -/
@@ -119,9 +120,9 @@ theorem v316_offset_and_address :
       = some (hexBA "ab406ee684c8c7c1df9bc48f1704a1de3cc0b5b7") ∧
     (decodeHex "0338f3a09c2609a94bd98e9fb192ef4c1956d86f88fb30180ce6404f19c22fe080").isSome
       = true := by
-  native_decide
+  decide +kernel
 
-/-! ## Scalar multiplication (`native_decide` on coordinates, bridged to Mathlib) -/
+/-! ## Scalar multiplication (kernel-checked on coordinates, bridged to Mathlib) -/
 
 /-- `stealth_pk` of V3-16, compressed. -/
 def stealthPkV316 : String := "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df"
@@ -140,7 +141,7 @@ theorem v316_stealth_pk_coords :
     (decodeHex spendingPkV316).bind
         (fun S => (offsetScalar ssV316).map fun t => addC (toXY S) (mulC t.val (toXY generator)))
       = (decodeHex stealthPkV316).map toXY := by
-  native_decide
+  decide +kernel
 
 /-- V3-16 on coordinates: the secret keys and their public keys. -/
 theorem v316_key_pairs_coords :
@@ -160,7 +161,7 @@ theorem v316_key_pairs_coords :
         (toXY generator))
       = (decodeHex "0338f3a09c2609a94bd98e9fb192ef4c1956d86f88fb30180ce6404f19c22fe080").map
           toXY := by
-  native_decide
+  decide +kernel
 
 /-- V3-04 on coordinates: `ss_ec` is the `x` coordinate of `esk·viewing_pk_ec`. -/
 theorem v304_ecdh_coords :
@@ -168,16 +169,16 @@ theorem v304_ecdh_coords :
         (fun V => xBytesC
           (mulC 0x2222222222222222222222222222222222222222222222222222222222222222 (toXY V)))
       = some (some (hexBA "9110f8760a37d96052e3dcaf14862a147654f49f722cf213568ccef1eca2ec71")) := by
-  native_decide
+  decide +kernel
 
 /-- **V3-16, additive tweak.** With Mathlib's group law, `spending_pk + H(ss)·G` is the fixture's
 `stealth_pk`. -/
-theorem v316_stealth_pk (hp : Nat.Prime Secp256k1.p) :
-    letI := pointGroup hp
+theorem v316_stealth_pk :
+    letI := pointGroup Secp256k1.p_prime
     (decodeHex spendingPkV316).bind
         (fun S => (offsetScalar ssV316).map fun t => S + t.val • generator)
       = decodeHex stealthPkV316 := by
-  let _ := pointGroup hp
+  let _ := pointGroup Secp256k1.p_prime
   apply eq_of_map_toXY
   refine Eq.trans ?_ v316_stealth_pk_coords
   rcases decodeHex spendingPkV316 with _ | S
@@ -185,41 +186,41 @@ theorem v316_stealth_pk (hp : Nat.Prime Secp256k1.p) :
   · rcases offsetScalar ssV316 with _ | t
     · rfl
     · show some (toXY (S + t.val • generator)) = some (addC (toXY S) (mulC t.val (toXY generator)))
-      rw [toXY_add hp, toXY_nsmul hp _ (lt_trans t.isLt (by decide))]
+      rw [toXY_add Secp256k1.p_prime, toXY_nsmul Secp256k1.p_prime _ (lt_trans t.isLt (by decide))]
 
 /-- **V3-16, key pair.** With Mathlib's group law, `stealth_sk·G` is the fixture's `stealth_pk`
 and `spending_sk·G` is its `spending_pk`. -/
-theorem v316_key_pairs (hp : Nat.Prime Secp256k1.p) :
-    letI := pointGroup hp
+theorem v316_key_pairs :
+    letI := pointGroup Secp256k1.p_prime
     some ((0x1111111111111111111111111111111111111111111111111111111111111111 : Nat) • generator)
       = decodeHex spendingPkV316 ∧
     some ((0x88b2fc191a0d510d97933eaf3626f266605c4415319d05065b83e57d53609ac8 : Nat) • generator)
       = decodeHex stealthPkV316 := by
-  let _ := pointGroup hp
+  let _ := pointGroup Secp256k1.p_prime
   obtain ⟨h1, -, h3, -, -⟩ := v316_key_pairs_coords
   refine ⟨eq_of_map_toXY ?_, eq_of_map_toXY ?_⟩
   · refine Eq.trans ?_ h1
     show some (toXY _) = _
-    rw [toXY_nsmul hp _ (by decide)]
+    rw [toXY_nsmul Secp256k1.p_prime _ (by decide)]
   · refine Eq.trans ?_ h3
     show some (toXY _) = _
-    rw [toXY_nsmul hp _ (by decide)]
+    rw [toXY_nsmul Secp256k1.p_prime _ (by decide)]
 
 /-- **V3-04, ECDH.** With Mathlib's group law, `ss_ec` is the 32-byte `x` coordinate of
 `esk·viewing_pk_ec`. -/
-theorem v304_ecdh (hp : Nat.Prime Secp256k1.p) :
-    letI := pointGroup hp
+theorem v304_ecdh :
+    letI := pointGroup Secp256k1.p_prime
     (decodeHex viewingPkV304).map
         (fun V => xBytesC
           (toXY ((0x2222222222222222222222222222222222222222222222222222222222222222 : Nat) • V)))
       = some (some (hexBA "9110f8760a37d96052e3dcaf14862a147654f49f722cf213568ccef1eca2ec71")) := by
-  let _ := pointGroup hp
+  let _ := pointGroup Secp256k1.p_prime
   refine Eq.trans ?_ v304_ecdh_coords
   rcases decodeHex viewingPkV304 with _ | V
   · show (none : Option (Option ByteArray)) = none
     rfl
   · show some (xBytesC (toXY _)) = some (xBytesC _)
-    rw [toXY_nsmul hp _ (by decide)]
+    rw [toXY_nsmul Secp256k1.p_prime _ (by decide)]
 
 /-- V3-16's `ss` as an ML-KEM shared secret. -/
 def ssVecV316 : MLKEM.SharedSecret := ⟨ssV316.data, by decide +kernel⟩
@@ -227,14 +228,15 @@ def ssVecV316 : MLKEM.SharedSecret := ⟨ssV316.data, by decide +kernel⟩
 /-- **V3-16 on the capstone's own definition.** `erc8441StealthAddress`, the address the
 `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` game publishes, gives the fixture's address for
 the fixture's `spending_pk` and `ss`. -/
-theorem v316_erc8441StealthAddress (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) :
-    (decodeHex spendingPkV316).map (fun S => erc8441StealthAddress hp hord S ssVecV316)
+theorem v316_erc8441StealthAddress :
+    (decodeHex spendingPkV316).map
+        (fun S => erc8441StealthAddress Secp256k1.p_prime secp256k1_pointOrderDividesN S ssVecV316)
       = some (hexBA "ab406ee684c8c7c1df9bc48f1704a1de3cc0b5b7") := by
-  let _ := pointGroup hp
-  let _ := scalarModule hp hord
+  let _ := pointGroup Secp256k1.p_prime
+  let _ := scalarModule Secp256k1.p_prime secp256k1_pointOrderDividesN
   have hpk : (decodeHex spendingPkV316).bind
       (fun S => (offsetScalar ssV316).map fun t => S + t.val • generator)
-      = decodeHex stealthPkV316 := v316_stealth_pk hp
+      = decodeHex stealthPkV316 := v316_stealth_pk
   have haddr : (decodeHex stealthPkV316).map ethAddress
       = some (hexBA "ab406ee684c8c7c1df9bc48f1704a1de3cc0b5b7") := v313_address
   rw [← hpk] at haddr
@@ -268,17 +270,17 @@ theorem vecToByteArray_xCoordBytes_of_xBytesC {P : Secp256k1Point} {b : ByteArra
 
 /-- **V3-04 on the capstone's own definition.** `xCoordBytes (esk • viewing_pk_ec)`, with the
 scalar in `ZMod n` as `secp256k1KEM` computes `f (r • pk)`, is the fixture's `ss_ec`. -/
-theorem v304_xCoordBytes (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) :
-    letI := pointGroup hp
-    letI := scalarModule hp hord
+theorem v304_xCoordBytes :
+    letI := pointGroup Secp256k1.p_prime
+    letI := scalarModule Secp256k1.p_prime secp256k1_pointOrderDividesN
     (decodeHex viewingPkV304).map
         (fun V => vecToByteArray (xCoordBytes
           (((0x2222222222222222222222222222222222222222222222222222222222222222 : Nat) :
             ZMod Secp256k1.n) • V)))
       = some (hexBA "9110f8760a37d96052e3dcaf14862a147654f49f722cf213568ccef1eca2ec71") := by
-  let _ := pointGroup hp
-  let _ := scalarModule hp hord
-  have h := v304_ecdh hp
+  let _ := pointGroup Secp256k1.p_prime
+  let _ := scalarModule Secp256k1.p_prime secp256k1_pointOrderDividesN
+  have h := v304_ecdh
   cases hV : decodeHex viewingPkV304 with
   | none =>
     rw [hV] at h
