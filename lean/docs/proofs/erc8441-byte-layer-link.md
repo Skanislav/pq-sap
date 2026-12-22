@@ -1,8 +1,10 @@
 # What links the byte layer to the abstract scheme
 
 Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the
-abstract hybrid theorems. This records the proved links and remaining limits;
-it does not claim an end-to-end byte-to-game correspondence. SchemeId 3 → ML-KEM-1024
+abstract hybrid theorems. This records the proved links and remaining limits. The byte layer
+(`Scheme3Bytes`) and its bridges to the typed game (`Scheme3BytesGame`) are proved; the remaining
+limits are the ML-KEM primitives, the hashes as random oracles, and full wire conformance, which
+is not claimed. SchemeId 3 → ML-KEM-1024
 is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
 2026-12-22); this note does not claim wire conformance.
 
@@ -16,11 +18,111 @@ is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
   `WeierstrassCurve.Affine.Point` for `y² = x³ + 7`. Key generation and encapsulation sample
   nonzero scalars. `secp256k1KEM_publicKey_ne_zero` proves the honest viewing public key is
   nonidentity; identity ciphertexts are representable but rejected. These results take
-  `Nat.Prime p`, `Nat.Prime n` and annihilation by `n` as explicit hypotheses, not a proof of
-  group cardinality.
+  `Nat.Prime p`, `Nat.Prime n` and annihilation by `n` as explicit hypotheses; `Secp256k1Sec2`
+  proves all three (`Secp256k1.p_prime`, `Secp256k1.n_prime`, `secp256k1_pointOrderDividesN`).
 * **Combiner as an instance of the abstract `combine`.** `concreteCombine` applies deterministic
   SHA3-256 to a fixed-width packed preimage. Its passive anonymity specialization holds for any
   packers; it does not rely on injectivity or treat SHA3-256 as a random oracle.
+
+## Byte layer: codecs, checks and the scanner (`Scheme3Bytes`)
+
+* **Meta-address (§2.2).** `Erc8441/Scheme3Bytes.lean:249 decodeMetaAddress` takes exactly 1634 bytes, decodes both
+  33-byte points with `decompressPoint` and reads the last 1568 bytes as `t̂ ‖ ρ`.
+  `Erc8441/Scheme3Bytes.lean:327 decodeMetaAddress_eq_some_iff`: under `Nat.Prime p` it accepts exactly the encodings
+  (`Erc8441/Scheme3Bytes.lean:243 encodeMetaAddress`) of meta-addresses with two affine points and a size-correct key;
+  `Erc8441/Scheme3Bytes.lean:294 encodeMetaAddress_of_decode` (re-encoding gives the input) and
+  `Erc8441/Scheme3Bytes.lean:299 decodeMetaAddress_size` need no hypothesis.
+* **Key check (FIPS 203 §7.2).** `Erc8441/Scheme3Bytes.lean:341 ekCheck` is VCVio's FFI-free `encapsulationKeyCheck`
+  at ML-KEM-1024; `Erc8441/Scheme3Bytes.lean:344 ekCheck_keygenInternal`: honest keys pass. The check is
+  defined and replayed (V3-19) but applied by nothing else: `decodeMetaAddress` accepts a
+  size-correct key that fails it, and so does the byte sender of bridge (c), whereas the
+  reference sender rejects such a key (`_encaps_internal` raises). This does not affect bridge
+  (c), whose keys are honest.
+* **Seed envelope (§2.1).** `Erc8441/Scheme3Bytes.lean:400 seedSplit` rejects lengths other than 128, then a
+  `spending_seed` equal to `viewing_ec_seed`, `d` or `z`, then secrets outside `[1, n − 1]`, in
+  the reference implementation's order; `Erc8441/Scheme3Bytes.lean:418 seedSplit_eq_ok`.
+* **Offset base (§1).** `Erc8441/Scheme3Bytes.lean:353 offsetOfBase` is the range check on a supplied base;
+  `Erc8441/Scheme3Bytes.lean:358 offsetScalar_eq_offsetOfBase` ties it to `offsetScalar` without changing it.
+* **Announcement (§2.3).** `Erc8441/Scheme3Bytes.lean:456 encodeAnnouncement` / `Erc8441/Scheme3Bytes.lean:461 decodeAnnouncement`: schemeId 3,
+  the 1601-byte `ephemeralPubKey = epk ‖ ct`, the view tag `metadata[0]`, the 20-byte address;
+  round trip `Erc8441/Scheme3Bytes.lean:481 decodeAnnouncement_encodeAnnouncement`.
+* **Scanner (§2.5, §2.7).** `Erc8441/Scheme3Bytes.lean:570 scanBytes` dispatches on the announcement's schemeId before
+  parsing (`Erc8441/Scheme3Bytes.lean:588 scanBytes_of_schemeId_ne`; the KEM is never inferred from a length), then
+  runs the entry checks (`Erc8441/Scheme3Bytes.lean:613 scanBytes_eq_skipEntry_iff`), ECDH, ML-KEM decapsulation (a
+  parameter), the combiner, the view tag, the range-checked offset and the address. The
+  `ScanOutcome` is distinct per stage, not per cause: a wrong length and an invalid `epk` are
+  both `skipEntry`, an identity stealth point and an address mismatch both `skipAddress`. Only
+  `metadata[0]` is read (`Erc8441/Scheme3Bytes.lean:631 scanBytes_metadata_congr`).
+  Points are computed on coordinates (`addC`, `mulC`), so fixture rows can evaluate them; the
+  identity has `ss_ec` of 32 zero bytes. `scanBytes` accepts `viewingSk = 0` and then hashes
+  those 32 zero bytes as `ss_ec`, where the reference scanner raises an error; `seedSplit` never
+  returns a zero viewing secret.
+
+## Byte-to-game bridges (`Scheme3BytesGame`)
+
+* **(a) Scanner.** `Erc8441/Scheme3BytesGame.lean:269 scanBytes_encodeAnnouncement_eq_matched_iff`: with ML-KEM
+  `Decaps_internal`, the byte scanner on the wire encoding of a typed announcement (one-byte view
+  tag, size-correct ciphertext), for a recipient whose registered `viewing_pk_ec` and `ek` are
+  those of its tracking key, reports `matched` exactly when the typed scheme-3 scan of
+  `erc8441Hybrid1024` finds a secret `k` with the announced view tag and address, the ERC's offset
+  of `k` is valid, and the stealth point is not the identity. The last two are the ERC's skips that
+  the model's total `offsetTotal` and `ethAddress` lack. `Erc8441/Scheme3BytesGame.lean:93 scan_erc8441_eq` and
+  `Erc8441/Scheme3BytesGame.lean:106 true_mem_support_scan_erc8441_iff` compute the typed scan. The bridge is stated
+  for `encodeAnnouncement ann` only, not for arbitrary wire bytes, and its hypotheses `hview` and
+  `hek` (the registered keys are those of the tracking key) have no witness from honest key
+  generation: the model's `viewingPublicOfSecret` and `encapsulationPublicOfSecret` are
+  parameters.
+* **(b) Combiner.** `Erc8441/Scheme3BytesGame.lean:196 scanSecret_eq_concreteCombine`: the bytes the scanner hashes are the
+  `concreteCombine secp256k1Packers1024 erc8441Ds` preimage of the decoded values. Decoded keys
+  and ciphertexts are size-correct (`Erc8441/Scheme3Bytes.lean:273 decodeMetaAddress_sound`,
+  `Erc8441/Scheme3BytesGame.lean:220 decodeAnnouncement_sound`), so on decoded inputs the preimage determines all six
+  combiner inputs (`Erc8441/Scheme3BytesGame.lean:241 decoded_combineInput_injective`).
+* **(c) Passive game.** `Erc8441/Scheme3BytesGame.lean:363 unlinkAdvantage_onBytes_eq`: the unlinkability game in which keys
+  are published as 1634-byte meta-addresses, the sender decodes the registered bytes and the
+  adversary sees only bytes has the typed advantage of the named adversary
+  `Erc8441/Scheme3BytesGame.lean:357 byteAdvTyped`, when honest meta-addresses decode back
+  (`Erc8441/Scheme3BytesGame.lean:382 decodeMetaAddress_keygen_erc8441`). `Erc8441/Scheme3BytesGame.lean:408 erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le`
+  carries the capstone `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` to the byte game with the
+  same residual terms, adding a spending-key generator that avoids the identity;
+  `Erc8441/Scheme3BytesGame.lean:473 erc8441_scheme3_mlkem1024_byte_hypotheses_inhabited` is its inhabitance witness.
+  The byte scheme `StealthScheme.onBytes` scans with the typed model scan on the decoded
+  announcement, not with `scanBytes`; the unlinkability game does not run the scanner.
+* **(d) Combiner random oracle on bytes.** `Erc8441/Scheme3BytesGame.lean:567 erc8441CombinerEncoding` instantiates VCVio's
+  `RandomOracleEncoding`: SHA3-256 as one random oracle on byte strings encodes the typed
+  combiner oracle `KEM.combinerSpec`. A raw byte string that is a combiner preimage is read as
+  the size-correct typed query it encodes: every preimage has one
+  (`Erc8441/Scheme3BytesGame.lean:531 exists_mem_erc8441CombinerDomain_preimage_eq`, because the packers pad and
+  truncate to 1568 bytes and every 1568-byte block splits as 1536 + 32 and as 1408 + 160), under
+  `Nat.Prime p` exactly one (`Erc8441/Scheme3BytesGame.lean:553 erc8441CombinerPreimage_injOn`), and no other is ever
+  returned (`Erc8441/Scheme3BytesGame.lean:588 erc8441CombinerEncoding_route_mem`).
+  `Erc8441/Scheme3BytesGame.lean:700 erc8441_combiner_bytesRO_evalDistEq_typedRO`: a computation whose typed combiner
+  queries all have a size-correct key and ciphertext
+  (`Erc8441/Scheme3BytesGame.lean:619 Erc8441CombinerQueryInDomain`, a condition on the queries it issues) has the same
+  output distribution in the byte-level random oracle model as with the typed oracle. Its raw
+  byte queries are unrestricted, so it may hash a combiner preimage itself; the witness
+  `Erc8441/Scheme3BytesGame.lean:723 erc8441_combiner_bytesRO_hypotheses_inhabited` is such a computation.
+  `Erc8441/Scheme3BytesGame.lean:673 erc8441_combiner_bytesRO_le_typedRO` is the event bound from VCVio, whose clash term
+  vanishes because the typed world caches size-correct queries only
+  (`Erc8441/Scheme3BytesGame.lean:627 erc8441CombinerEncoding_typedCache_mem`) and the packers are injective on them
+  (`Erc8441/Scheme3BytesGame.lean:608 not_clash_erc8441CombinerEncoding`); both runs are total, so the bound for every
+  event is an equality. Not covered: a computation that makes a typed query with a key or
+  ciphertext of another size, which shares its preimage with a size-correct query.
+
+## Fixture replay (`Erc8441WireVectors`)
+
+The byte functions run on the pinned `data/1024/section-{1,2}.json` rows: V1-03/04/05, V3-01,
+V3-02, V3-02a, V3-10, the secp256k1 keys of V3-09, V3-03 and the entry checks of V3-15 and V3-18
+(with the for-every-recipient rows `v315_skip_at_entry` and `v318_skip_at_entry` built on them)
+by `decide +kernel` (axiom-guarded; the long inputs are written as numerals, `natBA`); V3-11,
+V3-12, V3-19 (`ekCheck` is `false` on the ek of ACVP tcId 156 and `true` on tcId 158), the 1024
+combiner bindings V3-05, V3-06a, V3-06b, V3-07 and the scanner rows V3-14 and V3-17
+(decapsulation replaced by the fixture's `ss_pq`; that the scanner derives the fixture's
+`expect.ss` is not replayed) by `native_decide`, because hashing or splitting the 1601- and
+1634-byte fields exceeds the kernel's memory. V3-08a's "same view tag" is `Erc8441/Erc8441WireVectors.lean:368 v308a_metadata_same_outcome`
+for every recipient. ML-KEM key generation, encapsulation and decapsulation (V3-06, V3-09's `ek`,
+V3-20, V3-08a's outcome) stay excluded. `lean/scripts/check_fixture_sync.py` checks in CI that
+every hex literal of at least 16 digits in the replay files equals a string value of the pinned
+JSON fixtures.
 
 ## Packing: active fixed-width 1024 witness
 
@@ -30,8 +132,9 @@ packers: `t̂ ‖ ρ` is 1536 + 32 bytes and `u ‖ v` is 1408 + 160 bytes, each
 outputs belong to those size-correct domains. The legacy `combinerPackers_injOn_witness` remains
 the 768-width witness.
 
-This is not a full byte-to-game bridge: arbitrary query-domain membership, byte-to-game
-equivalence, and full wire conformance are not proved.
+Decoded inputs lie in these domains (bridge (b) above). Bridge (d) requires the typed combiner
+queries of a computation to lie in them and puts no condition on its raw byte queries. Full wire
+conformance is not claimed.
 
 ## Point codec, address and concrete packers
 
@@ -46,15 +149,15 @@ addition and double-and-add equal to Mathlib's `+` and `•` (`toXY_add`, `toXY_
 packers, `ss_ec` as `xCoordBytes`) with `secp256k1Packers1024_injOn` on the size-correct ML-KEM
 domains, and `erc8441_scheme3_mlkem1024_unlinkAdvantage_le`, the retry capstone with every byte
 function fixed to the ERC's. Its residual terms are unchanged; its hypotheses are jointly
-satisfiable given the SEC 2 facts (`erc8441_scheme3_mlkem1024_hypotheses_inhabited`), which stay
-unproved.
+satisfiable given the SEC 2 facts (`erc8441_scheme3_mlkem1024_hypotheses_inhabited`), which
+`Secp256k1Sec2` proves; `Erc8441Sec2Closed` restates both theorems with them discharged.
 
 `Secp256k1CodecVectors` replays the section-2 fixtures V3-04, V3-13 and V3-16, and the
 point-validation parts of V3-03, V3-12 and V3-18 (the 33-byte points run through
 `decompressPoint`), including `erc8441StealthAddress` and `xCoordBytes` on V3-16 and V3-04. The
-meta-address outcomes of V3-03 and V3-12 and the scanner outcome of V3-18 stay excluded: the
-meta-address decoder and the scanner are not implemented. Decode-only rows are `decide +kernel`;
-hash and scalar-multiplication rows are `native_decide` and not axiom-guarded.
+meta-address outcomes of V3-03 and V3-12 and the scanner outcome of V3-18 are replayed in
+`Erc8441WireVectors` (above). All rows of `Secp256k1CodecVectors` are `decide +kernel` and
+axiom-guarded.
 
 ## Conditional passive active-1024 unlinkability
 
@@ -103,8 +206,10 @@ not the ciphertext-only CPA term.
 
 ## Separate active obligations
 
-Restricted preimage injectivity is not a byte-to-tuple oracle game equivalence. The live-oracle
-concrete-to-ROM bridge also remains unproved; the passive `primitiveIdealization` term does not
+Bridge (d) identifies the byte-level and the typed combiner random oracles for computations
+whose typed queries are size-correct: equal output distributions, inside the random oracle
+model. The live-oracle
+concrete-to-ROM bridge remains unproved; the passive `primitiveIdealization` term does not
 supply it. See `fo-anonymity-lift.md` for the boundary of the existing SPR-CCA decomposition.
-The offset, view tag and address functions have executable definitions, but no end-to-end
-transfer from the deployed wire format to scheme-3 unlinkability follows.
+The passive capstone transfers to the byte game (bridge (c)); it keeps the capstone's residual
+terms and its model of ML-KEM, and says nothing about active attacks or a deployed implementation.

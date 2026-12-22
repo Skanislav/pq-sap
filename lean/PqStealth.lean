@@ -48,6 +48,7 @@ import PqStealth.Erc8441.AddressBlinding
 import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441VectorReplay
+import PqStealth.Erc8441.Erc8441WireVectors
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.MLKEM1024ReferenceChecks
@@ -56,6 +57,8 @@ import PqStealth.Erc8441.OffsetRetry
 import PqStealth.Erc8441.OffsetSampler
 import PqStealth.Erc8441.ScannerErc
 import PqStealth.Erc8441.ScannerTiming
+import PqStealth.Erc8441.Scheme3Bytes
+import PqStealth.Erc8441.Scheme3BytesGame
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors

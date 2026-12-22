@@ -5,6 +5,9 @@ ETHDILITHIUM/
 # python venv (durable, do not commit)
 python/.venv/
 
+# python bytecode
+__pycache__/
+
 # pnpm store when configured to a workspace-local directory
 .pnpm-store/
 

@@ -75,3 +75,29 @@ jobs:
 
       - name: Check Lean ↔ docs citations are in sync
         run: python3 scripts/check_citations.py
+
+  reference-vectors:
+    name: ERC-8441 reference vectors + Lean fixture sync
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install the reference implementation's dependencies
+        run: pip install -r python/erc8441_ref/requirements.txt
+
+      # Replays every pinned section-1/section-2 row against the Python
+      # reference implementation; exits non-zero on any failed row.
+      - name: Run the reference vectors
+        run: cd python/erc8441_ref && python run_vectors.py
+
+      # Every hex literal replayed in Lean must be a pinned fixture value.
+      - name: Check Lean fixture literals against the pinned JSON
+        run: python3 lean/scripts/check_fixture_sync.py

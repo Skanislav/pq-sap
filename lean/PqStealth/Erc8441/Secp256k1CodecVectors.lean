@@ -75,16 +75,21 @@ theorem v303_points :
   decide +kernel
 
 /-- V3-18: each malformed `epk` (tags `0x05`, `0x04`, `0x00`; `x = 5`; `x = p + 1`) is rejected,
-and the honest `epk` is accepted. -/
+and the honest `epk` is accepted. The 33-byte points are the leading bytes of the fixture's
+`ephemeralPubKey` values. -/
 theorem v318_epk :
+    -- fixture-slice
     (decodeHex "05466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27").isSome
       = false ∧
+    -- fixture-slice
     (decodeHex "04466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27").isSome
       = false ∧
+    -- fixture-slice
     (decodeHex "00466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27").isSome
       = false ∧
     (decodeHex "020000000000000000000000000000000000000000000000000000000000000005").isSome
       = false ∧
+    -- fixture-slice
     (decodeHex "02fffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc30").isSome
       = false ∧
     (decodeHex "02466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f27").isSome
@@ -95,6 +100,7 @@ theorem v318_epk :
 encoding without its `0x04` prefix) and re-encodes to itself. -/
 theorem v313_decode_uncompressed :
     (decodeHex "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df").map xyBytes
+      -- fixture-slice: `x ‖ y` of the uncompressed encoding
       = some (hexBA ("f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df" ++
           "b51f7b778392cdab010c0343e28b4f4cb7eb5d2f58e69f2ec254ae4ae26e8262")) ∧
     (decodeHex "02f9a19084947b2e9d7ff76e2fe04657f7add01b6816cf5cf904064459e2d677df").map
