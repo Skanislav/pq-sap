@@ -80,10 +80,8 @@ Counting oracle queries alone does not bound internal computation. Cite
 the per-adversary reductions rather than a blanket small bound. The scoped
 active simulator equivalence in `CCAHybridReal` and the conditional `UKG`
 reduction do not establish hybrid ANO-CCA. The active target is ERC-8441
-schemeId 3 → ML-KEM-1024, per the confirmed forthcoming update. The currently
-published [EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441) still
-specifies ML-KEM-768; this checkout does not claim current conformance or
-deployed 1024 behavior. No concrete 1024 security/failure bound or KEM
+schemeId 3 → ML-KEM-1024, as updated in ethereum/ERCs `c5fab622` (2026-12-22);
+this checkout does not claim wire conformance or deployed 1024 behavior. No concrete 1024 security/failure bound or KEM
 reduction follows from parameter selection or vector replay. See the [Lean
 overview](../../lean/README.md).
 

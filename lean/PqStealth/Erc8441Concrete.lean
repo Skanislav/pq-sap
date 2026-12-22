@@ -26,8 +26,8 @@ with fail-on-out-of-range — an `Option Scalar`, NOT mod-reduction (§1.3
 diff vs ERC-5564); view tag = first byte of SHA-256 under its own domain
 (§1.3); meta-address `spending_pk ‖ viewing_pk_ec ‖ ek` = 1634 B for the
 active repository target (§2.2, ek = 1568 B per ML-KEM-1024); announcement
-payload `epk ‖ ct` = 1601 B (§2.3); seed envelope 128 B. The currently
-published Draft EIP differs and still specifies ML-KEM-768.
+payload `epk ‖ ct` = 1601 B (§2.3); seed envelope 128 B. These match ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22); this
+module does not prove wire conformance.
 -/
 
 open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak

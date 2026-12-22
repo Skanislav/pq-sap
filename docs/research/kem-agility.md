@@ -2,10 +2,8 @@
 
 The goal is to reuse the Lean receiving-side proofs when implementing new
 stealth-address schemes. The active target is ERC-8441 schemeId 3 → ML-KEM-1024,
-per the confirmed forthcoming update. The currently published
-[EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441) still specifies
-ML-KEM-768; this checkout targets that forthcoming change, not currently
-deployed 1024 behavior or current wire conformance. The
+as updated in ethereum/ERCs `c5fab622` (2026-12-22). This checkout does not
+establish deployed 1024 behavior or wire conformance. The
 [post-quantum stealth-address research series](https://ethresear.ch/t/pq-anonymity-for-stealth-address-protocol/26094)
 discusses six schemes and motivates the shared proof layer; this repository
 does not claim coverage of all six.

@@ -3,12 +3,11 @@ import PqStealth.MLKEM
 import PqStealth.ByteSplit
 
 /-!
-# Scheme-3 wire-format invariants (repository target: forthcoming ERC-8441 update)
+# Scheme-3 wire-format invariants (ML-KEM-1024 profile)
 
 The active repository target binds explicit schemeId 3 announcements to the
-confirmed forthcoming ML-KEM-1024 profile. The currently published Draft EIP
-still describes ML-KEM-768; these repository-target facts are not claims about
-that draft or deployed behavior. Dispatch is by the explicit profile, never by
+ML-KEM-1024 profile of ERC-8441 (ethereum/ERCs `c5fab622`, 2026-12-22); these
+facts are not claims of wire conformance or deployed behavior. Dispatch is by the explicit profile, never by
 payload length.
 
 `Scheme3.lean` models the typed announcement. This module adds fixed-width

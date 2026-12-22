@@ -3,8 +3,8 @@
 Plain status of the gap between `Erc8441Concrete` (bytes) and `Scheme3` / the
 abstract hybrid theorems. This records the proved links and remaining limits;
 it does not claim an end-to-end byte-to-game correspondence. SchemeId 3 → ML-KEM-1024
-is the active target per the confirmed forthcoming update; the published draft
-still says ML-KEM-768, and this note does not claim current wire conformance.
+is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
+2026-12-22); this note does not claim wire conformance.
 
 ## Connected (proved)
 

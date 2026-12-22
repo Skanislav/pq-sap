@@ -8,7 +8,8 @@ import Extern.MLKEM.Instance
 # ML-KEM adapters and historical ML-KEM-768 bounds
 
 The active repository target binds schemeId 3 to ML-KEM-1024, exposed as
-`mlkem1024KEM`; the currently published EIP draft still specifies ML-KEM-768.
+`mlkem1024KEM`; ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22)
+specifies ML-KEM-1024 for schemeId 3.
 This module supplies KEM adapters, not the wire dispatcher.
 
 Proved for both parameter sets: the concrete ciphertext type is infinite, so a

@@ -3,10 +3,9 @@
 [![Lean](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml/badge.svg)](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml)
 
 Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development targets
-ERC-8441 schemeId 3 → ML-KEM-1024, per the confirmed forthcoming update. The
-currently published [EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441)
-still specifies ML-KEM-768. This checkout targets the forthcoming change and
-does not claim current wire conformance or deployed ML-KEM-1024 behavior.
+ERC-8441 schemeId 3 → ML-KEM-1024, as updated in ethereum/ERCs
+`c5fab622` (2026-12-22). This checkout does not claim wire conformance or
+deployed ML-KEM-1024 behavior.
 [README](../README.md) states the proof boundary. Reviewing proofs does not
 require building Lean: headline statements and frozen axioms are listed in
 [`PqStealth/Axioms.lean`](PqStealth/Axioms.lean).

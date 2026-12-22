@@ -44,10 +44,9 @@ import PqStealth.Axioms
 
 /-! # PqStealth: active SchemeId 3 ML-KEM-1024 target
 
-The repository targets the confirmed forthcoming ERC-8441 update that binds
-explicit schemeId 3 to ML-KEM-1024. The currently published Draft EIP still
-describes ML-KEM-768; this target does not claim conformance to that draft or
-deployed behavior. The separately named legacy 768 reductions and vectors are
+The repository targets ERC-8441 as updated in ethereum/ERCs `c5fab622`
+(2026-12-22), which binds explicit schemeId 3 to ML-KEM-1024; this target does
+not claim wire conformance or deployed behavior. The separately named legacy 768 reductions and vectors are
 not the active binding. The 1024 statements preserve their conditional
 assumptions and do not establish concrete KEM security or correctness bounds.
 Importing this module runs the axiom audit in `PqStealth.Axioms`.
