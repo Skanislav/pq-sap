@@ -511,9 +511,9 @@ translation step needs no further assumption. Four summands stay unreduced: both
 hypotheses `hPrim` and `hKeyIdeal` also remain. No term depends on secp256k1 or ECDH hardness: the
 ECDH ciphertext `r·G` is independent of the recipient, so ciphertext anonymity rests on ML-KEM
 alone. `viewTag`, `h`, `addrOf`, `f`, `ds` and the packers `pk` are arbitrary parameters, not the
-ERC's SHA-256 view-tag and offset derivations or keccak address. `h` is total here; the ERC's
-partial offset is not modelled. No numeric bound on any residual term is given. This is a
-conditional bound, not a closure of the unlinkability gap. -/
+ERC's SHA-256 view-tag and offset derivations or keccak address. `h` is total here; `OffsetRetry`
+adds the ERC's partial offset as a retrying announcement. No numeric bound on any residual term is
+given. This is a conditional bound, not a closure of the unlinkability gap. -/
 theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding
     {K Address ViewTag : Type}
     [DecidableEq ViewTag] [DecidableEq Address]

@@ -130,7 +130,29 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   a zero or out-of-range hash) and the sender's behaviour when it fails (aborting or retrying
   conditions the shared secret on success); the ERC offset lying in `[1, n-1]` while the ideal
   scalar ranges over all of `ZMod n`; and the case `s + h ≡ 0 (mod n)`, where the point is the
-  identity. None of these gaps is bounded in Lean.
+  identity. The retry bridge below bounds the offset-failure case, conditionally on `pBad`; the
+  other gaps are not bounded in Lean.
+- **Offset rejection.** `OffsetRetry` models the ERC's failing `offsetScalar` (zero or `≥ n`
+  hash) as a retrying announcement (`KEM.withRetry`, at most `fuel + 1` attempts, any fuel). The
+  retrying scheme's unlinkability advantage is at most the plain scheme's plus `2 * pBad`
+  (`unlinkAdvantage_withRetry_le`), where `pBad` bounds the chance that one encapsulation yields
+  an invalid offset, for every honest key (`hbad`).
+  `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_retry` combines this with the
+  address-blinding capstone; the offset is computed from the 32-byte hybrid `ss` as the ERC
+  hashes it (`vecToByteArray`), through the total scalar `offsetTotal`. The same coupling gives
+  `KEM.withRetry_correctOnSupport`, δ-correctness at `δ + pBad` (`KEM.withRetry_deltaCorrect`)
+  and a false-positive rate at most `+ pBad` (`falsePositiveRate_ofKEMFull_withRetry_le`).
+  `pBad` is a hypothesis; no small value is proved. `rejectBound_one` inhabits it at `pBad = 1`,
+  and every `pBad ≥ 1/2` makes the unlinkability bound trivial. `2^256 − n + 1` of the `2^256`
+  digests fail; the ERC's "below 2^-127" is a heuristic for a uniformly random digest. A small
+  `pBad` for SHA-256 on honest shared secrets would need a hash model (e.g. a random oracle) that
+  the repository does not provide. The sender is fuel-truncated, not the ERC's rejection sampler,
+  and the proofs use only that it agrees with a plain encapsulation when the first attempt is
+  valid. If every attempt fails, the model publishes the last one with offset `0`, which is the
+  address of the registered spending key. The ERC never publishes that; the model's scanner
+  (`StealthScheme.ofKEMFull`) accepts it, whereas an ERC scanner skips announcements whose offset
+  derivation fails (ERC §2.7). The bounds cover the event. Only the final announcement is
+  observable: the number of attempts and the sender's timing are outside the model.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.

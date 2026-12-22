@@ -10,9 +10,9 @@ whole auxiliary data and not on the shared secret alone: the adversary sees an a
 from one recipient's key and must not tell which. For an address of the ERC-8441 shape
 `addr((s + h(k)) · G)` this is a question about the blinding scalar `h(k)`. The model takes
 `h` total. The ERC's offset is partial: `Erc8441.offsetScalar` fails when the hash is `0` or
-`≥ n`, and reduction mod `n` is forbidden. Not modelled, and not bounded here: that rejection
-step; the sender's behaviour when it fails (aborting or retrying conditions the shared secret
-on success); the ERC offset lying in `[1, n-1]` while the ideal scalar ranges over all of
+`≥ n`, and reduction mod `n` is forbidden. This module does not model that rejection step;
+`OffsetRetry` adds it as a retrying announcement on top of a total `h`.
+Not bounded here: the ERC offset lying in `[1, n-1]` while the ideal scalar ranges over all of
 `ZMod n`; and the case `s + h(k) ≡ 0`, where the point is the identity.
 
 This module reduces that term, for any adversary, to one named hybrid step:
@@ -247,7 +247,7 @@ open PqStealth.Erc8441 MLKEM MLKEM.Concrete
 /-- A stealth address of the ERC-8441 §2.4 shape: a map `addrOf` applied to the point
 `P + h(k) · G`, where `P` is the recipient's spending public key and `h(k)` a total blinding
 scalar derived from the shared secret. The ERC's partial offset (`Erc8441.offsetScalar`) is not
-modelled. -/
+modelled here; `OffsetRetry` instantiates `h` with `Erc8441.offsetTotal` and adds the retry. -/
 noncomputable def secp256k1StealthAddress (hp : Nat.Prime Secp256k1.p)
     (hord : PointOrderDividesN hp) {HybridSecret Address : Type}
     (addrOf : Secp256k1Point → Address) (h : HybridSecret → ZMod Secp256k1.n) :
