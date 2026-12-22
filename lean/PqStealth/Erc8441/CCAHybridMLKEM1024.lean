@@ -1,6 +1,8 @@
 import PqStealth.Hybrid.CCAHybridBound
 import PqStealth.KEM.MatchOracle
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
+import PqStealth.Erc8441.ScannerTiming
+import PqStealth.Erc8441.Secp256k1Sec2
 
 /-!
 # CCA anonymity of the secp256k1 ‖ ML-KEM-1024 random-oracle hybrid
@@ -19,7 +21,11 @@ hypotheses; none is estimated.
 
 The match-oracle corollaries (`hybrid_ANO_PCA_Advantage_le`, generic, and
 `mlkem1024_hybrid_ANO_PCA_Advantage_le`) bound the ANO-PCA advantage of a match-oracle adversary
-by the same terms at its embedded CCA adversary.
+by the same terms at its embedded CCA adversary. The scan-stage corollaries
+(`hybrid_ANO_STAGE_Advantage_le`, `mlkem1024_hybrid_ANO_STAGE_Advantage_le`) do the same for a
+stage-oracle adversary (`ScannerTiming`), which models scanner timing under data-independent
+primitives. `mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2` discharges the SEC 2 facts with
+`Secp256k1Sec2`.
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal
@@ -65,6 +71,40 @@ theorem hybrid_ANO_PCA_Advantage_le
             (reductionD kem₁ kem₂ p₁ p₂
               (adv.toANO_CCA.toUpstream (hybridRO (K := K) kem₁ kem₂ p₁ p₂))))) := by
   rw [ANO_PCA_Advantage_eq_ANO_CCA, ANO_CCA_Advantage_eq_upstream]
+  exact ENNReal.ofReal_toReal_le.trans (hybrid_ANO_CCA_Advantage_le kem₁ kem₂ p₁ p₂ d₁ d₂ _ hq
+    hd₁ hd₂ hpk₁ hpk₂ hγ hδ hfr)
+
+omit [DecidableEq K] in
+/-- **Scan-stage anonymity of the random-oracle hybrid.** A stage-oracle (ANO-STAGE) adversary,
+which learns how far each recipient's scan of a queried announcement gets, is bounded by the CCA
+bound of its embedding `(adv.toANO_CCA stageFn).toUpstream`, which spends one decapsulation query
+per stage query. -/
+theorem hybrid_ANO_STAGE_Advantage_le {Aux : Type}
+    [OracleSpec.AnswerMeasure (combinerROSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K)]
+    (stageFn : PK₁ × PK₂ → Aux → K → ScanStage)
+    (adv : ANO_STAGE_Adversary (combinerROSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) (PK₁ × PK₂) (C₁ × C₂) Aux)
+    {qPre qPost qDpre : Nat} {γ δ₂ : ℝ≥0∞}
+    (hq : MakesAtMostCombinerQueries kem₁ kem₂ p₁ p₂
+      ((adv.toANO_CCA stageFn).toUpstream (hybridRO (K := K) kem₁ kem₂ p₁ p₂)) qPre qPost qDpre)
+    (hd₁ : DecapsFn kem₁ d₁) (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
+    (hpk₁ : kem₁.PublicKeyBound p₁) (hpk₂ : kem₂.PublicKeyBound p₂)
+    (hγ : CtSpread kem₂ γ) (hδ : CorrectnessError kem₂ δ₂) (hfr : CiphertextFreeRider kem₁) :
+    ENNReal.ofReal (ANO_STAGE_Advantage (hybridRO (K := K) kem₁ kem₂ p₁ p₂) stageFn
+        (hybridRuntime (K := K)) adv) ≤
+      KEMScheme.ANO_CCA_Advantage (kem := kem₂) ProbCompRuntime.probComp
+          ((reductionB kem₁ kem₂ p₁ p₂
+            ((adv.toANO_CCA stageFn).toUpstream
+              (hybridRO (K := K) kem₁ kem₂ p₁ p₂))).toUpstream kem₂) +
+        2 * (keyCollisionProb kem₁ kem₂ + qDpre * γ + δ₂ +
+          (KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp
+              (reductionC kem₁ kem₂ p₁ p₂
+                ((adv.toANO_CCA stageFn).toUpstream (hybridRO (K := K) kem₁ kem₂ p₁ p₂))) +
+            ((qPre + qPost : Nat) : ℝ≥0∞) / (Fintype.card K₂ : ℝ≥0∞)) +
+          ENNReal.ofReal (UKG_Advantage kem₂ ProbCompRuntime.probComp (qPre + qPost)
+            (reductionD kem₁ kem₂ p₁ p₂
+              ((adv.toANO_CCA stageFn).toUpstream
+                (hybridRO (K := K) kem₁ kem₂ p₁ p₂))))) := by
+  rw [ANO_STAGE_Advantage_eq_ANO_CCA, ANO_CCA_Advantage_eq_upstream]
   exact ENNReal.ofReal_toReal_le.trans (hybrid_ANO_CCA_Advantage_le kem₁ kem₂ p₁ p₂ d₁ d₂ _ hq
     hd₁ hd₂ hpk₁ hpk₂ hγ hδ hfr)
 
@@ -235,6 +275,41 @@ theorem mlkem1024_hybrid_ANO_PCA_Advantage_le (hp : Nat.Prime Secp256k1.p)
     (secp256k1KEM_publicKeyBound hp hord hn xCoordBytes) mlkem1024KEM_publicKeyBound hγ hδ
     (secp256k1KEM_freeRider hp hord hn xCoordBytes)
 
+/-- **Scan-stage anonymity of the secp256k1 ‖ ML-KEM-1024 random-oracle hybrid.** The ANO-STAGE
+advantage of a stage-oracle adversary is at most the bound of
+`mlkem1024_hybrid_ANO_CCA_Advantage_le` at its embedded CCA adversary. -/
+theorem mlkem1024_hybrid_ANO_STAGE_Advantage_le (hp : Nat.Prime Secp256k1.p)
+    (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) {Aux : Type}
+    (stageFn : Secp256k1Point × EncapsulationKey mlkem1024 mlkem1024Encoding → Aux →
+      SharedSecret → ScanStage)
+    (adv : KEM.ANO_STAGE_Adversary
+      (KEM.combinerROSpec Secp256k1Point (EncapsulationKey mlkem1024 mlkem1024Encoding)
+        Secp256k1Point (Ciphertext mlkem1024 mlkem1024Encoding) (Vector UInt8 32) SharedSecret
+        SharedSecret)
+      (Secp256k1Point × EncapsulationKey mlkem1024 mlkem1024Encoding)
+      (Secp256k1Point × Ciphertext mlkem1024 mlkem1024Encoding) Aux)
+    {qPre qPost qDpre : Nat} {γ δ₂ : ℝ≥0∞}
+    (hq : KEM.MakesAtMostCombinerQueries (secp256k1KEM hp hord hn xCoordBytes) mlkem1024KEM
+      (secp256k1PublicOfSecret hp hord) (fun dk => dk.ekPKE)
+      ((adv.toANO_CCA stageFn).toUpstream (secp256k1MLKEM1024HybridRO hp hord hn))
+      qPre qPost qDpre)
+    (hγ : KEM.CtSpread mlkem1024KEM γ) (hδ : KEM.CorrectnessError mlkem1024KEM δ₂) :
+    ENNReal.ofReal (KEM.ANO_STAGE_Advantage (secp256k1MLKEM1024HybridRO hp hord hn) stageFn
+        KEM.hybridRuntime adv) ≤
+      mlkem1024HybridAnoTerm hp hord hn
+          ((adv.toANO_CCA stageFn).toUpstream (secp256k1MLKEM1024HybridRO hp hord hn)) +
+        2 * (KEM.keyCollisionProb (secp256k1KEM hp hord hn xCoordBytes) mlkem1024KEM +
+          qDpre * γ + δ₂ +
+          (mlkem1024HybridIndTerm hp hord hn
+              ((adv.toANO_CCA stageFn).toUpstream (secp256k1MLKEM1024HybridRO hp hord hn)) +
+            ((qPre + qPost : Nat) : ℝ≥0∞) / (Fintype.card SharedSecret : ℝ≥0∞)) +
+          mlkem1024HybridUkgTerm hp hord hn (qPre + qPost)
+            ((adv.toANO_CCA stageFn).toUpstream (secp256k1MLKEM1024HybridRO hp hord hn))) :=
+  KEM.hybrid_ANO_STAGE_Advantage_le _ _ _ _ (secp256k1Decaps hp hord xCoordBytes) mlkem1024Decaps
+    stageFn adv hq (secp256k1KEM_decapsFn hp hord hn xCoordBytes) mlkem1024KEM_decapsFn
+    (secp256k1KEM_publicKeyBound hp hord hn xCoordBytes) mlkem1024KEM_publicKeyBound hγ hδ
+    (secp256k1KEM_freeRider hp hord hn xCoordBytes)
+
 /-- The adversary that makes no query and always guesses `false`. -/
 def secp256k1MLKEM1024ConstAdversary (hp : Nat.Prime Secp256k1.p)
     (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) :
@@ -257,5 +332,43 @@ theorem mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited (hp : Nat.Prime Secp256k1.
     ⟨fun _ _ => isQueryBoundP_pure .., fun _ _ => isQueryBoundP_pure ..,
       fun _ _ _ => isQueryBoundP_pure ..⟩,
     fun _ _ _ _ => prEvent_le_one _, prob_le_one⟩
+
+/-- **CCA anonymity of the secp256k1 ‖ ML-KEM-1024 hybrid, SEC 2 facts discharged.**
+`mlkem1024_hybrid_ANO_CCA_Advantage_le` with `Nat.Prime p`, `PointOrderDividesN` and
+`Nat.Prime n` supplied by `Secp256k1Sec2`. The ML-KEM-1024 terms, `γ` and `δ₂` stay open. -/
+theorem mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2
+    (A : (secp256k1MLKEM1024HybridRO Secp256k1.p_prime secp256k1_pointOrderDividesN
+      Secp256k1.n_prime).ANO_CCA_Adversary)
+    {qPre qPost qDpre : Nat} {γ δ₂ : ℝ≥0∞}
+    (hq : KEM.MakesAtMostCombinerQueries
+      (secp256k1KEM Secp256k1.p_prime secp256k1_pointOrderDividesN Secp256k1.n_prime xCoordBytes)
+      mlkem1024KEM (secp256k1PublicOfSecret Secp256k1.p_prime secp256k1_pointOrderDividesN)
+      (fun dk => dk.ekPKE) A qPre qPost qDpre)
+    (hγ : KEM.CtSpread mlkem1024KEM γ) (hδ : KEM.CorrectnessError mlkem1024KEM δ₂) :
+    (secp256k1MLKEM1024HybridRO Secp256k1.p_prime secp256k1_pointOrderDividesN
+        Secp256k1.n_prime).ANO_CCA_Advantage KEM.hybridRuntime A ≤
+      mlkem1024HybridAnoTerm Secp256k1.p_prime secp256k1_pointOrderDividesN Secp256k1.n_prime A +
+        2 * (KEM.keyCollisionProb
+            (secp256k1KEM Secp256k1.p_prime secp256k1_pointOrderDividesN Secp256k1.n_prime
+              xCoordBytes) mlkem1024KEM +
+          qDpre * γ + δ₂ +
+          (mlkem1024HybridIndTerm Secp256k1.p_prime secp256k1_pointOrderDividesN
+              Secp256k1.n_prime A +
+            ((qPre + qPost : Nat) : ℝ≥0∞) / (Fintype.card SharedSecret : ℝ≥0∞)) +
+          mlkem1024HybridUkgTerm Secp256k1.p_prime secp256k1_pointOrderDividesN Secp256k1.n_prime
+            (qPre + qPost) A) :=
+  mlkem1024_hybrid_ANO_CCA_Advantage_le _ _ _ A hq hγ hδ
+
+/-- **Non-vacuity of `mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2`.** Its hypotheses hold together
+at the SEC 2 facts (the query-free adversary, `γ = δ₂ = 1`); no ML-KEM-1024 value is given. -/
+theorem mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2 :
+    ∃ (A : (secp256k1MLKEM1024HybridRO Secp256k1.p_prime secp256k1_pointOrderDividesN
+        Secp256k1.n_prime).ANO_CCA_Adversary) (γ δ₂ : ℝ≥0∞),
+      KEM.MakesAtMostCombinerQueries
+        (secp256k1KEM Secp256k1.p_prime secp256k1_pointOrderDividesN Secp256k1.n_prime xCoordBytes)
+        mlkem1024KEM (secp256k1PublicOfSecret Secp256k1.p_prime secp256k1_pointOrderDividesN)
+        (fun dk => dk.ekPKE) A 0 0 0 ∧
+      KEM.CtSpread mlkem1024KEM γ ∧ KEM.CorrectnessError mlkem1024KEM δ₂ :=
+  mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited _ _ _
 
 end PqStealth

@@ -6,19 +6,21 @@ Start with the [Lean package overview](../README.md) for the module map and veri
 
 These notes explain results represented in the Lean development. The results remain conditional where their stated assumptions require it.
 
-- [`proofs/erc8441-byte-layer-link.md`](proofs/erc8441-byte-layer-link.md) — byte-combiner link and its restricted-domain boundary; not an end-to-end wire-to-game correspondence.
+- [`proofs/erc8441-byte-layer-link.md`](proofs/erc8441-byte-layer-link.md) — byte layer, scanner and byte-to-game bridges; not full wire conformance.
+- [`proofs/sec2-and-kernel-evidence.md`](proofs/sec2-and-kernel-evidence.md) — secp256k1 primality, point count and annihilation; kernel-checked vector rows and the remaining `native_decide` rows.
+- [`proofs/erc-sender-scanner-timing.md`](proofs/erc-sender-scanner-timing.md) — ERC rejection sampler, attempt count, ERC scanner and the scan-stage timing model.
 - [`proofs/kem-generic-security.md`](proofs/kem-generic-security.md) — KEM-generic security layer and scope.
 - [`proofs/spr-two-hop.md`](proofs/spr-two-hop.md) — SPR and two-hop MLWE anonymity reduction, including assumptions and gaps.
 - [`proofs/unintended-key-bound.md`](proofs/unintended-key-bound.md) — unintended-key reduction and remaining assumptions.
 
-## Active-security design and open gaps
+## Active security
 
-These documents analyze limits and candidate directions; they do not establish the missing active-security bounds.
+These documents state the active-security results and their remaining ML-KEM-1024 terms.
 
 - [`active-security/fo-anonymity-lift.md`](active-security/fo-anonymity-lift.md) — design analysis of CCA-context SPR terms.
-- [`active-security/match-oracle-threat-model.md`](active-security/match-oracle-threat-model.md) — match-oracle model and residual active-security threat.
-- [`active-security/cca-hybrid-anonymity.md`](active-security/cca-hybrid-anonymity.md) — parked analysis of hybrid CCA anonymity.
-- [`active-security/cca-hybrid-statement.md`](active-security/cca-hybrid-statement.md) — provisional statement; its main inequality is unfinished and outside the compiled proof set.
+- [`active-security/match-oracle-threat-model.md`](active-security/match-oracle-threat-model.md) — match-oracle model and its bound through hybrid ANO-CCA.
+- [`active-security/cca-hybrid-anonymity.md`](active-security/cca-hybrid-anonymity.md) — proof structure of hybrid CCA anonymity.
+- [`active-security/cca-hybrid-statement.md`](active-security/cca-hybrid-statement.md) — the proved hybrid ANO-CCA statement and its open ML-KEM-1024 terms.
 
 ## Review handoff
 

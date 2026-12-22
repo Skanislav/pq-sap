@@ -15,12 +15,13 @@ The V1 rows (`v101_offset_eq_base`, `v102_offset_big_endian`, `v107_view_tag`) a
 with a per-theorem native axiom that `Axioms.lean` cannot guard: hashing their 2430-byte
 preimages exceeds the kernel's memory (see the note in `Axioms.lean`).
 
-Excluded (no Lean function takes the vector's input, or secp256k1 / ML-KEM is needed):
-* V1-03, V1-04, V1-05: the range check takes a base value; `offsetScalar` only takes `ss` and hashes it, so no base-to-offset function exists to apply.
-* V3-01, V3-11: seed length and meta-address decoding; no keygen or meta-address decoder exists in `Erc8441Concrete`.
-* V3-04, V3-13, V3-16: replayed in `Secp256k1CodecVectors` (ECDH, address, `H_ss`, and the additive tweak).
-* V3-03, V3-12, V3-18: only their point validation (the 33-byte points through `decompressPoint`) is replayed in `Secp256k1CodecVectors`. Their expected outcomes are excluded: V3-03 and V3-12 are meta-address decodes, and no meta-address decoder exists; V3-18, like V3-08a and V3-15, is a scanner outcome (they run ECDH on `ephemeralPubKey`), and no scanner exists in Lean.
-* V3-17: decapsulation (ML-KEM).
+Replayed elsewhere:
+* V1-03, V1-04, V1-05: `offsetOfBase` in `Erc8441WireVectors`.
+* V3-01, V3-02, V3-02a, V3-03, V3-05, V3-06a, V3-06b, V3-07, V3-09, V3-10, V3-11, V3-12, V3-14, V3-15, V3-17, V3-18, V3-19: decoder, seed-split, combiner, `ekCheck` and scanner rows in `Erc8441WireVectors` (scanner rows take the fixture's `ss_pq` as the decapsulation output).
+* V3-08a: metadata invariance only (`scanBytes_metadata_congr`) in `Erc8441WireVectors`; its outcome is excluded, because the fixture does not give its decapsulation.
+* V3-04, V3-13, V3-16, and the point validation of V3-03, V3-12, V3-18: `Secp256k1CodecVectors`.
+
+Excluded: the parts that need ML-KEM execution (keygen, encapsulation, decapsulation and `ss_pq` generation in V3-01, V3-02a, V3-06, V3-06a, V3-09, V3-19, V3-20) and the outcome of V3-08a.
 -/
 
 namespace PqStealth.Erc8441.VectorReplay

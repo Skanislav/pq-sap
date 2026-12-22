@@ -1247,3 +1247,15 @@ module docstring lists them. -/
 
 /-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited
+
+/-- info: 'PqStealth.KEM.hybrid_ANO_STAGE_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybrid_ANO_STAGE_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_STAGE_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_STAGE_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2
