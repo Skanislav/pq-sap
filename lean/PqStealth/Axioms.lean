@@ -605,6 +605,27 @@ none, by design.
 /-- info: 'PqStealth.Erc8441.combinerPackers_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers_injOn_witness
 
+/-- info: 'PqStealth.Erc8441.mlkem1024EkPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024EkPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.mlkem1024CtPacker_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mlkem1024CtPacker_injOn
+
+/-- info: 'PqStealth.Erc8441.combinerPackers1024_injOn_witness' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.combinerPackers1024_injOn_witness
+
+/-- info: 'PqStealth.Erc8441.keygenFromSeed_mlkem1024_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.keygenFromSeed_mlkem1024_mem
+
+/-- info: 'PqStealth.Erc8441.encrypt_mlkem1024_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.encrypt_mlkem1024_mem
+
+/-- info: 'PqStealth.Erc8441.keygenInternal_mlkem1024_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.keygenInternal_mlkem1024_mem
+
+/-- info: 'PqStealth.Erc8441.encapsInternal_mlkem1024_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.encapsInternal_mlkem1024_mem
+
 /-- info: 'PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca
 

@@ -22,16 +22,16 @@ is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
   SHA3-256 to a fixed-width packed preimage. Its passive anonymity specialization holds for any
   packers; it does not rely on injectivity or treat SHA3-256 as a random oracle.
 
-## Packing: restricted legacy witness, not active 1024 injection
+## Packing: active fixed-width 1024 witness
 
-`combinerPackers_injOn_witness` proves restricted injectivity for the legacy
-ML-KEM-768 packers. The `MLKEM1024ReferenceChecks` V3-08 replay checks exact
-expected bytes for the active 1024 target; it does not provide a concrete 1024
-`CombinerPackers` injectivity witness or a full byte-to-game bridge.
-The honest ML-KEM-1024 K-PKE outputs do have proved component lengths in
-`PqStealth.MLKEM` (1536 + 32 bytes for the public key, 1408 + 160 bytes for
-the ciphertext), but this does not provide a concrete point codec or validated
-unrestricted oracle-query domain.
+`combinerPackers1024_injOn_witness` proves restricted injectivity for the active ML-KEM-1024
+packers: `t̂ ‖ ρ` is 1536 + 32 bytes and `u ‖ v` is 1408 + 160 bytes, each packed into a
+1568-byte vector. `keygenFromSeed_mlkem1024_mem` and `encrypt_mlkem1024_mem` show honest K-PKE
+outputs belong to those size-correct domains. The legacy `combinerPackers_injOn_witness` remains
+the 768-width witness.
+
+This is not a full byte-to-game bridge: arbitrary query-domain membership, a concrete point codec,
+byte-to-game equivalence, and full wire conformance are not proved.
 
 ## Completeness and detection
 
