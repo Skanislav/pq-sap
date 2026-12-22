@@ -52,9 +52,10 @@ The four-obligation interface above is the **receiving** half — agreement,
 correctness, confidentiality, anonymity. A KEM that meets all four still may
 not support the *spend* side, and the difference is algebraic.
 
-Construction A derives the stealth key by masking a lattice public key:
-`expandBlind : K → (Fin l → R) × (Fin k → R)` (`ConstructionA.Prims`), and the
-blinded-key identity is stated over an arbitrary **commutative ring**
+Construction A (the earlier scheme-2 design) derived the stealth key by masking a lattice public
+key with ring material `expandBlind : K → (Fin l → R) × (Fin k → R)` expanded from the shared
+secret; its primitives are no longer in the Lean tree. The blinded-key identity is stated over
+an arbitrary **commutative ring**
 (`Blinding.blinded_key_correctness`). So the shared secret must yield `η`-short
 ring elements — a KEM whose secret is an opaque hash output meets the four
 receiving obligations and still cannot instantiate Construction A.

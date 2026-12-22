@@ -19,12 +19,19 @@ are injective on their size-correct domains (`CombinerPackers.InjOn`). Active ML
 legacy ML-KEM-768 witnesses are provided; neither establishes injectivity on unrestricted oracle
 queries.
 
-The legacy 768 ANO-CCA specialization is independent of packer injectivity. The active 1024 theorem
-at the end specializes scheme 3 to the secp256k1 KEM and byte combiner, then uses the conditional
-1024 hybrid bound; it does not require `InjOn`, and holds for every `combine`: the byte
-combiner is a specialization, not a dependency. Only the anonymity term is reduced; the hybrid
-shared-secret-hiding terms and `auxKeyIndependence` stay unreduced. The ECDH shared-secret map, key reconstruction
-functions, SEC 2 facts, and fixed-width packers remain explicit inputs. Neither theorem proves a
+The legacy 768 ANO-CCA specialization is independent of packer injectivity. The active 1024
+results specialize scheme 3 to the secp256k1 KEM and byte combiner, then use the conditional 1024
+hybrid bound; they do not require `InjOn`, and hold for every `combine`: the byte combiner is a
+specialization, not a dependency. `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le`
+reduces only the ciphertext-anonymity term and leaves both shared-secret-hiding terms and
+`auxKeyIndependence` unreduced. The conditional corollary
+`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` replaces `auxKeyIndependence`
+by two `blindingAdvantage` terms, so four summands stay unreduced: two `sharedSecretHiding` and
+two `blindingAdvantage`. No term uses secp256k1 or ECDH hardness: the ECDH ciphertext `r·G` is
+independent of the recipient, so ciphertext anonymity rests on ML-KEM alone. The `_inhabited`
+theorems show each bound's hypotheses are jointly satisfiable at the `secp256k1KEM` instance,
+given the SEC 2 facts. The ECDH shared-secret map, key reconstruction functions, SEC 2 facts,
+fixed-width packers, view tag and blinding hash remain explicit inputs. No theorem proves a
 byte-to-game equivalence.
 
 The concrete SHA3-256 function is deterministic. The witness uses fixed-width byte vectors for
@@ -397,12 +404,116 @@ theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le
     (scheme3AdvReduce spendingPubGen (adv.cipherOf (scheme3Aux viewTag stealthAddress)))
     epsilonPrim epsilonKeyIdeal hPrim hKeyIdeal
 
-/-- The active 1024 scheme-3 capstone with the secp256k1 address of the ERC-8441 shape
+/-- The hypotheses of `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le` are jointly
+satisfiable at the `secp256k1KEM` instance with the honest generator `spendingPubOfScalar`, given
+the SEC 2 facts `hp`, `hord`, `hn`: each idealization residual is bounded by its maximum over the
+two branches. This does not say the residuals are small. -/
+theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited
+    {K ViewTag Address : Type}
+    [DecidableEq ViewTag] [DecidableEq Address]
+    (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp)
+    (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K)
+    (pk : CombinerPackers Secp256k1Point
+      (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      Secp256k1Point (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      K 1568 1568)
+    (ds : ByteArray)
+    (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)
+    (encapsulationPublicOfSecret :
+      MLKEM.DecapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding →
+        MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+    (viewTag : MLKEM.SharedSecret → ViewTag)
+    (stealthAddress : Secp256k1Point → MLKEM.SharedSecret → Address)
+    (adv : StealthScheme.UnlinkAdv
+      (Scheme3MetaAddress Secp256k1Point Secp256k1Point
+        (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding))
+      (Scheme3Announcement Secp256k1Point
+        (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+        ViewTag Address)) :
+    ∃ epsilonPrim epsilonKeyIdeal : ℝ,
+      (∀ b, primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+        MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives
+        (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+          (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+            (adv.cipherOf (scheme3Aux viewTag stealthAddress)))) b ≤ epsilonPrim) ∧
+      (∀ b, keyIdealization MLKEM.Concrete.concreteNTTRingOps
+        MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives
+        (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+          (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+            (adv.cipherOf (scheme3Aux viewTag stealthAddress))))
+        PqStealth.mlkem1024CompressedUniformCiphertext b ≤ epsilonKeyIdeal) ∧
+      (StealthScheme.scheme3
+        (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+          (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+            viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+        viewTag stealthAddress).unlinkAdvantage adv ≤
+        sharedSecretHiding
+          (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+            (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+              viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+          (scheme3Aux viewTag stealthAddress) adv true
+        + auxKeyIndependence
+          (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+            (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+              viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+          (scheme3Aux viewTag stealthAddress) adv
+        + (KEM.mlkem1024SprBound
+            (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+              (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+                (adv.cipherOf (scheme3Aux viewTag stealthAddress))))
+            true epsilonPrim epsilonKeyIdeal
+          + KEM.mlkem1024SprBound
+            (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+              (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+                (adv.cipherOf (scheme3Aux viewTag stealthAddress))))
+            false epsilonPrim epsilonKeyIdeal)
+        + sharedSecretHiding
+          (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+            (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+              viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+          (scheme3Aux viewTag stealthAddress) adv false := by
+  let reduced := KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+    (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+      (adv.cipherOf (scheme3Aux viewTag stealthAddress)))
+  have hPrim : ∀ b, primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced b ≤
+      max (primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced false)
+        (primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced true) := by
+    intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  have hKeyIdeal : ∀ b, keyIdealization MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+      PqStealth.mlkem1024CompressedUniformCiphertext b ≤
+      max (keyIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+          PqStealth.mlkem1024CompressedUniformCiphertext false)
+        (keyIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+          PqStealth.mlkem1024CompressedUniformCiphertext true) := by
+    intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  exact ⟨_, _, hPrim, hKeyIdeal,
+    secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le hp hord hn f pk ds
+      (spendingPubOfScalar hp hord hn) viewingPublicOfSecret encapsulationPublicOfSecret viewTag
+      stealthAddress adv _ _ hPrim hKeyIdeal⟩
+
+/-- Conditional active 1024 scheme-3 bound with the secp256k1 address of the ERC-8441 shape
 `addrOf (P + h(k) · G)` and honest spending keys. The `auxKeyIndependence` term is replaced by
-the two adversary-dependent `blindingAdvantage` terms of `AddressBlinding`; the translation
-step needs no further assumption. The blinding advantages, both shared-secret-hiding terms and
-the two ML-KEM idealization hypotheses remain. `h` is total here; the ERC's partial offset is not
-modelled. No numeric bound on any residual term is given. -/
+the two adversary-dependent `blindingAdvantage` terms of `AddressBlinding`; given `hspend`, the
+translation step needs no further assumption. Four summands stay unreduced: both
+`sharedSecretHiding` terms and both `blindingAdvantage` terms. The ML-KEM idealization
+hypotheses `hPrim` and `hKeyIdeal` also remain. No term depends on secp256k1 or ECDH hardness: the
+ECDH ciphertext `r·G` is independent of the recipient, so ciphertext anonymity rests on ML-KEM
+alone. `viewTag`, `h`, `addrOf`, `f`, `ds` and the packers `pk` are arbitrary parameters, not the
+ERC's SHA-256 view-tag and offset derivations or keccak address. `h` is total here; `OffsetRetry`
+adds the ERC's partial offset as a retrying announcement. No numeric bound on any residual term is
+given. This is a conditional bound, not a closure of the unlinkability gap. -/
 theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding
     {K Address ViewTag : Type}
     [DecidableEq ViewTag] [DecidableEq Address]
@@ -485,6 +596,116 @@ theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding
     hspend (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
       viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)) adv
   linarith
+
+/-- The hypotheses of `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` are
+jointly satisfiable at the `secp256k1KEM` instance, given the SEC 2 facts `hp`, `hord`, `hn`: the
+honest generator `spendingPubOfScalar` satisfies `hspend`, and each idealization residual is
+bounded by its maximum over the two branches. This does not say the residuals are small. -/
+theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_inhabited
+    {K Address ViewTag : Type}
+    [DecidableEq ViewTag] [DecidableEq Address]
+    (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp)
+    (hn : Nat.Prime Secp256k1.n) (f : Secp256k1Point → K)
+    (pk : CombinerPackers Secp256k1Point
+      (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      Secp256k1Point (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+      K 1568 1568)
+    (ds : ByteArray)
+    (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)
+    (encapsulationPublicOfSecret :
+      MLKEM.DecapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding →
+        MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+    (viewTag : MLKEM.SharedSecret → ViewTag)
+    (addrOf : Secp256k1Point → Address) (h : MLKEM.SharedSecret → ZMod Secp256k1.n)
+    (adv : StealthScheme.UnlinkAdv
+      (Scheme3MetaAddress Secp256k1Point Secp256k1Point
+        (MLKEM.EncapsulationKey MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding))
+      (Scheme3Announcement Secp256k1Point
+        (MLKEM.Ciphertext MLKEM.mlkem1024 MLKEM.Concrete.mlkem1024Encoding)
+        ViewTag Address)) :
+    ∃ epsilonPrim epsilonKeyIdeal : ℝ,
+      HonestSpendingKeys hp hord (spendingPubOfScalar hp hord hn) ∧
+      (∀ b, primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+        MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives
+        (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+          (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+            (adv.cipherOf (scheme3Aux viewTag
+              (secp256k1StealthAddress hp hord addrOf h))))) b ≤ epsilonPrim) ∧
+      (∀ b, keyIdealization MLKEM.Concrete.concreteNTTRingOps
+        MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives
+        (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+          (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+            (adv.cipherOf (scheme3Aux viewTag
+              (secp256k1StealthAddress hp hord addrOf h)))))
+        PqStealth.mlkem1024CompressedUniformCiphertext b ≤ epsilonKeyIdeal) ∧
+      (StealthScheme.scheme3
+        (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+          (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+            viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+        viewTag (secp256k1StealthAddress hp hord addrOf h)).unlinkAdvantage adv ≤
+        sharedSecretHiding
+          (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+            (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+              viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+          (scheme3Aux viewTag (secp256k1StealthAddress hp hord addrOf h)) adv true
+        + (blindingAdvantage
+            (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+              (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+                viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+            (secp256k1BlindedAux hp hord addrOf) viewTag h adv true
+          + blindingAdvantage
+            (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+              (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+                viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+            (secp256k1BlindedAux hp hord addrOf) viewTag h adv false)
+        + (KEM.mlkem1024SprBound
+            (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+              (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+                (adv.cipherOf (scheme3Aux viewTag
+                  (secp256k1StealthAddress hp hord addrOf h)))))
+            true epsilonPrim epsilonKeyIdeal
+          + KEM.mlkem1024SprBound
+            (KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+              (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+                (adv.cipherOf (scheme3Aux viewTag
+                  (secp256k1StealthAddress hp hord addrOf h)))))
+            false epsilonPrim epsilonKeyIdeal)
+        + sharedSecretHiding
+          (scheme3HybridKEM (spendingPubOfScalar hp hord hn)
+            (KEM.parallel (secp256k1KEM hp hord hn f) PqStealth.mlkem1024KEM
+              viewingPublicOfSecret encapsulationPublicOfSecret (concreteCombine pk ds)))
+          (scheme3Aux viewTag (secp256k1StealthAddress hp hord addrOf h)) adv false := by
+  let reduced := KEM.redAdv₂ (secp256k1KEM hp hord hn f)
+    (scheme3AdvReduce (spendingPubOfScalar hp hord hn)
+      (adv.cipherOf (scheme3Aux viewTag (secp256k1StealthAddress hp hord addrOf h))))
+  have hspend := honestSpendingKeys_spendingPubOfScalar hp hord hn
+  have hPrim : ∀ b, primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced b ≤
+      max (primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced false)
+        (primitiveIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced true) := by
+    intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  have hKeyIdeal : ∀ b, keyIdealization MLKEM.Concrete.concreteNTTRingOps
+      MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+      PqStealth.mlkem1024CompressedUniformCiphertext b ≤
+      max (keyIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+          PqStealth.mlkem1024CompressedUniformCiphertext false)
+        (keyIdealization MLKEM.Concrete.concreteNTTRingOps
+          MLKEM.Concrete.mlkem1024Encoding MLKEM.Concrete.mlkem1024Primitives reduced
+          PqStealth.mlkem1024CompressedUniformCiphertext true) := by
+    intro b
+    cases b
+    · exact le_max_left _ _
+    · exact le_max_right _ _
+  exact ⟨_, _, hspend, hPrim, hKeyIdeal,
+    secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding hp hord hn f pk ds
+      (spendingPubOfScalar hp hord hn) hspend viewingPublicOfSecret encapsulationPublicOfSecret
+      viewTag addrOf h adv _ _ hPrim hKeyIdeal⟩
 
 
 end PqStealth.Erc8441

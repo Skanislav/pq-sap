@@ -650,6 +650,29 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_retry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_retry
+/-- info: 'PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited
+
+/-- info: 'PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_inhabited
+
+/-- info: 'PqStealth.rejectBound_one' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.rejectBound_one
+
+/-- info: 'PqStealth.support_retryEncaps_subset' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.support_retryEncaps_subset
+
+/-- info: 'PqStealth.KEM.withRetry_correctOnSupport' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.withRetry_correctOnSupport
+
+/-- info: 'PqStealth.measureETVDist_bind_retryEncaps_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.measureETVDist_bind_retryEncaps_le
+
+/-- info: 'PqStealth.KEM.withRetry_deltaCorrect' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.withRetry_deltaCorrect
+
+/-- info: 'PqStealth.falsePositiveRate_ofKEMFull_withRetry_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_ofKEMFull_withRetry_le
 
 /-- info: 'PqStealth.auxKeyIndependence_le_blindingAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.auxKeyIndependence_le_blindingAdvantage
@@ -662,6 +685,15 @@ none, by design.
 
 /-- info: 'PqStealth.secp256k1_scheme3_auxKeyIndependence_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1_scheme3_auxKeyIndependence_le
+
+/-- info: 'PqStealth.blindingAdvantage_eq_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.blindingAdvantage_eq_blindSampleAdvantage
+
+/-- info: 'PqStealth.auxKeyIndependence_le_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.auxKeyIndependence_le_blindSampleAdvantage
+
+/-- info: 'PqStealth.secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage
 
 /-- info: 'PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage
