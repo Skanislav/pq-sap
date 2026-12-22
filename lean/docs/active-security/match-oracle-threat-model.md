@@ -7,7 +7,7 @@ what the smaller game to formalise later would be. The modelling choices are the
 statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
 not in this repository).
 
-The 768-specific examples below refer to the current published draft's legacy
+The 768-specific examples below refer to the earlier draft's legacy 768
 profile; they do not model or establish security for this checkout's active
 ML-KEM-1024 target.
 

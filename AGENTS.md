@@ -6,7 +6,7 @@ trust the cited file over this document.
 
 ## Project Overview
 
-The active development target is ML-KEM-1024, per the confirmed forthcoming update; the published EIP-8441 draft still specifies ML-KEM-768. This checkout does not claim current wire conformance or deployed 1024 behavior. ML-KEM-768 is retained as legacy/reference evidence. Start with README.md and the relevant indexed notes under lean/docs/ or docs/.
+The active development target is ML-KEM-1024: ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22) moves schemeId 3 to ML-KEM-1024. This checkout does not claim wire conformance or deployed 1024 behavior. ML-KEM-768 is retained as legacy/reference evidence. Start with README.md and the relevant indexed notes under lean/docs/ or docs/.
 
 The repository began as a different, scheme-2 design. That work and its decision
 log are removed and live in git history (see `c8aa14f`). Do not restore removed

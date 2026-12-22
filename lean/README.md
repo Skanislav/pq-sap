@@ -3,10 +3,9 @@
 [![Lean](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml/badge.svg)](https://github.com/Skanislav/pq-sap/actions/workflows/lean.yml)
 
 Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development targets
-ERC-8441 schemeId 3 → ML-KEM-1024, per the confirmed forthcoming update. The
-currently published [EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441)
-still specifies ML-KEM-768. This checkout targets the forthcoming change and
-does not claim current wire conformance or deployed ML-KEM-1024 behavior.
+ERC-8441 schemeId 3 → ML-KEM-1024, as updated in ethereum/ERCs
+`c5fab622` (2026-12-22). This checkout does not claim wire conformance or
+deployed ML-KEM-1024 behavior.
 [README](../README.md) states the proof boundary. Reviewing proofs does not
 require building Lean: headline statements and frozen axioms are listed in
 [`PqStealth/Axioms.lean`](PqStealth/Axioms.lean).
@@ -49,6 +48,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | Combiner link | `HybridCombineLink` | Abstract byte combiner; its concrete fixed-width packer witness is legacy 768, not an active 1024 wire-to-game bridge |
 | Hybrid with DH leg | `EcdhHybrid768` | Legacy ML-KEM-768 hybrid result, not the active schemeId-3 binding |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Legacy 768 results plus active 1024 adapter and conditional two-hop/three-MLWE SPR capstones; no concrete 1024 security bound |
+| ML-KEM-1024 lengths | `MLKEM` | Concrete encoder and honest K-PKE/internal public-key and ciphertext lengths: 1536 + 32 and 1408 + 160 bytes (1568 total each); not a full wire-conformance proof |
 | SPR-CCA | `SPRCCA` | SPR-CCA (Xagawa, ePrint 2021/1323, Def. 2.9) and the named reduction from the per-branch anonymity term (Theorem 2.5) |
 | Detection | `DetectionSoundness`, `MLKEM1024ReferenceChecks` | Generic smoothness/false-positive bounds plus conditional 1024 false-positive statement |
 | Completeness | `DeltaCompleteness`, `MLKEM1024ReferenceChecks` | Generic δ composition and conditional 1024 completeness statement; no numeric failure bound |

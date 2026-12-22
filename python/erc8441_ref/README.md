@@ -1,6 +1,6 @@
 # erc8441_ref — active schemeId-3 reference vectors
 
-The active checkout model uses ML-KEM-1024 for schemeId 3, following the confirmed upcoming scheme update. This is not a claim that the currently published EIP-8441 Draft has changed: it specifies ML-KEM-768. The original 768 implementation and vector replay are retained as historical evidence in `scheme_768_legacy.py` and `run_vectors_768_legacy.py`; they are not dispatched by the active profile.
+The active checkout model uses ML-KEM-1024 for schemeId 3, following ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22). The earlier draft specified ML-KEM-768. The original 768 implementation and vector replay are retained as historical evidence in `scheme_768_legacy.py` and `run_vectors_768_legacy.py`; they are not dispatched by the active profile.
 
 ## Active replay
 

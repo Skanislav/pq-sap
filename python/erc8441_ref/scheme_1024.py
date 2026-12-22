@@ -1,7 +1,7 @@
 """ERC-8441 schemeId 3 profile using ML-KEM-1024.
 
-The repository targets the confirmed forthcoming schemeId-3 profile update.
-The currently published EIP draft still specifies ML-KEM-768.
+ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22) specifies
+ML-KEM-1024 for schemeId 3.
 """
 
 from __future__ import annotations

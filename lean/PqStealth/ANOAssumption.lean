@@ -3,9 +3,9 @@ import PqStealth.MLKEM
 import PqStealth.KEMProfile
 
 /-!
-# Legacy ML-KEM-768 ANO-CCA assumption in the published EIP draft
+# Legacy ML-KEM-768 ANO-CCA assumption in the earlier EIP draft
 
-The currently published EIP-8441 Draft's Security Considerations stake scheme
+The earlier published EIP-8441 Draft's Security Considerations staked scheme
 3 announcement privacy on a *stated assumption*:
 
 > `schemeId` 3 therefore assumes that ML-KEM-768 is ANO-CCA (anonymous under
@@ -14,7 +14,7 @@ The currently published EIP-8441 Draft's Security Considerations stake scheme
 
 Nothing here proves ANO-CCA for ML-KEM-768: that is the open FO/ROM lift of
 `docs/active-security/fo-anonymity-lift.md` (Maram–Xagawa shape). This module records the
-published draft's legacy 768 assumption and proves bounds in terms of it; it
+earlier draft's legacy 768 assumption and proves bounds in terms of it; it
 does not establish an active schemeId-3 ML-KEM-1024 theorem.
 
 The assumption is the *value* `KEM.ANO_CCA_Advantage mlkem768KEM ProbCompRuntime.probComp A`

@@ -1,10 +1,8 @@
 # PQ stealth addresses: ERC-8441 proofs
 
-The active target is ERC-8441 schemeId 3 → ML-KEM-1024, per the confirmed
-forthcoming update. The currently published
-[EIP-8441 draft](https://eips.ethereum.org/EIPS/eip-8441) still specifies
-ML-KEM-768. This checkout targets the forthcoming change and does not establish
-current wire conformance or deployed ML-KEM-1024 behavior.
+The active target is ERC-8441 schemeId 3 → ML-KEM-1024, as updated in ethereum/ERCs
+`c5fab622` (2026-12-22), which moves schemeId 3 to ML-KEM-1024. This checkout
+does not establish wire conformance or deployed ML-KEM-1024 behavior.
 
 ML-KEM-768 is retained only as legacy/reference evidence. Dispatch is explicit:
 schemeId 3 selects the 1024 profile; unknown IDs and wrong-profile payloads
@@ -37,9 +35,12 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   unlinkability reduction (`Games`, `KEMAnonymity`).
 - **ML-KEM-1024.** Active schemeId-3 target: `MLKEM`, `SPRTwoHop`, and
   `HybridMLKEM` provide 1024-specific two-hop and three-MLWE SPR decompositions,
-  plus a conditional passive parallel-hybrid capstone. Primitive idealizations
-  and simulator residuals remain assumptions; there is no KEM reduction or
-  concrete 1024 security/failure bound.
+  plus a conditional passive parallel-hybrid capstone. Honest K-PKE key generation
+  and encryption, and internal keygen/encapsulation constructors, have proved
+  encoded component sizes 1536 + 32 and 1408 + 160 bytes respectively (1568 bytes
+  each). This is not full wire conformance or a byte-to-game bridge. Primitive
+  idealizations and simulator residuals remain assumptions; there is no KEM
+  reduction or concrete 1024 security/failure bound.
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
 
@@ -59,8 +60,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   any unsupported reduction as hypotheses, not established bounds. No
   parameter migration or vector replay by itself proves security, ANO-CCA,
   active detection, byte-to-game correspondence, or wire conformance. The
-  currently published draft still specifies ML-KEM-768; this checkout targets
-  its confirmed forthcoming change, not currently deployed 1024 behavior.
+  ERC now specifies ML-KEM-1024 (ethereum/ERCs `c5fab622`); this checkout does
+  not establish wire conformance or deployed 1024 behavior.
 - **Packing.** `CombinerPackers.InjOn` and `combinerPackers_injOn_witness` describe the legacy ML-KEM-768 fixed-width packers, injective only on their restricted domains. This does not establish injectivity on unrestricted query values, that honest outputs lie in those domains, or an active 1024 byte-to-game bridge. The point packers remain parameters; compressed-point encoding and decoding are not proved.
 - **Completeness.** `scheme3_completeWithin` bounds missed detections by the hybrid decapsulation
   failure `δ`; component composition gives `δ = δ₁ + δ₂`, and the ECDH leg's `δ₁ = 0`. The
