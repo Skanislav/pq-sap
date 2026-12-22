@@ -20,7 +20,9 @@ queries.
 
 The legacy 768 ANO-CCA specialization is independent of packer injectivity. The active 1024 theorem
 at the end specializes scheme 3 to the secp256k1 KEM and byte combiner, then uses the conditional
-1024 hybrid bound; it does not require `InjOn`. The ECDH shared-secret map, key reconstruction
+1024 hybrid bound; it does not require `InjOn`, and holds for every `combine`: the byte
+combiner is a specialization, not a dependency. Only the anonymity term is reduced; the hybrid
+shared-secret-hiding terms and `auxKeyIndependence` stay unreduced. The ECDH shared-secret map, key reconstruction
 functions, SEC 2 facts, and fixed-width packers remain explicit inputs. Neither theorem proves a
 byte-to-game equivalence.
 
@@ -304,7 +306,7 @@ theorem secp256k1_concrete_hybrid768_anonAdvantage_le_anoCca {K : Type}
     encapsulationPublicOfSecret (concreteCombine pk ds) adv
 
 /-- Conditional passive scheme-3 unlinkability for the active ML-KEM-1024
-parallel hybrid. The two MLWE/idealization hypotheses are attached to the
+parallel hybrid. The two idealization hypotheses are attached to the
 reduction adversary used by the hybrid anonymity theorem; no ANO-CCA or wire
 equivalence claim is made. -/
 theorem secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le

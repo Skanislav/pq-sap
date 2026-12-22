@@ -44,7 +44,12 @@ It also retains the SEC 2 facts (primality of `p` and `n`, and order-divides-`n`
 hypotheses, with the ECDH map `f`, viewing/encapsulation public-key reconstruction functions, and
 spending-key generator supplied as parameters. The result is passive and conditional on the two
 explicit `primitiveIdealization` and `keyIdealization` bounds for the named ML-KEM reduction
-adversary. It is not a byte-to-game equivalence, full wire-conformance result, or ANO-CCA theorem.
+adversary. It reduces only the ciphertext-anonymity term: the secp256k1 leg enters solely through
+`secp256k1KEM_freeRider`, and no secp256k1 hardness assumption or property of `concreteCombine`,
+`f`, `pk` or `ds` is used (the same inequality holds for any `combine`). Both `sharedSecretHiding`
+terms (each the IND-CPA advantage of the full hybrid, `sharedSecretHiding_eq_indCpaAdvantage`) and
+`auxKeyIndependence` remain unreduced at `adv`. It is not a byte-to-game equivalence, full
+wire-conformance result, or ANO-CCA theorem.
 
 ## Completeness and detection
 
