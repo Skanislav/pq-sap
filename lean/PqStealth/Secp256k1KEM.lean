@@ -31,8 +31,8 @@ None is an axiom: they are explicit hypotheses of every theorem below. They are 
 the SEC 2 facts hold, which this file does not check.
 
 Point validation is by type: a `Point` is the identity or a point satisfying the curve equation.
-Decoding bytes to a `Point` is not modelled, so the 33-byte compressed encoding and its rejection
-rules are out of scope here.
+This file does not decode bytes; the 33-byte compressed encoding and its decoder are in
+`Secp256k1Codec`.
 -/
 
 open PqStealth.Erc8441

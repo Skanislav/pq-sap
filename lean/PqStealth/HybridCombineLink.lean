@@ -34,9 +34,9 @@ given the SEC 2 facts. The ECDH shared-secret map, key reconstruction functions,
 fixed-width packers, view tag and blinding hash remain explicit inputs. No theorem proves a
 byte-to-game equivalence.
 
-The concrete SHA3-256 function is deterministic. The witness uses fixed-width byte vectors for
-the point and ECDH values, not compressed-point encoders. Neither the membership of all oracle
-queries in the size-correct domain nor a byte-to-tuple oracle game equivalence is proved.
+The concrete SHA3-256 function is deterministic. Witnesses here use fixed-width byte vectors for
+points and ECDH values; compressed-point packers are in `Scheme3Secp256k1Concrete`. Neither the
+membership of all queries in the size-correct domain nor a byte-to-tuple game equivalence is proved.
 -/
 
 namespace PqStealth.Erc8441
