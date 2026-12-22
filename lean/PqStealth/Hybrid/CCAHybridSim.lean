@@ -99,8 +99,8 @@ def SimState.init : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K := ⟨∅, fun _ 
 /-- The parameters of the simulator: the public keys, the leg decapsulation backends, the
 challenge ciphertext (`none` before the challenge) and whether the challenge answers are fresh. -/
 structure SimCfg {ιS : Type} (S : OracleSpec ιS) (PK₁ PK₂ C₁ C₂ K₁ K₂ : Type) where
-  /-- The hybrid public key of each slot, as the combiner sees it: the legs' public keys derived
-  from the slot's secret keys, matching what `parallelRO` decapsulation feeds the combiner. -/
+  /-- The hybrid public key the combiner is fed for each slot: derived from the slot's secret
+  keys in the real game, the generated public keys in the reductions. -/
   pk : Bool → PK₁ × PK₂
   /-- Leg 1 decapsulation under slot `β`. -/
   dec₁ : Bool → C₁ → OracleComp S (Option K₁)
@@ -275,25 +275,6 @@ noncomputable def gameReal : ProbComp (HybRun PK₁ SK₁ PK₂ SK₂ C₁ C₂ 
 /-- The game with fresh challenge answers. -/
 noncomputable def gameFresh : ProbComp (HybRun PK₁ SK₁ PK₂ SK₂ C₁ C₂ K₁ K₂ K) :=
   gamePre kem₁ kem₂ p₁ p₂ A >>= freshTail kem₁ kem₂ p₁ p₂ A
-
-/-- `gameFresh` with the leg-1 challenge ciphertext drawn under the slot-0 key and the two
-challenge draws swapped: the common world of the reductions. -/
-noncomputable def gameSim : ProbComp (HybRun PK₁ SK₁ PK₂ SK₂ C₁ C₂ K₁ K₂ K) := do
-  let a₀ ← kem₁.keygen
-  let b₀ ← kem₂.keygen
-  let a₁ ← kem₁.keygen
-  let b₁ ← kem₂.keygen
-  let keys₁ : Bool → PK₁ × SK₁ := fun β => if β then a₁ else a₀
-  let keys₂ : Bool → PK₂ × SK₂ := fun β => if β then b₁ else b₀
-  let r ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false))
-    (A.preChallenge (a₀.1, b₀.1) (a₁.1, b₁.1))).run SimState.init
-  let b ← ($ᵗ Bool : ProbComp Bool)
-  let e₂ ← kem₂.encaps (keys₂ b).1
-  let c₁ ← Prod.fst <$> kem₁.encaps (keys₁ false).1
-  let kStar ← ($ᵗ K : ProbComp K)
-  let z ← (simulateQ (simImpl (K := K) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some (c₁, e₂.1)) true))
-    (A.postChallenge r.1 (c₁, e₂.1) kStar)).run r.2
-  pure ⟨keys₁, keys₂, b, z.1, e₂.1, e₂.2, z.2⟩
 
 end gamesVars
 
