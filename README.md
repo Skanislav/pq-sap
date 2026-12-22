@@ -62,7 +62,7 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   active detection, byte-to-game correspondence, or wire conformance. The
   ERC now specifies ML-KEM-1024 (ethereum/ERCs `c5fab622`); this checkout does
   not establish wire conformance or deployed 1024 behavior.
-- **Packing.** `CombinerPackers.InjOn` and `combinerPackers_injOn_witness` describe the legacy ML-KEM-768 fixed-width packers, injective only on their restricted domains. This does not establish injectivity on unrestricted query values, that honest outputs lie in those domains, or an active 1024 byte-to-game bridge. The point packers remain parameters; compressed-point encoding and decoding are not proved.
+- **Packing.** `CombinerPackers.InjOn` with `combinerPackers1024_injOn_witness` (active ML-KEM-1024: `t̂ ‖ ρ` = 1536 + 32 B and `u ‖ v` = 1408 + 160 B, each 1568 B) and `combinerPackers_injOn_witness` (legacy 768) gives injectivity only on size-correct domains; `keygenInternal_mlkem1024_mem` and `encapsInternal_mlkem1024_mem` show honest 1024 outputs lie in them. Injectivity on unrestricted query values, a compressed-point codec, and a byte-to-game bridge are not proved, and no security bound uses the 1024 witness.
 - **Completeness.** `scheme3_completeWithin` bounds missed detections by the hybrid decapsulation
   failure `δ`; component composition gives `δ = δ₁ + δ₂`, and the ECDH leg's `δ₁ = 0`. The
   ML-KEM-1024 failure-probability value is an independent hypothesis; no
