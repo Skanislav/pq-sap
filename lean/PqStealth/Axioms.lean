@@ -18,6 +18,7 @@ import PqStealth.EcdhHybrid768
 import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
+import PqStealth.AddressBlinding
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -639,6 +640,27 @@ none, by design.
 
 /-- info: 'PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le
+
+/-- info: 'PqStealth.auxKeyIndependence_le_blindingAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.auxKeyIndependence_le_blindingAdvantage
+
+/-- info: 'PqStealth.secp256k1_blinding_hides_spendingKey' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1_blinding_hides_spendingKey
+
+/-- info: 'PqStealth.honestSpendingKeys_spendingPubOfScalar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.honestSpendingKeys_spendingPubOfScalar
+
+/-- info: 'PqStealth.secp256k1_scheme3_auxKeyIndependence_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1_scheme3_auxKeyIndependence_le
+
+/-- info: 'PqStealth.blindingAdvantage_eq_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.blindingAdvantage_eq_blindSampleAdvantage
+
+/-- info: 'PqStealth.auxKeyIndependence_le_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.auxKeyIndependence_le_blindSampleAdvantage
+
+/-- info: 'PqStealth.secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage
 
 /-- info: 'PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage
