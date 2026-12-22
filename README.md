@@ -54,7 +54,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   `HybridCombineLink` separately gives a typed secp256k1/ML-KEM-1024 scheme-3
   bound that reduces only the ciphertext-anonymity term (the secp256k1 leg enters
   solely as a ciphertext free rider); both hybrid shared-secret-hiding terms and
-  auxiliary-key independence stay unreduced, and no secp256k1 hardness assumption
+  auxiliary-key independence stay unreduced in that theorem (the `_blinding` corollary below
+  replaces it), and no secp256k1 hardness assumption
   or combiner property is used. SEC 2 hypotheses, the ECDH map,
   key-reconstruction functions, and fixed-width packers remain inputs.
 - **Address blinding.** `AddressBlinding` bounds `auxKeyIndependence` for an address of the
@@ -65,8 +66,11 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   the uniform scalar removes the spending key exactly. This adds no assumption beyond the
   SEC 2 hypotheses (`Nat.Prime p`, annihilation by `n`) that already define the scalar action;
   `Nat.Prime n` is used only by the `HonestSpendingKeys` witness
-  (`honestSpendingKeys_spendingPubOfScalar`). It is a conditional reduction to the hash term,
-  not a closure of the unlinkability gap.
+  (`honestSpendingKeys_spendingPubOfScalar`). The capstone corollary
+  `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` substitutes it for the
+  `auxKeyIndependence` term of the active 1024 bound, keeping both shared-secret-hiding terms and
+  both ML-KEM idealization hypotheses. It is a conditional reduction to the hash term, not a
+  closure of the unlinkability gap.
 
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
@@ -108,7 +112,7 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   It cannot be a statistical-distance term: `h` is deterministic on `|K|` secrets and the ideal
   space has about `|ViewTag| · n` points, so the statistical distance is near one. The address
   hash `addrOf`, the point encoding, and the ERC's partial offset (`offsetScalar` fails on a zero or
-  out-of-range hash) are not modelled, and the bound is not yet combined with the scheme-3 capstone.
+  out-of-range hash) are not modelled.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.

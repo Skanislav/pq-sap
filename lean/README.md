@@ -45,7 +45,7 @@ All modules live in [`PqStealth/`](PqStealth/).
 | secp256k1 DH leg | `Secp256k1KEM` | Conditional on primality of `p` and `n` and annihilation by `n`; nonzero generated scalars and identity rejection |
 | Reference checks | `CombinerCollision`, `Erc8441VectorReplay`, `MLKEM1024ReferenceChecks` | Active 1024 fixture checks/replays; `Erc8441VectorReplay` retains historical 768 vectors as legacy evidence. Not full wire conformance |
 | Combiner preimage | `HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
-| Combiner link | `HybridCombineLink` | Abstract byte combiner; restricted-domain packer witnesses for active 1024 and legacy 768; conditional passive active-1024 scheme-3 unlinkability that reduces only the anonymity term; no byte-to-game bridge |
+| Combiner link | `HybridCombineLink` | Abstract byte combiner; restricted-domain packer witnesses for active 1024 and legacy 768; conditional passive active-1024 scheme-3 unlinkability that reduces only the anonymity term, plus a `_blinding` corollary that bounds the auxiliary-key term by the `AddressBlinding` advantages; no byte-to-game bridge |
 | Hybrid with DH leg | `EcdhHybrid768` | Legacy ML-KEM-768 hybrid result, not the active schemeId-3 binding |
 | Hybrid KEM | `HybridKEM`, `HybridRO`, `HybridMLKEM` | Parallel hybrid/random-oracle results; conditional anonymity capstones for legacy 768 and active 1024, with a free-rider first leg |
 | KEM reductions | `SharedSecretHiding`, `AnonymityFromSPR`, `MLKEM`, `SPRTwoHop` | Legacy 768 results plus active 1024 adapter and conditional two-hop/three-MLWE SPR capstones; no concrete 1024 security bound |
