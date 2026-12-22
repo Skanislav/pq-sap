@@ -54,23 +54,32 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   `HybridCombineLink` separately gives a typed secp256k1/ML-KEM-1024 scheme-3
   bound that reduces only the ciphertext-anonymity term (the secp256k1 leg enters
   solely as a ciphertext free rider); both hybrid shared-secret-hiding terms and
-  auxiliary-key independence stay unreduced, and no secp256k1 hardness assumption
+  auxiliary-key independence stay unreduced in that theorem (the `_blinding` corollary below
+  replaces it), and no secp256k1 hardness assumption
   or combiner property is used. SEC 2 hypotheses, the ECDH map,
   key-reconstruction functions, and fixed-width packers remain inputs.
+  `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited` shows its hypotheses are
+  jointly satisfiable at the `secp256k1KEM` instance with the honest spending-key generator
+  `spendingPubOfScalar`, given the SEC 2 facts.
 - **Address blinding.** `AddressBlinding` bounds `auxKeyIndependence` for an address of the
-  ERC-8441 shape `addrOf (P + h(k)·G)` with a total `h`
-  (`secp256k1_scheme3_auxKeyIndependence_le`). The bound is the sum of two
-  adversary-dependent `blindingAdvantage` terms. `blindingAdvantage_eq_blindSampleAdvantage`
-  shows each equals the advantage of the named reduction `blindReduction kem Φ adv b`, which
-  sees one sample, in distinguishing `(viewTag k, h k)` from `(viewTag k, uniform)`
-  (`secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage`). Translation invariance of
-  the uniform scalar removes the spending key exactly. The hypotheses are the SEC 2 facts
-  (`Nat.Prime p`, annihilation by `n`) that define the scalar action, and `hspend :
-  HonestSpendingKeys`: every spending public key the generator outputs is `s·G`. `hspend` is
-  a hypothesis on the key generator and does not follow from the SEC 2 facts, since cyclicity
-  of the curve group is not proved. `honestSpendingKeys_spendingPubOfScalar` witnesses it, and
-  only this witness uses `Nat.Prime n`. It is a conditional reduction to the hash term, not a
-  closure of the unlinkability gap.
+  ERC-8441 shape `addrOf (P + h(k)·G)` with a total `h` and honest spending keys `s·G`
+  (`secp256k1_scheme3_auxKeyIndependence_le`). The bound is the sum of the two
+  adversary-dependent `blindingAdvantage` terms, the advantage of a named reduction in
+  distinguishing `(viewTag k, h k)` from `(viewTag k, uniform)`. Translation invariance of
+  the uniform scalar removes the spending key exactly. This adds no assumption beyond the
+  SEC 2 hypotheses (`Nat.Prime p`, annihilation by `n`) that already define the scalar action.
+  `secp256k1_scheme3_auxKeyIndependence_le` does not take `Nat.Prime n`; only the separate
+  generator witness `honestSpendingKeys_spendingPubOfScalar` uses it. The conditional
+  corollary `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` substitutes this
+  bound for the `auxKeyIndependence` term of the active 1024 bound; it also consumes `Nat.Prime n`
+  through `secp256k1KEM`. Four summands stay unreduced: both `sharedSecretHiding` terms and both
+  `blindingAdvantage` terms, alongside both ML-KEM idealization hypotheses. No term depends on
+  secp256k1 or ECDH hardness: the ECDH ciphertext `r·G` is independent of the recipient, so
+  ciphertext anonymity rests on ML-KEM alone. `viewTag`, `h`, `addrOf`, the ECDH map `f`, the
+  domain separator `ds` and the packers are arbitrary parameters, not the ERC's SHA-256 view-tag
+  and offset derivations or keccak address. `..._blinding_inhabited` shows the hypotheses are
+  jointly satisfiable with the honest generator `spendingPubOfScalar`, given the SEC 2 facts. It
+  is a conditional bound with unreduced terms, not a closure of the unlinkability gap.
 
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
@@ -121,8 +130,7 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   a zero or out-of-range hash) and the sender's behaviour when it fails (aborting or retrying
   conditions the shared secret on success); the ERC offset lying in `[1, n-1]` while the ideal
   scalar ranges over all of `ZMod n`; and the case `s + h ≡ 0 (mod n)`, where the point is the
-  identity. None of these gaps is bounded in Lean. The bound is not yet combined with the
-  scheme-3 capstone.
+  identity. None of these gaps is bounded in Lean.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.

@@ -50,6 +50,22 @@ adversary. It reduces only the ciphertext-anonymity term: the secp256k1 leg ente
 terms (each the IND-CPA advantage of the full hybrid, `sharedSecretHiding_eq_indCpaAdvantage`) and
 `auxKeyIndependence` remain unreduced at `adv`. It is not a byte-to-game equivalence, full
 wire-conformance result, or ANO-CCA theorem.
+`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited`
+(`HybridCombineLink.lean:411`) shows that its idealization hypotheses are jointly satisfiable at
+the `secp256k1KEM` instance with `spendingPubOfScalar`, given the SEC 2 facts, by taking
+each residual's maximum over the two branches. It does not show that the residuals are small.
+
+`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` (`HybridCombineLink.lean:517`)
+is a conditional corollary, not a closed result. For the secp256k1 address `addrOf (P + h(k)·G)`
+and honest spending keys (`hspend`), it replaces `auxKeyIndependence` with the two
+`blindingAdvantage` terms of `AddressBlinding`. Four summands stay unreduced: both
+`sharedSecretHiding` terms and both `blindingAdvantage` terms. No term depends on secp256k1 or
+ECDH hardness, because the ECDH ciphertext `r·G` is independent of the recipient; ciphertext
+anonymity rests on ML-KEM alone. `viewTag`, `h`, `addrOf`, `f`, `ds` and `pk` are arbitrary
+parameters, not the ERC's SHA-256 view-tag and offset derivations or keccak address.
+`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_inhabited`
+(`HybridCombineLink.lean:604`) shows the hypotheses are jointly satisfiable with
+`spendingPubOfScalar` as the spending-key generator, given the SEC 2 facts.
 
 ## Completeness and detection
 
