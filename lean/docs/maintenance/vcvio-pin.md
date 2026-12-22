@@ -57,9 +57,9 @@ package options.
   Upstream API change that touched three files: the second summand of
   `HasQuery.toQueryImpl + f` must now be a `QueryImpl` structure, not a bare
   function. Fixed by wrapping the handler as `⟨fun … ⟩` with an explicit
-  `QueryImpl` type ascription in `KEMAnonymity.lean` (`anoPreChallengeImpl`,
-  `anoPostChallengeImpl`), `MatchOracle.lean` (`pcoOfDecaps`, now returns a
-  `QueryImpl`; `pcaToCcaImpl`), and `HybridRO.lean` (`fixedCombinerImpl`). No
+  `QueryImpl` type ascription in `KEM/KEMAnonymity/` (`anoPreChallengeImpl`,
+  `anoPostChallengeImpl`), `KEM/MatchOracle.lean` (`pcoOfDecaps`, now returns a
+  `QueryImpl`; `pcaToCcaImpl`), and `Hybrid/HybridRO.lean` (`fixedCombinerImpl`). No
   theorem statement changed and no `Axioms.lean` guard moved.
 
 **Cadence:** once a month, or when upstream announces relevant KEM anonymity
@@ -78,8 +78,8 @@ upstream integration without checking the pinned source.
 
 Ordered by how loudly it fails.
 
-- **Every `HasQuery.toQueryImpl + f` handler — `KEMAnonymity.lean`, `MatchOracle.lean`,
-  `HybridRO.lean`.** The second summand must be a `QueryImpl` structure (see the bump log
+- **Every `HasQuery.toQueryImpl + f` handler — `KEM/KEMAnonymity/`, `KEM/MatchOracle.lean`,
+  `Hybrid/HybridRO.lean`.** The second summand must be a `QueryImpl` structure (see the bump log
   above). A bump that changes this again fails at these three definitions first.
 - **`PqStealth/Axioms.lean` — 122 frozen `#print axioms` guard blocks.** Failing
   loudly is the whole point, but note the *shape* is fragile too: the blocks use
@@ -90,7 +90,7 @@ Ordered by how loudly it fails.
   toolchain; that is why the lakefile enables `linter.missingDocs` but not the
   mathlib standard set. If a bump turns those linters on by default, reformat
   `Axioms.lean` to one-line commands rather than suppressing the linter.
-- **`PqStealth/ROMUpToBad.lean` and `SPRTwoHop.lean` — the round-4 VCVio reach.**
+- **`PqStealth/ROMUpToBad.lean` and `MLKEM/SPRTwoHop/` — the round-4 VCVio reach.**
   `ROMUpToBad` builds on `ProgramLogic/Relational/ProgrammingOracle.lean`
   (`QueryImpl.withProgramming`, `withCachingTrackingPolicy`, the engine
   `tvDist_simulateQ_run_le_probEvent_output_bad`, `relTriple_simulateQ_run'`)
@@ -118,7 +118,7 @@ Ordered by how loudly it fails.
   `probFailure_of_liftM_PMF`, `probOutput_map_const`, `bind_map_left` in
   `dksap_perfectlyComplete` (`DKSAP.lean`), and `support_bind` /
   `probFailure_bind_eq_zero_iff` / `bind_map_left` in `Controls.lean`.
-- **`PqStealth/SharedSecretHiding.lean` — the `evalDist` normal-form proofs.**
+- **`PqStealth/KEM/SharedSecretHiding.lean` — the `evalDist` normal-form proofs.**
   `evalDist_uniformSample_bind_const`, `evalDist_bind_pull_front`,
   `indCpaGame_eq_evalDist_normalForm`, `evalDist_rorGame_eq_normalForm` reorder
   independent samples underneath `evalDist` using
@@ -126,7 +126,7 @@ Ordered by how loudly it fails.
   reach into VCVio's monadic API in the tree; if the `evalDist` API or the
   `OracleComp` bind normal form is reworked upstream, this file is where the
   work is.
-- **`PqStealth/MLKEM.lean` — everything that names concrete ML-KEM-1024 internals.**
+- **`PqStealth/MLKEM/MLKEM.lean` — everything that names concrete ML-KEM-1024 internals.**
   The three `DecidableEq` instances become redundant (and possibly
   ambiguous) the moment upstream ships its own; the `Ciphertext` infiniteness
   argument depends on the encoded types staying `ByteArray`; the active 1568-byte

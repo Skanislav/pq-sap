@@ -60,7 +60,7 @@ ERC-8441 needs two things from the Lean side:
 | # | Gap | Blocks | Owner | Where | Status |
 |---|---|---|---|---|---|
 | G1 | ML-KEM-768 IND-CCA (FO bound + K-PKE δ-correctness + IND-CPA→MLWE with fixed instances) | Unconditional ERC security claims, schemeId 3 unlinkability | upstream | #785 steps 1–5 | step 0 merged (#1107); rest open |
-| G2 | KEM anonymity (ANO-CPA/ANO-CCA) definitions in `KeyEncapMech` | The ERC's explicit ANO-CCA assumption | we | merged as VCVio #1187 (2026-11-24); our ciphertext-only games are tied to it by `UpstreamANO.lean` | **done** |
+| G2 | KEM anonymity (ANO-CPA/ANO-CCA) definitions in `KeyEncapMech` | The ERC's explicit ANO-CCA assumption | we | merged as VCVio #1187 (2026-11-24); our ciphertext-only games are tied to it by `KEM/UpstreamANO.lean` | **done** |
 | G3 | Hybrid combiner theorem (IND-CCA of `Hash(DS‖ss_ec‖ss_pq‖epk‖ct‖ek_ec‖ek_pq)` if either KEM is IND-CCA) | schemeId 3's core claim | we | pq-sap `lean/PqStealth` track, on upstream KEM interfaces | ours to prove; interfaces exist |
 | G4 | secp256k1 executables in our tree (ECDH, compressed encoding, address) | compiled schemeId 3 | we | thin `@[extern]` FFI to libsecp256k1 (Extern pattern) or reuse | small |
 | G5 | Pure-Lean SHA3-256 export | combiner in pure-Lean route | upstream (small) or ours | `FFI.Hashing` already exports sha3_256/shake; pure-Lean def needs a home | FFI route ready |

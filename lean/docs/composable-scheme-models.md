@@ -6,17 +6,17 @@ not establish adoption, full wire conformance, or a concrete security guarantee.
 
 ## Shared Scheme 3 observation
 
-[`PaymentObservation`](../PqStealth/PaymentObservation.lean) represents the
+[`PaymentObservation`](../PqStealth/Scheme/PaymentObservation.lean) represents the
 announced view tag and address. Recognition requires both values to match and
 represents failed address derivation with `Option`, rather than a sentinel
-address. [`Scheme3Observation`](../PqStealth/Scheme3Observation.lean) connects
+address. [`Scheme3Observation`](../PqStealth/Scheme/Scheme3Observation.lean) connects
 that predicate to the existing Scheme 3 scanner's Boolean verdict. This is a
 logical equivalence, not a claim that the existing scanner short-circuits
 address derivation after a tag mismatch.
 
 ## Scheme 5 scanner
 
-[`Scheme5`](../PqStealth/Scheme5.lean) models one channel's typed candidate
+[`Scheme5`](../PqStealth/Scheme/Scheme5.lean) models one channel's typed candidate
 scan. Derivations and cryptographic functions are injected; the model fixes the
 counter window and replay state, and treats multiple matching candidates as
 ambiguous without updating state. Its completeness claims require explicit
@@ -26,7 +26,7 @@ the scan window.
 
 ## Scheme 3 payment to Scheme 5 channel
 
-[`Scheme3ToScheme5Channel`](../PqStealth/Scheme3ToScheme5Channel.lean) takes
+[`Scheme3ToScheme5Channel`](../PqStealth/Scheme/Scheme3ToScheme5Channel.lean) takes
 the six reconstructed hybrid-exchange inputs and injects the combiner. It uses
 separate domain-separated derivations for the Scheme 3 payment secret and the
 Scheme 5 channel key; domain separation alone is not a proof of cryptographic
@@ -37,7 +37,7 @@ recognizer; this typed model is not an application authorization boundary.
 
 ## Carrier-agnostic Scheme 3 transport
 
-[`Scheme3Transport`](../PqStealth/Scheme3Transport.lean) models transport
+[`Scheme3Transport`](../PqStealth/Scheme/Scheme3Transport.lean) models transport
 results as available, absent, or unavailable payloads, corresponding to
 resolved, skip, and held outcomes. It does not choose or require a data carrier;
 carrier-specific representation and checks belong in a separate adapter.

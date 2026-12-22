@@ -105,8 +105,9 @@ bad-event bounds, and assembly) remain unproved.
 
 ```lean
 import VCVio.OracleComp.QueryTracking.QueryBound.Basic
-import PqStealth.HybridRO
-import PqStealth.UpstreamANO
+import PqStealth.Hybrid.HybridRO
+import PqStealth.KEM.UpstreamANO
+import PqStealth.Hybrid.HybridKEM.FreeRiderCondition
 import VCVio.CryptoFoundations.KeyEncapMech
 import VCVio.CryptoFoundations.KeyEncapMech.ANO
 import VCVio.OracleComp.SimSemantics.StateT.BundledSemantics
@@ -666,7 +667,7 @@ end PqStealth
 ## Leg-1 candidate (compiles, no `sorry`)
 
 ```lean
-import PqStealth.HybridKEM
+import PqStealth.Hybrid.HybridKEM.FreeRiderCondition
 
 open OracleComp OracleSpec
 

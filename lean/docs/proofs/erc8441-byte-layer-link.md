@@ -75,11 +75,11 @@ terms (each the IND-CPA advantage of the full hybrid, `sharedSecretHiding_eq_ind
 `auxKeyIndependence` remain unreduced at `adv`. It is not a byte-to-game equivalence, full
 wire-conformance result, or ANO-CCA theorem.
 `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited`
-(`HybridCombineLink.lean:411`) shows that its idealization hypotheses are jointly satisfiable at
+(`Erc8441/HybridCombineLink.lean:417`) shows that its idealization hypotheses are jointly satisfiable at
 the `secp256k1KEM` instance with `spendingPubOfScalar`, given the SEC 2 facts, by taking
 each residual's maximum over the two branches. It does not show that the residuals are small.
 
-`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` (`HybridCombineLink.lean:517`)
+`secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` (`Erc8441/HybridCombineLink.lean:523`)
 is a conditional corollary, not a closed result. For the secp256k1 address `addrOf (P + h(k)·G)`
 and honest spending keys (`hspend`), it replaces `auxKeyIndependence` with the two
 `blindingAdvantage` terms of `AddressBlinding`. Four summands stay unreduced: both
@@ -89,7 +89,7 @@ anonymity rests on ML-KEM alone. `viewTag`, `h`, `addrOf`, `f`, `ds` and `pk` ar
 parameters, not the ERC's SHA-256 view-tag and offset derivations or keccak address;
 `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` (above) fixes them to the ERC's.
 `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_inhabited`
-(`HybridCombineLink.lean:604`) shows the hypotheses are jointly satisfiable with
+(`Erc8441/HybridCombineLink.lean:610`) shows the hypotheses are jointly satisfiable with
 `spendingPubOfScalar` as the spending-key generator, given the SEC 2 facts.
 
 ## Completeness and detection
