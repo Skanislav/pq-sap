@@ -111,8 +111,19 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   `(viewTag k, uniform)`. It is a computational term and no numeric estimate is established.
   It cannot be a statistical-distance term: `h` is deterministic on `|K|` secrets and the ideal
   space has about `|ViewTag| · n` points, so the statistical distance is near one. The address
-  hash `addrOf`, the point encoding, and the ERC's partial offset (`offsetScalar` fails on a zero or
-  out-of-range hash) are not modelled.
+  hash `addrOf` and the point encoding are not modelled. The ERC's partial offset is handled by
+  a retry bridge (next bullet), not by the total `h` alone.
+- **Offset rejection.** `OffsetRetry` models the ERC's failing `offsetScalar` (zero or `≥ n`
+  hash) as a retrying announcement (`KEM.withRetry`, any fuel). The retrying scheme's
+  unlinkability advantage is at most the plain scheme's plus `2 * pBad`
+  (`unlinkAdvantage_withRetry_le`), where `pBad` bounds the chance that one encapsulation yields
+  an invalid offset, for every honest key (`hbad`). `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_retry`
+  combines this with the address-blinding capstone, taking the total scalar `offsetTotal`. `pBad`
+  is a hypothesis; no value is proved. `2^256 − n + 1` of the `2^256` digests fail, and the ERC
+  itself says "below 2^-127" for a uniformly random digest, which `hbad` does not establish for
+  SHA-256 on honest shared secrets, for every honest key. If every attempt fails, the model
+  publishes the last one with offset `0`, which is the address of the registered spending key; the
+  ERC never publishes that, and the bound covers it. The ERC's unbounded redraw is not modelled.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.

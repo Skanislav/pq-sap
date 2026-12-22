@@ -19,6 +19,7 @@ import PqStealth.HybridCombineInj
 import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
 import PqStealth.AddressBlinding
+import PqStealth.OffsetRetry
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
