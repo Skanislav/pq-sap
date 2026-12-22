@@ -826,7 +826,7 @@ noncomputable def sharedSecretHiding (b : Bool) : ℝ :=
 
 /-- **The term the shared-secret-only model was missing.** With the shared secret
 already idealized, does the auxiliary data still betray WHICH public key built
-it? For this scheme that is the blinding argument (`ConstructionA`). -/
+it? For this scheme that is the question whether the address blinding hides the spending key. -/
 noncomputable def auxKeyIndependence : ℝ :=
   ((StealthScheme.ofKEMFull kem auxGen).unlinkSetup >>=
       randAuxBranch kem auxGen adv true).boolDistAdvantage
