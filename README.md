@@ -40,7 +40,18 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   encoded component sizes 1536 + 32 and 1408 + 160 bytes respectively (1568 bytes
   each). This is not full wire conformance or a byte-to-game bridge. Primitive
   idealizations and simulator residuals remain assumptions; there is no KEM
-  reduction or concrete 1024 security/failure bound.
+  IND-CPA-to-MLWE reduction or concrete 1024 security/failure bound.
+- **Closed passive unlinkability.** `ClosedUnlinkability` proves
+  `mlkem1024_unlinkAdvantage_le_three_mlwe_compressed` conditionally, with both
+  shared-secret-hiding terms, auxiliary-key independence, six seeded-MLWE
+  advantages, and explicit primitive/key-idealization residuals. The
+  compressed-uniform ciphertext makes encoding regularity zero. This is an
+  ML-KEM-only result (`StealthScheme.ofKEMFull mlkem1024KEM auxGen`), not the
+  ECDH/ML-KEM scheme-3 hybrid: the shared-secret-hiding terms are unreduced KEM
+  IND-CPA advantages and `auxKeyIndependence` is unbounded for arbitrary `auxGen`.
+  It is not a concrete bound, ANO-CCA result, byte-to-game bridge, or
+  wire-conformance claim.
+
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
 
