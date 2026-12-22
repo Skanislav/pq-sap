@@ -5,6 +5,7 @@ import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
 import PqStealth.Erc8441.OffsetRetry
+import PqStealth.Erc8441.ScannerTiming
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
@@ -916,3 +917,128 @@ below moved from `native_decide` to `decide +kernel`, so none carries a native a
 
 /-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2
+
+/-! ## C: ERC sender, ERC scanner, attempt count, scanner timing -/
+
+/-- info: 'PqStealth.ercEncapsMeasure_invalid' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ercEncapsMeasure_invalid
+
+/-- info: 'PqStealth.isProbabilityMeasure_ercEncapsMeasure' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.isProbabilityMeasure_ercEncapsMeasure
+
+/-- info: 'PqStealth.abs_ercEncapsMeasure_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.abs_ercEncapsMeasure_sub_le
+
+/-- info: 'PqStealth.abs_retryEncaps_sub_ercEncapsMeasure_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.abs_retryEncaps_sub_ercEncapsMeasure_le
+
+/-- info: 'PqStealth.retry_tendsto_erc' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.retry_tendsto_erc
+
+/-- info: 'PqStealth.ercUnlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ercUnlinkAdvantage_le
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le
+
+/-- info: 'PqStealth.fst_map_retryEncapsCount' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.fst_map_retryEncapsCount
+
+/-- info: 'PqStealth.unlinkAdvantage_withRetryCount_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_withRetryCount_le
+
+/-- info: 'PqStealth.scan_ofKEMFullValid_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scan_ofKEMFullValid_le
+
+/-- info: 'PqStealth.falsePositiveRate_ofKEMFullValid_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_ofKEMFullValid_le
+
+/-- info: 'PqStealth.completeWithin_ofKEMFullValid_withRetry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.completeWithin_ofKEMFullValid_withRetry
+
+/-- info: 'PqStealth.ercCorrectMeasure_false_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.ercCorrectMeasure_false_le
+
+/-- info: 'PqStealth.scan_scheme3Erc_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scan_scheme3Erc_le
+
+/-- info: 'PqStealth.falsePositiveRate_scheme3Erc_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_scheme3Erc_le
+
+/-- info: 'PqStealth.falsePositiveRate_scheme3Erc_le_named' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_scheme3Erc_le_named
+
+/-- info: 'PqStealth.unlinkAdvantage_scheme3Erc_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_scheme3Erc_eq
+
+/-- info: 'PqStealth.scheme3Erc_completeWithin_withRetry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3Erc_completeWithin_withRetry
+
+/-- info: 'PqStealth.scheme3Erc_ercCorrectMeasure_false_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scheme3Erc_ercCorrectMeasure_false_le
+
+/-- info: 'PqStealth.scan_scheme3Erc_eq_stage' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scan_scheme3Erc_eq_stage
+
+/-- info: 'PqStealth.KEM.ANO_STAGE_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_STAGE_Advantage_eq_ANO_CCA
+
+/-- info: 'PqStealth.unlinkAdvantage_ofKEMFullValid_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.unlinkAdvantage_ofKEMFullValid_eq
+
+/-- info: 'PqStealth.abs_ercUnlinkBranch_sub_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.abs_ercUnlinkBranch_sub_le
+
+/-- info: 'PqStealth.measureETVDist_retryEncapsCount_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.measureETVDist_retryEncapsCount_le
+
+/-- info: 'PqStealth.isProbabilityMeasure_ercUnlinkBranch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.isProbabilityMeasure_ercUnlinkBranch
+
+/-- info: 'PqStealth.deltaCorrect_rejectBound_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.deltaCorrect_rejectBound_inhabited
+
+/-- info: 'PqStealth.Erc8441.falsePositiveRate_erc8441Scheme3Erc_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.falsePositiveRate_erc8441Scheme3Erc_le
+
+/-- info: 'PqStealth.Erc8441.falsePositiveRate_erc8441Scheme3Erc_le_plain' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.falsePositiveRate_erc8441Scheme3Erc_le_plain
+
+/-- info: 'PqStealth.Erc8441.unlinkAdvantage_erc8441Scheme3Erc_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.unlinkAdvantage_erc8441Scheme3Erc_eq
+
+/-- info: 'PqStealth.Erc8441.erc8441Scheme3Erc_completeWithin' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441Scheme3Erc_completeWithin
+
+/-- info: 'PqStealth.Erc8441.erc8441Scheme3Erc_ercCorrectMeasure_false_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441Scheme3Erc_ercCorrectMeasure_false_le
+
+/-- info: 'PqStealth.Erc8441.scan_erc8441Scheme3Erc_eq_stage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scan_erc8441Scheme3Erc_eq_stage
+
+/-- info: 'PqStealth.KEM.ANO_COST_Advantage_eq_ANO_STAGE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_COST_Advantage_eq_ANO_STAGE
+
+/-- info: 'PqStealth.KEM.ANO_COST_Advantage_eq_ANO_CCA' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.ANO_COST_Advantage_eq_ANO_CCA
+
+/-- info: 'PqStealth.scan_scheme3Erc_withRetry_eq_stage' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.scan_scheme3Erc_withRetry_eq_stage
+
+/-- info: 'PqStealth.KEM.stoOfDecaps_real' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.stoOfDecaps_real
+
+/-- info: 'PqStealth.KEM.stoOfDecaps_masked' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.stoOfDecaps_masked
+
+/-- info: 'PqStealth.KEM.simulateQ_costToStageImpl' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.simulateQ_costToStageImpl
+
+/-- info: 'PqStealth.stoOfDecaps_scheme3ScanStage' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.stoOfDecaps_scheme3ScanStage
+
+/-- info: 'PqStealth.stoOfDecaps_scheme3ScanStage_masked' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.stoOfDecaps_scheme3ScanStage_masked
+
+/-- info: 'PqStealth.costOfStage_scheme3ScanStage' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.costOfStage_scheme3ScanStage
