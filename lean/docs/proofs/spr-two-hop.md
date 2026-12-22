@@ -303,8 +303,7 @@ not the arithmetic instantiation.
 
 Both are VCVio `LearningWithErrors.Problem`s and both are **seeded**: the
 challenge sample is `rho`, not the matrix, because the reduction must hand the
-distinguisher a genuine encapsulation key and cannot invert `SampleNTT`. This is
-the same choice `ConstructionA.blindingProblem` makes. It differs from the
+distinguisher a genuine encapsulation key and cannot invert `SampleNTT`. It differs from the
 matrix-sampled `mlkemMLWEKeys`/`mlkemMLWEEnc` problems in VCVio's ideal-K-PKE
 reduction (`SecurityINDCPA.lean`); those are not the seeded hops in this
 concrete SPR decomposition.
@@ -365,8 +364,7 @@ one `sigma`; `encapsInternal` derives the encryption coins `r` from
 of the challenge key**. The idealized games draw `rho`, `ŝ`, `ê`, `ŷ`, `e₁`,
 `e₂`, `m` independently. Closing this gap is the ROM/PRF step (`G` a random
 oracle, `PRF_η` a PRF; `SampleNTT` stays concrete, since both MLWE problems are
-seeded on `rho`) — the same modelling
-`ConstructionA.ExpandIsIdeal` names for the blinding argument, and not an MLWE
+seeded on `rho`) — a modelling step, and not an MLWE
 statement. It is deliberately **not** a `PRFScheme.prfAdvantage`: VCVio's PRF
 game is a keyed-oracle distinguishing game, whereas this gap bundles `G` as a
 random oracle with the CBD pushforward of `PRF_η`, which no single PRF query

@@ -10,7 +10,10 @@ whole auxiliary data and not on the shared secret alone: the adversary sees an a
 from one recipient's key and must not tell which. For an address of the ERC-8441 shape
 `addr((s + h(k)) · G)` this is a question about the blinding scalar `h(k)`. The model takes
 `h` total. The ERC's offset is partial: `Erc8441.offsetScalar` fails when the hash is `0` or
-`≥ n`, and reduction mod `n` is forbidden. That rejection step is not modelled here.
+`≥ n`, and reduction mod `n` is forbidden. Not modelled, and not bounded here: that rejection
+step; the sender's behaviour when it fails (aborting or retrying conditions the shared secret
+on success); the ERC offset lying in `[1, n-1]` while the ideal scalar ranges over all of
+`ZMod n`; and the case `s + h(k) ≡ 0`, where the point is the identity.
 
 This module reduces that term, for any adversary, to one named hybrid step:
 
@@ -20,13 +23,21 @@ This module reduces that term, for any adversary, to one named hybrid step:
 The reduction goes through the intermediate game in which the blinding scalar is uniform. There
 the address is `P + x • G` for `P = s • G`, and translation by `s` is a bijection of the
 scalars, so the game does not depend on which recipient's spending key is used. That step is
-proved and adds no assumption beyond the SEC 2 hypotheses (`hp`, `hord`) that define the scalar
-action on points. What remains is `blindingAdvantage`, the adversary-dependent advantage of the
-reduction in telling `(vt k, h k)` from `(vt k, uniform)`. It is a computational term about the
-hash and the view tag. It cannot be replaced by a statistical distance: with `h` deterministic
-on `|K|` secrets and a space of about `|ViewTag| · n` points, the real sample's statistical
-distance from the ideal one is near one, so a `2 · SD` bound would be vacuous. No numeric
-bound on `blindingAdvantage` is given here.
+proved. The secp256k1 instance needs the SEC 2 hypotheses (`hp`, `hord`) that define the scalar
+action on points, and `hspend : HonestSpendingKeys`, a hypothesis on the key generator that
+every spending public key is `s • G`. What remains is `blindingAdvantage`. By
+`blindingAdvantage_eq_blindSampleAdvantage` it is the advantage `blindSampleAdvantage` of the
+named reduction `blindReduction`, which sees one sample, in telling `(vt k, h k)` from
+`(vt k, uniform)`. It is a computational term about the hash and the view tag. In this
+standard-model formulation, with `h` a fixed function and no oracle, a statistical distance is
+not a useful replacement for it. The real sample has at most `|K|` support points, and the
+ideal sample gives each point `(v, x)` mass `Pr[vt k = v] / n ≤ p_max / n`, where `p_max` is
+the largest view-tag probability. So the statistical distance is at least
+`1 - |K| · p_max / n`. For a near-uniform one-byte tag and `|K| = 2²⁵⁶` that is about
+`1 - 2⁻⁸`, and a `2 · SD` bound would be vacuous. The estimate depends on the tag marginal: for
+a constant `vt` it gives nothing. Modelling the view-tag and offset hashes as random oracles
+would make the gap statistical; that model is not formalised here. No numeric bound on
+`blindingAdvantage` is given.
 
 The generic theorem takes the blinding-invariance hypothesis `hBlind` abstractly. The secp256k1
 instance discharges it from the additive form of the address and the honest spending keys
@@ -84,15 +95,54 @@ def blindGame (kem : KEM PK SK C K) (Φ : PK → V → G → Aux)
   adv a.1 a.2 (c, Φ (if b then a.2 else a.1) s.1 s.2)
 
 /-- Distinguishing advantage between the real and the ideal blinding sample, in the game that
-builds the auxiliary data from recipient `b`'s key. This is the advantage of the reduction
-`blindGame … b`, which consumes the sample and runs `adv`; it depends on `adv`. -/
+builds the auxiliary data from recipient `b`'s key. It depends on `kem`, `Φ` and `adv`.
+`blindingAdvantage_eq_blindSampleAdvantage` shows it equals the sample-level advantage
+`blindSampleAdvantage` of the reduction `blindReduction kem Φ adv b`. -/
 noncomputable def blindingAdvantage (kem : KEM PK SK C K) (Φ : PK → V → G → Aux)
     (vt : K → V) (h : K → G) (adv : StealthScheme.UnlinkAdv PK (C × Aux)) (b : Bool) : ℝ :=
   (blindGame kem Φ adv b (blindSampleReal vt h)).boolDistAdvantage
     (blindGame kem Φ adv b (blindSampleIdeal vt))
 
+/-- The reduction behind `blindingAdvantage`: given one blinding sample `(v, x)`, it runs the
+anonymity setup, encapsulates to recipient 1, builds the auxiliary data from recipient `b`'s
+public key and the sample, and returns the adversary's guess. -/
+def blindReduction (kem : KEM PK SK C K) (Φ : PK → V → G → Aux)
+    (adv : StealthScheme.UnlinkAdv PK (C × Aux)) (b : Bool) (s : V × G) : ProbComp Bool := do
+  let a ← kem.anonSetup
+  let ck ← kem.encaps a.2
+  adv a.1 a.2 (ck.1, Φ (if b then a.2 else a.1) s.1 s.2)
+
+/-- Advantage of a distinguisher `D` that sees one blinding sample, in telling the real sample
+`(vt k, h k)` from the ideal sample `(vt k, x)` with `x` uniform. -/
+noncomputable def blindSampleAdvantage (vt : K → V) (h : K → G)
+    (D : V × G → ProbComp Bool) : ℝ :=
+  (blindSampleReal vt h >>= D).boolDistAdvantage (blindSampleIdeal vt >>= D)
+
 variable (kem : KEM PK SK C K) (Φ : PK → V → G → Aux) (vt : K → V) (h : K → G)
   (adv : StealthScheme.UnlinkAdv PK (C × Aux))
+
+omit [SampleableType K] [SampleableType G] in
+/-- The blinding game is the reduction run on one draw of the sample. The sample is independent
+of the anonymity setup and the encapsulation, so the binds commute in distribution. -/
+theorem blindGame_evalDistEq_bind_blindReduction (b : Bool) (sample : ProbComp (V × G)) :
+    blindGame kem Φ adv b sample =ᵈ (sample >>= blindReduction kem Φ adv b) := by
+  have e : blindGame kem Φ adv b sample = (kem.anonSetup >>= fun a => kem.encaps a.2 >>=
+      fun ck => sample >>= fun s => adv a.1 a.2 (ck.1, Φ (if b then a.2 else a.1) s.1 s.2)) := by
+    unfold blindGame
+    rfl
+  rw [e]
+  refine (EvalDistEq.bind_right _ fun a => EvalDistEq.bind_bind_swap _ _ _).trans ?_
+  exact EvalDistEq.bind_bind_swap _ _ _
+
+/-- **The blinding advantage is a sample-level advantage.** `blindingAdvantage` equals the
+advantage of the named reduction `blindReduction kem Φ adv b`, which sees one sample, in
+telling `(vt k, h k)` from `(vt k, uniform)`. -/
+theorem blindingAdvantage_eq_blindSampleAdvantage (b : Bool) :
+    blindingAdvantage kem Φ vt h adv b =
+      blindSampleAdvantage vt h (blindReduction kem Φ adv b) := by
+  unfold blindingAdvantage blindSampleAdvantage PFunctor.FreeM.boolDistAdvantage
+  rw [(blindGame_evalDistEq_bind_blindReduction kem Φ adv b (blindSampleReal vt h)).evalDist_eq,
+    (blindGame_evalDistEq_bind_blindReduction kem Φ adv b (blindSampleIdeal vt)).evalDist_eq]
 
 /-- With a uniform blinding scalar the game does not depend on which recipient's key builds the
 auxiliary data, given that the blinding hides the key (`hBlind`). -/
@@ -167,6 +217,18 @@ theorem auxKeyIndependence_le_blindingAdvantage
         rw [boolDistAdvantage_congr_left hI]
     _ = _ := by
         rw [ProbComp.boolDistAdvantage_comm (blindGame kem Φ adv false (blindSampleIdeal vt))]
+
+/-- **`auxKeyIndependence` reduced to a sample-level distinguisher.** The bound of
+`auxKeyIndependence_le_blindingAdvantage`, with each term the advantage of the named reduction
+`blindReduction kem Φ adv b` on one blinding sample. -/
+theorem auxKeyIndependence_le_blindSampleAdvantage
+    (hBlind : ∀ pk0 ∈ pkSupport kem, ∀ pk1 ∈ pkSupport kem, ∀ v,
+      (Φ pk0 v <$> ($ᵗ G : ProbComp G)) =ᵈ (Φ pk1 v <$> ($ᵗ G : ProbComp G))) :
+    auxKeyIndependence kem (fun k pk => Φ pk (vt k) (h k)) adv ≤
+      blindSampleAdvantage vt h (blindReduction kem Φ adv true) +
+        blindSampleAdvantage vt h (blindReduction kem Φ adv false) := by
+  simpa only [blindingAdvantage_eq_blindSampleAdvantage] using
+    auxKeyIndependence_le_blindingAdvantage kem Φ vt h adv hBlind
 
 /-- Translating a uniform sample by a fixed group element leaves its image distribution
 unchanged. -/
@@ -286,17 +348,21 @@ theorem spendingPub_mem_of_mem_pkSupport {ViewingPub EncapsulationKey ViewingSec
   obtain ⟨s, hs, keys, _, rfl, _⟩ := hsk
   exact hs
 
-/-- **`auxKeyIndependence` for a scheme-3 address of the ERC-8441 shape.** For honest spending keys and
-the address `addrOf (P + h(k) · G)`, the adversary-dependent `auxKeyIndependence` term is at
-most the sum, over the two recipient games, of the real-versus-ideal blinding advantages
-`blindingAdvantage`. Each is the advantage of the named reduction `blindGame … b` in telling
-the sample `(viewTag k, h k)` from `(viewTag k, uniform)`. The address term is gone:
+/-- **`auxKeyIndependence` for a scheme-3 address of the ERC-8441 shape.** For honest spending
+keys (`hspend`) and the address `addrOf (P + h(k) · G)`, the adversary-dependent
+`auxKeyIndependence` term is at most the sum, over the two recipient games, of the
+real-versus-ideal blinding advantages `blindingAdvantage`. By
+`blindingAdvantage_eq_blindSampleAdvantage` each is the advantage of the named one-sample
+reduction `blindReduction … b` in telling `(viewTag k, h k)` from `(viewTag k, uniform)`; see
+`secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage`. The address term is gone:
 translation invariance of the uniform scalar handles it exactly, given the SEC 2 hypotheses
-`hp` and `hord` that define the scalar action. What stays is a computational
-indistinguishability term about `h` and `viewTag`. It is not a statistical-distance term: the
-real sample has at most `|K|` support points in a space about `|ViewTag| · n` large, so its
-statistical distance from the ideal sample is near one. No numeric bound on the advantage is
-given. -/
+`hp` and `hord` that define the scalar action and the key-generator hypothesis `hspend`. What
+stays is a computational indistinguishability term about `h` and `viewTag`. With `h` a fixed
+function and no oracle, a statistical distance does not bound it usefully: the real sample has
+at most `|K|` support points, each with ideal mass at most `p_max / n` for `p_max` the largest
+view-tag probability, so the statistical distance is at least `1 - |K| · p_max / n`, about
+`1 - 2⁻⁸` for a near-uniform one-byte tag and `|K| = 2²⁵⁶`. No numeric bound on the advantage
+is given. -/
 theorem secp256k1_scheme3_auxKeyIndependence_le
     {ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
       HybridSecret ViewTag Address : Type}
@@ -324,6 +390,35 @@ theorem secp256k1_scheme3_auxKeyIndependence_le
   exact secp256k1_blinding_hides_spendingKey hp hord addrOf
     (hspend _ (spendingPub_mem_of_mem_pkSupport spendingPubGen hybridKem hpk0))
     (hspend _ (spendingPub_mem_of_mem_pkSupport spendingPubGen hybridKem hpk1)) v
+
+/-- **`auxKeyIndependence` for a scheme-3 address, as a sample-level advantage.** The bound of
+`secp256k1_scheme3_auxKeyIndependence_le`, with each term the advantage of the named reduction
+`blindReduction … b` that sees one sample and tells `(viewTag k, h k)` from
+`(viewTag k, uniform)`. -/
+theorem secp256k1_scheme3_auxKeyIndependence_le_blindSampleAdvantage
+    {ViewingPub EncapsulationKey ViewingSecret DecapsulationKey EphemeralPub KemCiphertext
+      HybridSecret ViewTag Address : Type}
+    [SampleableType HybridSecret]
+    [DecidableEq ViewTag] [DecidableEq Address]
+    (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp)
+    (addrOf : Secp256k1Point → Address) (h : HybridSecret → ZMod Secp256k1.n)
+    (viewTag : HybridSecret → ViewTag)
+    (spendingPubGen : ProbComp Secp256k1Point)
+    (hspend : HonestSpendingKeys hp hord spendingPubGen)
+    (hybridKem : KEM (ViewingPub × EncapsulationKey) (ViewingSecret × DecapsulationKey)
+      (EphemeralPub × KemCiphertext) HybridSecret)
+    (adv : StealthScheme.UnlinkAdv
+      (Scheme3MetaAddress Secp256k1Point ViewingPub EncapsulationKey)
+      (Scheme3Ciphertext EphemeralPub KemCiphertext × (ViewTag × Address))) :
+    auxKeyIndependence (scheme3HybridKEM spendingPubGen hybridKem)
+        (scheme3Aux viewTag (secp256k1StealthAddress hp hord addrOf h)) adv ≤
+      blindSampleAdvantage viewTag h (blindReduction (scheme3HybridKEM spendingPubGen hybridKem)
+          (secp256k1BlindedAux hp hord addrOf) adv true) +
+        blindSampleAdvantage viewTag h (blindReduction (scheme3HybridKEM spendingPubGen hybridKem)
+          (secp256k1BlindedAux hp hord addrOf) adv false) := by
+  simpa only [blindingAdvantage_eq_blindSampleAdvantage] using
+    secp256k1_scheme3_auxKeyIndependence_le hp hord addrOf h viewTag spendingPubGen hspend
+      hybridKem adv
 
 end Secp256k1
 

@@ -58,19 +58,28 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   replaces it), and no secp256k1 hardness assumption
   or combiner property is used. SEC 2 hypotheses, the ECDH map,
   key-reconstruction functions, and fixed-width packers remain inputs.
+  `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited` shows its hypotheses are
+  jointly satisfiable at the `secp256k1KEM` instance with the honest spending-key generator
+  `spendingPubOfScalar`, given the SEC 2 facts.
 - **Address blinding.** `AddressBlinding` bounds `auxKeyIndependence` for an address of the
   ERC-8441 shape `addrOf (P + h(k)·G)` with a total `h` and honest spending keys `s·G`
   (`secp256k1_scheme3_auxKeyIndependence_le`). The bound is the sum of the two
   adversary-dependent `blindingAdvantage` terms, the advantage of a named reduction in
   distinguishing `(viewTag k, h k)` from `(viewTag k, uniform)`. Translation invariance of
   the uniform scalar removes the spending key exactly. This adds no assumption beyond the
-  SEC 2 hypotheses (`Nat.Prime p`, annihilation by `n`) that already define the scalar action;
-  `Nat.Prime n` is used only by the `HonestSpendingKeys` witness
-  (`honestSpendingKeys_spendingPubOfScalar`). The capstone corollary
-  `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` substitutes it for the
-  `auxKeyIndependence` term of the active 1024 bound, keeping both shared-secret-hiding terms and
-  both ML-KEM idealization hypotheses. It is a conditional reduction to the hash term, not a
-  closure of the unlinkability gap.
+  SEC 2 hypotheses (`Nat.Prime p`, annihilation by `n`) that already define the scalar action.
+  `secp256k1_scheme3_auxKeyIndependence_le` does not take `Nat.Prime n`; only the separate
+  generator witness `honestSpendingKeys_spendingPubOfScalar` uses it. The conditional
+  corollary `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding` substitutes this
+  bound for the `auxKeyIndependence` term of the active 1024 bound; it also consumes `Nat.Prime n`
+  through `secp256k1KEM`. Four summands stay unreduced: both `sharedSecretHiding` terms and both
+  `blindingAdvantage` terms, alongside both ML-KEM idealization hypotheses. No term depends on
+  secp256k1 or ECDH hardness: the ECDH ciphertext `r·G` is independent of the recipient, so
+  ciphertext anonymity rests on ML-KEM alone. `viewTag`, `h`, `addrOf`, the ECDH map `f`, the
+  domain separator `ds` and the packers are arbitrary parameters, not the ERC's SHA-256 view-tag
+  and offset derivations or keccak address. `..._blinding_inhabited` shows the hypotheses are
+  jointly satisfiable with the honest generator `spendingPubOfScalar`, given the SEC 2 facts. It
+  is a conditional bound with unreduced terms, not a closure of the unlinkability gap.
 
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
@@ -93,7 +102,7 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   active detection, byte-to-game correspondence, or wire conformance. The
   ERC now specifies ML-KEM-1024 (ethereum/ERCs `c5fab622`); this checkout does
   not establish wire conformance or deployed 1024 behavior.
-- **Packing.** `CombinerPackers.InjOn` with `combinerPackers1024_injOn_witness` (active ML-KEM-1024: `t̂ ‖ ρ` = 1536 + 32 B and `u ‖ v` = 1408 + 160 B, each 1568 B) and `combinerPackers_injOn_witness` (legacy 768) gives injectivity only on size-correct domains; `keygenInternal_mlkem1024_mem` and `encapsInternal_mlkem1024_mem` show honest 1024 outputs lie in them. Off that domain the packers are not injective: a 1535-byte `t̂` and a 1536-byte `t̂` with shifted `ρ` pack to the same 1568 bytes, so the game must reject malformed inputs. A compressed-point codec and a byte-to-game bridge are not proved, and no security bound uses the 1024 witness.
+- **Packing.** `CombinerPackers.InjOn` with `combinerPackers1024_injOn_witness` (active ML-KEM-1024: `t̂ ‖ ρ` = 1536 + 32 B and `u ‖ v` = 1408 + 160 B, each 1568 B) and `combinerPackers_injOn_witness` (legacy 768) gives injectivity only on size-correct domains; `keygenInternal_mlkem1024_mem` and `encapsInternal_mlkem1024_mem` show honest 1024 outputs lie in them. Injectivity off that domain is not claimed: the packers zero-pad and truncate to 1568 bytes. An implementation or an active game must therefore validate sizes (the FIPS 203 encapsulation-key check); no Lean game here enforces it. A compressed-point codec and a byte-to-game bridge are not proved, and no security bound uses the 1024 witness.
 - **Completeness.** `scheme3_completeWithin` bounds missed detections by the hybrid decapsulation
   failure `δ`; component composition gives `δ = δ₁ + δ₂`, and the ECDH leg's `δ₁ = 0`. The
   ML-KEM-1024 failure-probability value is an independent hypothesis; no
@@ -103,16 +112,25 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   vacuous ones. No concrete bound for these terms is established for the legacy
   ML-KEM-768 hybrid; existing ciphertext-only decompositions do not cover the
   active profile's key-including term. `falsePositiveRate_le_of_mlkem1024Reference` gives the same
-  conditional shape for the active ML-KEM-1024 adapter, with the sampler, auxiliary collision and
-  named advantages left as hypotheses.
+  conditional shape for the ML-KEM-only adapter (`StealthScheme.ofKEMFull mlkem1024KEM auxGen`),
+  not for the scheme-3 hybrid. The simulator is a parameter, and the SPR-CCA, SSMT-CCA and
+  auxiliary-collision quantities are unbounded terms of the bound, not hypotheses.
 - **Blinding indistinguishability.** `AddressBlinding` removes the spending-key dependence of
   `auxKeyIndependence` for the address `addrOf (P + h(k)·G)` but leaves `blindingAdvantage`
-  unbounded: the adversary-dependent advantage of telling `(viewTag k, h k)` from
+  unbounded: the advantage of the reduction `blindReduction` in telling `(viewTag k, h k)` from
   `(viewTag k, uniform)`. It is a computational term and no numeric estimate is established.
-  It cannot be a statistical-distance term: `h` is deterministic on `|K|` secrets and the ideal
-  space has about `|ViewTag| · n` points, so the statistical distance is near one. The address
-  hash `addrOf`, the point encoding, and the ERC's partial offset (`offsetScalar` fails on a zero or
-  out-of-range hash) are not modelled.
+  In this standard-model formulation, with a fixed `h` and no oracle, a statistical distance does
+  not bound it usefully: `h` is deterministic on `|K|` secrets, and the ideal sample gives each
+  point `(v, x)` mass at most `p_max / n`, where `p_max` is the largest view-tag probability. So
+  the statistical distance is at least `1 - |K| · p_max / n`, about `1 - 2⁻⁸` for a near-uniform
+  one-byte tag and `|K| = 2²⁵⁶`. This depends on the tag marginal (a constant tag gives no such
+  estimate). A random-oracle model for the view-tag and offset hashes would make the gap
+  statistical; no such model is formalised here. Not modelled:
+  the address hash `addrOf`; the point encoding; the ERC's partial offset (`offsetScalar` fails on
+  a zero or out-of-range hash) and the sender's behaviour when it fails (aborting or retrying
+  conditions the shared secret on success); the ERC offset lying in `[1, n-1]` while the ideal
+  scalar ranges over all of `ZMod n`; and the case `s + h ≡ 0 (mod n)`, where the point is the
+  identity. None of these gaps is bounded in Lean.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.
