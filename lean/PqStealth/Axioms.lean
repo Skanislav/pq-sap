@@ -20,6 +20,10 @@ import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
 import PqStealth.AddressBlinding
 import PqStealth.OffsetRetry
+import PqStealth.OffsetDigest
+import PqStealth.Secp256k1Codec
+import PqStealth.Secp256k1CodecVectors
+import PqStealth.Scheme3Secp256k1Concrete
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -497,11 +501,17 @@ length theorems; those are not guarded here. Spot-checked, the digest-length and
 `natOfBE` lemmas depend only on `[propext, Classical.choice, Quot.sound]`, but
 that is a check, not a guard — a regression there would not fail the build.
 
-The genuinely un-auditable parts are `Crypto/KAT` (seven theorems) and
-`Erc8441VectorReplay` (eight theorems). All of them are `native_decide` over
-SHA-256/SHA3-256 computations, which `decide` cannot reduce.
-A guard there would assert kernel backing the kernel cannot give, so there is
-none, by design.
+The genuinely un-auditable parts are `Crypto/KAT` (seven theorems),
+`Erc8441VectorReplay` (eight theorems), and the hash and scalar-multiplication
+rows of `Secp256k1CodecVectors` (`v313_address`, `v316_offset_and_address`,
+`v316_stealth_pk_coords`, `v316_key_pairs_coords`, `v304_ecdh_coords`, and the
+Mathlib-level `v316_stealth_pk`, `v316_key_pairs`, `v304_ecdh`,
+`v316_erc8441StealthAddress`, `v304_xCoordBytes` built on them). All of them rest
+on `native_decide`, over SHA-256/SHA3-256/keccak256 or 256-bit scalar
+multiplications that `decide` cannot reduce in reasonable time. A guard there would
+assert kernel backing the kernel cannot give, so there is none, by design. The
+decode-only rows of `Secp256k1CodecVectors` are `decide +kernel`, and the
+`Secp256k1ScalarMul` bridge theorems are ordinary proofs; both are guarded below.
 -/
 
 /-- info: 'PqStealth.Erc8441.Secp256k1.n_lt_p' does not depend on any axioms -/
@@ -673,6 +683,60 @@ none, by design.
 
 /-- info: 'PqStealth.falsePositiveRate_ofKEMFull_withRetry_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.falsePositiveRate_ofKEMFull_withRetry_le
+
+/-- info: 'PqStealth.Erc8441.fpBytes_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.fpBytes_injective
+
+/-- info: 'PqStealth.Erc8441.ethAddress_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ethAddress_size
+
+/-- info: 'PqStealth.Erc8441.powMod_cast' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.powMod_cast
+
+/-- info: 'PqStealth.Erc8441.compressPoint_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.compressPoint_injective
+
+/-- info: 'PqStealth.Erc8441.decompressPoint_compressPoint' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decompressPoint_compressPoint
+
+/-- info: 'PqStealth.Erc8441.decompressPoint_eq_some_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decompressPoint_eq_some_iff
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v312_nonpoint_rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v312_nonpoint_rejected
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v312_valid_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v312_valid_accepted
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v303_points' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v303_points
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v318_epk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v318_epk
+
+/-- info: 'PqStealth.Erc8441.CodecVectors.v313_decode_uncompressed' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.CodecVectors.v313_decode_uncompressed
+
+/-- info: 'PqStealth.Erc8441.fpInv_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.fpInv_eq
+
+/-- info: 'PqStealth.Erc8441.toXY_add' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.toXY_add
+
+/-- info: 'PqStealth.Erc8441.toXY_nsmul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.toXY_nsmul
+
+/-- info: 'PqStealth.Erc8441.secp256k1Packers1024_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1Packers1024_injOn
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited
+
+/-- info: 'PqStealth.Erc8441.prEvent_uniform_offsetBad' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.prEvent_uniform_offsetBad
 
 /-- info: 'PqStealth.auxKeyIndependence_le_blindingAdvantage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.auxKeyIndependence_le_blindingAdvantage

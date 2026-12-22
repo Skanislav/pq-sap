@@ -369,7 +369,7 @@ private theorem foldlRange_size (g : Nat → UInt8) : ∀ n : ℕ,
       (b := g n)
     rw [hpush, ih]
 
-private theorem pushLoop_size (g : Nat → UInt8) (n : ℕ) :
+theorem pushLoop_size (g : Nat → UInt8) (n : ℕ) :
     (Id.run do
       let mut out := ByteArray.empty
       for i in [0:n] do

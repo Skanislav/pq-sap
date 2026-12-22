@@ -35,7 +35,8 @@ number of attempts and the sender's timing are outside the model.
 
 `pBad` is a hypothesis (`hbad`); no small value is proved. `rejectBound_one` shows that the
 hypothesis bundle holds at `pBad = 1`, but every `pBad ≥ 1/2` makes the unlinkability bound
-trivial, since an advantage is at most `1`. `2^256 − n + 1` of the `2^256` digests fail; the ERC's
+trivial, since an advantage is at most `1`. `2^256 − n + 1` of the `2^256` digests fail, so a
+uniform digest is unusable with probability exactly `offsetBadRate` (`OffsetDigest`); the ERC's
 "below 2^-127" is a heuristic for a uniformly random digest. A small `pBad` for SHA-256 on honest
 shared secrets, for every honest key, would need a model of the hash (e.g. a random oracle) that
 this repository does not provide.

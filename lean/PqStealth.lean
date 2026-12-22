@@ -20,6 +20,10 @@ import PqStealth.Secp256k1KEM
 import PqStealth.HybridCombineLink
 import PqStealth.AddressBlinding
 import PqStealth.OffsetRetry
+import PqStealth.OffsetDigest
+import PqStealth.Secp256k1Codec
+import PqStealth.Secp256k1ScalarMul
+import PqStealth.Scheme3Secp256k1Concrete
 import PqStealth.HybridRO
 import PqStealth.SharedSecretHiding
 import PqStealth.AnonymityFromSPR
@@ -37,6 +41,7 @@ import PqStealth.CCAHybridSim
 import PqStealth.CCAHybridReal
 import PqStealth.CombinerCollision
 import PqStealth.Erc8441VectorReplay
+import PqStealth.Secp256k1CodecVectors
 import PqStealth.SPRCCA
 import PqStealth.ByteSplit
 import PqStealth.DetectionSoundness

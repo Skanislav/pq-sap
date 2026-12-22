@@ -13,8 +13,9 @@ axiom that `Axioms.lean` cannot guard (see its note on `Crypto/KAT`).
 
 Excluded (no Lean function takes the vector's input, or secp256k1 / ML-KEM is needed):
 * V1-03, V1-04, V1-05: the range check takes a base value; `offsetScalar` only takes `ss` and hashes it, so no base-to-offset function exists to apply.
-* V3-01, V3-03, V3-11, V3-12: seed-length, meta-address decoding and point validation; no keygen or meta-address decoder exists in `Erc8441Concrete`, and V3-12 needs square roots mod p.
-* V3-08a, V3-15, V3-18: scanner outcomes; they run ECDH and point decompression on `ephemeralPubKey`, and no scanner exists in Lean.
+* V3-01, V3-11: seed length and meta-address decoding; no keygen or meta-address decoder exists in `Erc8441Concrete`.
+* V3-04, V3-13, V3-16: replayed in `Secp256k1CodecVectors` (ECDH, address, `H_ss`, and the additive tweak).
+* V3-03, V3-12, V3-18: only their point validation (the 33-byte points through `decompressPoint`) is replayed in `Secp256k1CodecVectors`. Their expected outcomes are excluded: V3-03 and V3-12 are meta-address decodes, and no meta-address decoder exists; V3-18, like V3-08a and V3-15, is a scanner outcome (they run ECDH on `ephemeralPubKey`), and no scanner exists in Lean.
 * V3-17: decapsulation (ML-KEM).
 -/
 
