@@ -26,6 +26,37 @@ The typed models are described in the [Lean module map](lean/README.md) and
 [composable-model design note](lean/docs/composable-scheme-models.md). They do
 not claim full ERC wire conformance or prescribe a data carrier for Scheme 3.
 
+## Status
+
+Scope: passive unlinkability and detection for schemeId 3 (secp256k1 ECDH ‖ ML-KEM-1024).
+Everything listed as done is a conditional Lean theorem; details are in
+[Existing proof results](#existing-proof-results) and [Not proved](#not-proved).
+
+**Done**
+
+| Piece | Result | Modules |
+| --- | --- | --- |
+| Ciphertext anonymity | Reduced to the ML-KEM-1024 SPR bound: MLWE advantages of named reductions plus primitive/key-idealization terms; the ECDH leg is a free rider | `HybridMLKEM`, `HybridCombineLink` |
+| Auxiliary data (tag, address) | `auxKeyIndependence` reduced to two `blindingAdvantage` terms; the spending key drops out exactly | `AddressBlinding` |
+| Offset rejection | Fuel-bounded retry costs at most `2 * pBad`; exact rejection rate of a uniform digest | `OffsetRetry`, `OffsetDigest` |
+| ERC byte functions | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
+| Fixtures | V3-04, V3-13, V3-16 and the point-validation parts of V3-03, V3-12, V3-18 replayed, including on the capstone's own definitions | `Secp256k1CodecVectors` |
+| Sizes and packing | Honest 1024 key/ciphertext sizes; packer injectivity on size-correct inputs | `MLKEM`, `HybridCombineLink` |
+| Completeness and detection | δ-composition and scheme-3 completeness; conditional false-positive bounds | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness` |
+
+**Remaining**
+
+| Gap | What is missing |
+| --- | --- |
+| Residual terms | No bound on the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms, the ML-KEM primitive/key-idealization terms (no KEM IND-CPA-to-MLWE bridge), or `pBad`; the MLWE advantages stay as named assumption terms. A small `blindingAdvantage` or `pBad` needs a hash model (e.g. a random oracle) that is not formalised |
+| SEC 2 facts | `Nat.Prime p`, `Nat.Prime n` and annihilation by `n` are hypotheses; non-vacuity holds only modulo them |
+| Active security | No ANO-CCA for ML-KEM-1024 or the hybrid; the match-oracle model and active detection are not bounded |
+| ML-KEM-1024 failure | No concrete decapsulation-failure value |
+| Wire and scanner | No meta-address decoder (1634-byte rule, `ek` check), no scanner, no byte-to-game bridge, no wire conformance; fixtures that need keygen, meta-address decoding, decapsulation or the scanner are not replayed (e.g. V3-01, V3-11, V3-17, V3-08a, V3-15, and the meta-address/scanner outcomes of V3-03, V3-12, V3-18) |
+| Offset model | The ERC's unbounded redraw, the offset range `[1, n-1]` against uniform `ZMod n`, and `s + h ≡ 0 (mod n)` are not modelled; the model's scanner accepts the zero-offset fallback that an ERC scanner skips |
+| Evidence limits | Hash and scalar-multiplication replay rows rest on `native_decide` and are not axiom-guarded; the `python/erc8441_ref` runner needs `kyber_py` |
+| Side channels | Timing and attempt counts are outside the model |
+
 ## Existing proof results
 
 Every statement is checked by `lake build`; `lean/PqStealth/Axioms.lean` freezes
