@@ -51,6 +51,12 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   IND-CPA advantages and `auxKeyIndependence` is unbounded for arbitrary `auxGen`.
   It is not a concrete bound, ANO-CCA result, byte-to-game bridge, or
   wire-conformance claim.
+  `HybridCombineLink` separately gives a typed secp256k1/ML-KEM-1024 scheme-3
+  bound that reduces only the ciphertext-anonymity term (the secp256k1 leg enters
+  solely as a ciphertext free rider); both hybrid shared-secret-hiding terms and
+  auxiliary-key independence stay unreduced, and no secp256k1 hardness assumption
+  or combiner property is used. SEC 2 hypotheses, the ECDH map,
+  key-reconstruction functions, and fixed-width packers remain inputs.
 
 - **Legacy ML-KEM-768.** Retained only as reference/vector evidence; no longer
   the active schemeId-3 binding.
