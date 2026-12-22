@@ -1,11 +1,11 @@
 # The unintended-key (`badOther`) bound for ML-KEM
 
-Status: the reduction is proved (`UKG_Advantage_le_jpred`, `PqStealth/UnintendedKeyMLKEM.lean`).
+Status: the reduction is proved (`UKG_Advantage_le_jpred`, `PqStealth/MLKEM/UnintendedKeyMLKEM.lean`).
 Two terms of it are assumptions, listed under "What is assumed".
 
 ## What has to be bounded
 
-`UKG_Advantage kem runtime q adv` (`PqStealth/UnintendedKey.lean`): the adversary has both
+`UKG_Advantage kem runtime q adv` (`PqStealth/KEM/UnintendedKey.lean`): the adversary has both
 decapsulation oracles, the hidden bit `b` picks the key that encapsulates the challenge `c*`, and
 it wins if a list of at most `q` guesses contains `decaps sk_{1-b} c*`, the *other* key's answer.
 This is the `badOther` term of `cca-hybrid-anonymity.md`.

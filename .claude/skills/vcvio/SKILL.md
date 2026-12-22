@@ -69,7 +69,7 @@ upstream rename fails by name, not by silently changing a proof.
   products, `Vector α n`, `Fin n → α`, `Matrix`). `ByteArray`/infinite types are *not* sampleable.
 - `finSupport`/`probOutput_bind_eq_sum_finSupport` need `[DecidableEq α]` + `[HasEvalFinset m]`.
 - Generic ML-KEM API (`KEM.lean`, `KPKE.lean`) demands `[DecidableEq encoding.Encoded{THat,U,V}]`;
-  the concrete encodings don't provide them at the pin (our `PqStealth/MLKEM.lean:16-25` does).
+  the concrete encodings don't provide them at the pin (our `PqStealth/MLKEM/MLKEM.lean:16-25` does).
 
 ## 4. Top gotchas (full list: `references/gotchas.md`)
 

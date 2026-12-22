@@ -1,7 +1,7 @@
 # KEM-generic stealth-address security
 
-Status: describes `PqStealth/KEMProfile.lean` as landed. It parameterises the `ofKEMFull`
-decomposition in `PqStealth/KEMAnonymity.lean`.
+Status: describes `PqStealth/KEM/KEMProfile.lean` as landed. It parameterises the `ofKEMFull`
+decomposition in `PqStealth/KEM/KEMAnonymity/`.
 
 ## Why a KEM-agnostic layer
 
@@ -27,7 +27,7 @@ meant re-deriving the chain. `KEMProfile` extracts the generic half.
 
 ## The interface
 
-`KEMProfile.lean`, all over an arbitrary `KEMScheme (OracleComp unifSpec) K PK SK C`:
+`KEM/KEMProfile.lean`, all over an arbitrary `KEMScheme (OracleComp unifSpec) K PK SK C`:
 
 | Name | Statement |
 | --- | --- |

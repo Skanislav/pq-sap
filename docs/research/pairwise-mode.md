@@ -39,7 +39,7 @@ a 32 B nonce reverts `UnsupportedCiphertextLength(32)`. Pairwise mode needs
 a new scheme ID or an announcer bypass — a protocol fork, not a parameter.
 
 **The Lean unlinkability reduction.** `StealthScheme.ofKEMFull`
-(`lean/PqStealth/KEMAnonymity.lean:145`) types each announcement as a
+(`lean/PqStealth/KEM/KEMAnonymity/StealthScheme.lean:57`) types each announcement as a
 *ciphertext* from `kem.encaps`; the decomposition
 `unlinkAdvantage_ofKEMFull_le` rests on shared-secret hiding, aux
 independence, and ciphertext anonymity — objects that cease to exist when

@@ -2,8 +2,8 @@
 
 Scope: KEM anonymity foundations, relevant to key-exchange review. Dated gap descriptions below are research history; the current declaration map and limits are in the [Lean overview](../../README.md).
 
-Background for `PqStealth/KEMAnonymity.lean`, `PqStealth/AnonymityFromSPR.lean`,
-`PqStealth/SharedSecretHiding.lean` and the ML-KEM modules. It records the
+Background for `PqStealth/KEM/KEMAnonymity/`, `PqStealth/KEM/AnonymityFromSPR.lean`,
+`PqStealth/KEM/SharedSecretHiding.lean` and the ML-KEM modules. It records the
 lattice route the analysis takes, the caveats that route carries, and the exact
 shape of the upstream lemma that is not available.
 
@@ -12,9 +12,9 @@ shape of the upstream lemma that is not available.
 A stealth scheme's UNLINKABILITY reduces to KEM anonymity — whether a
 ciphertext hides which public key it was encapsulated under — not to IND-CCA
 message confidentiality. At VCVio pin `17fee88`, `KeyEncapMech/ANO.lean`
-exports key-revealing ANO games. This development's `KEMAnonymity.lean` defines
+exports key-revealing ANO games. This development's `KEM/KEMAnonymity/` defines
 the ciphertext-only form used by passive stealth observers and connects it to
-the upstream interface in `UpstreamANO.lean`. The upstream ideal-K-PKE
+the upstream interface in `KEM/UpstreamANO.lean`. The upstream ideal-K-PKE
 IND-CPA-to-MLWE theorem is not a concrete ML-KEM KEM-level anonymity bound.
 
 The local anonymity game is the hidden-bit game with the bit selecting which of
@@ -43,7 +43,7 @@ key-independent distribution, they cannot reveal which key they were made for.
 
 The route is Xagawa (ePrint 2021/1323): Theorem 2.5 is the two SPR hops plus one identical-distribution step that `KEM.anonAdvantage_le_sprAdv` and `KEM.ANO_CCA_Advantage_le_of_spr_full` prove, and §4 gives SPR-CCA of the FO variants from strong disjoint-simulatability. Grubbs–Maram–Paterson (EC'22) prove ANON-CCA directly by simulating both decapsulation oracles. That needs `K = H(μ, c)` and collision-freeness of `T[PKE, G]` ([GMP21a] Theorem 5, as cited by Xagawa, whose Theorem 2.4 restates it). Maram–Xagawa (PKC'23, ePrint 2022/1696) carry the SPR route to round-3 Kyber.
 
-`AnonymityFromSPR.lean` machine-checks that implication and leaves the lattice
+`KEM/AnonymityFromSPR.lean` machine-checks that implication and leaves the lattice
 content as two named per-branch SPR quantities:
 
 ```
@@ -110,7 +110,7 @@ packer-domain membership, or wire/game equivalence.
 plus two shared-secret-hiding terms. Those terms are exactly the KEM's IND-CPA
 (real-or-random shared secret) advantage: the auxiliary announcement data hides
 the recipient because the shared secret is pseudorandom.
-`SharedSecretHiding.lean` proves that identity, sorry-free, in two steps.
+`KEM/SharedSecretHiding.lean` proves that identity, sorry-free, in two steps.
 
 1. Each hiding term is the bias of a real-or-random guessing game —
    `sharedSecretHiding_eq_rorBias`, where `rorGame kem auxGen adv b` is the KEM
@@ -229,7 +229,7 @@ IND-CPA advantage; the anonymity term is the one link neither VCVio nor FIPS
 
 ### The simulator: compressed-uniform, not uniform bytes
 
-Two key-independent simulators exist in `MLKEM.lean`, and only one is admissible.
+Two key-independent simulators exist in `MLKEM/MLKEM.lean`, and only one is admissible.
 
 `mlkem768CompressedUniformCiphertext` (= `randCt mlkem768Encoding`) is the one
 every capstone uses. It draws uniform `(u, v)` in `R_q^k × R_q` and applies FIPS
@@ -271,7 +271,7 @@ shape given above.
 
 ## What is now in Lean
 
-`PqStealth/SPRTwoHop.lean` machine-checks the *shape* of the two-hop argument
+`PqStealth/MLKEM/SPRTwoHop/` machine-checks the *shape* of the two-hop argument
 and the two lattice hops themselves. What it does **not** do is prove
 `SPR ≤ 2·MLWE` outright: the honest headline is a **four-term** bound, of which
 two terms are decision-MLWE advantages and two are named, unbounded,
@@ -398,7 +398,7 @@ simulated branch. `simulatorGap_le` splits it, by one triangle inequality, into
 
   `scripts/check_simulator_distances.py` recomputes every figure above from the
   compression definition and fails CI if any drifts from the values quoted
-  here, in `MLKEM.lean`, or in the review package.
+  here, in `MLKEM/MLKEM.lean`, or in the review package.
 
 The same parsing issue applies to scheme 3's `epk`: a uniform 33-byte string is
 unlikely to decode as a point. A simulator for the ECDH leg must use a real
@@ -434,7 +434,7 @@ concrete ML-KEM-768 bound.
 There is deliberately no `mlkem768_sprAdv_le_three_mlwe` (the uniform-byte
 specialization): with the constant encoding residual above it could only be
 instantiated at `ε_encoding ≥ Θ(1)`, which states nothing. `mlkem768UniformCiphertext`
-survives in `MLKEM.lean` purely so that its inadmissibility is documented next
+survives in `MLKEM/MLKEM.lean` purely so that its inadmissibility is documented next
 to the definition.
 
 
@@ -448,7 +448,7 @@ oracle, so `decapsInternal`, `jReject` and the `c = c'` re-encryption check neve
 appear in any game of the chain. The implicit-rejection caveat belongs to the
 ANO-CCA lift (Maram–Xagawa), not to this file.
 
-`ClosedUnlinkability.lean` proves the full ML-KEM-768 composition:
+`MLKEM/ClosedUnlinkability.lean` proves the full ML-KEM-768 composition:
 `mlkem768_unlinkAdvantage_le_three_mlwe_compressed` chains the per-branch
 SPR bound into `unlinkAdvantage_ofKEMFull_le_full_decomposition` against the
 compressed-uniform simulator. This is an ML-KEM-only result, not a proof for

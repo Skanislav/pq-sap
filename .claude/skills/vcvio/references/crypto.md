@@ -63,7 +63,7 @@ structure Problem (Sample Secret Output : Type) where
 `distr`, `uniformDistr`, `Adversary`, `experiment`, `advantage`, `game0`/`game1`,
 `SearchAdversary`/`searchExperiment`/`searchAdvantage`, `matrixProblem`, `zmodMatrixProblem`,
 `moduleMatrixProblem`. Missing at the pin: `advantage = game0.boolDistAdvantage game1` bridge (we
-declare it in `SPRTwoHop.lean`; `vcvio-upstream.md` item 4) and `SampleableType` on `Rq`/`Tq`
+declare it in `MLKEM/SPRTwoHop/`; `vcvio-upstream.md` item 4) and `SampleableType` on `Rq`/`Tq`
 (item 3). SIS: `ShortIntegerSolution.lean` (`SIS.matrixProblem`).
 
 ## Building a reduction

@@ -47,7 +47,7 @@ N_SECP256K1 = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 # A compressed SEC1 point is 33 bytes: a 1-byte tag and a 32-byte x-coordinate.
 EPK_BITS = 264
 
-# The constants as they appear in `MLKEM.lean`'s section docstring and in
+# The constants as they appear in `MLKEM/MLKEM.lean`'s section docstring and in
 # `docs/proofs/spr-two-hop.md`. Rounded to the number of digits quoted there.
 EXPECTED = {
     "compress10_one_coefficient_tv": "0.0578248794",
@@ -200,11 +200,11 @@ def main() -> int:
 
     # The Lean docstrings must still carry these numbers, so a silently edited
     # docstring cannot diverge from the arithmetic above.
-    mlkem = (LEAN / "MLKEM.lean").read_text()
-    spr = (LEAN / "SPRTwoHop.lean").read_text()
+    mlkem = (LEAN / "MLKEM" / "MLKEM.lean").read_text()
+    spr = (LEAN / "MLKEM" / "SPRTwoHop" / "Instances.lean").read_text()
     docs = (ROOT / "lean" / "docs" / "spr-two-hop.md").read_text()
     for number, where, text in [
-        ("0.9262656353", "MLKEM.lean", mlkem),
+        ("0.9262656353", "MLKEM/MLKEM.lean", mlkem),
         ("0.9262656353", "spr-two-hop.md", docs),
         ("0.0578248794", "spr-two-hop.md", docs),
     ]:

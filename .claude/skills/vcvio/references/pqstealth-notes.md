@@ -21,12 +21,12 @@ its pin matches.
 ## What we carry because upstream lacks it
 `lean/docs/maintenance/vcvio-upstream.md` lists the items and the proposed upstream changes. The ones that
 touch code:
-- `PqStealth/MLKEM.lean`: `DecidableEq` on the concrete ML-KEM encodings via
+- `PqStealth/MLKEM/MLKEM.lean`: `DecidableEq` on the concrete ML-KEM encodings via
   `inferInstanceAs (DecidableEq ByteArray)`, and the FIPS 203 `v` byte count taken from the
   standard because `byteEncode_size` is `private`.
-- `PqStealth/SPRTwoHop.lean`: `SampleableType` instances for `Rq`/`Tq`, `NeZero` for the modulus,
+- `PqStealth/MLKEM/SPRTwoHop/`: `SampleableType` instances for `Rq`/`Tq`, `NeZero` for the modulus,
   and the seeded MLWE hop shapes `keyHopProblem`/`ctHopProblem`.
-- `PqStealth/KEMAnonymity.lean`: `KEM.AnonExp` and `anonAdvantage`. Newer VCVio has KEM
+- `PqStealth/KEM/KEMAnonymity/`: `KEM.AnonExp` and `anonAdvantage`. Newer VCVio has KEM
   ANO-CPA and ANO-CCA games (`VCVio/CryptoFoundations/KeyEncapMech/ANO.lean`, not at this pin);
   adopt them where the statements line up when the pin moves.
 
@@ -52,7 +52,7 @@ touch code:
 
 ## Proof-style policy in our tree
 - `simp only [...]` with explicit lemma lists; no bare `simp`, so upstream renames fail by name.
-- Deepest reach into VCVio's monadic API: `PqStealth/SharedSecretHiding.lean` (`evalDist`
+- Deepest reach into VCVio's monadic API: `PqStealth/KEM/SharedSecretHiding.lean` (`evalDist`
   normal-form proofs). If upstream reworks `evalDist` or the bind normal form, start there.
 - Hypothesis bundles need an inhabitance witness: `#print axioms` cannot see a vacuous theorem.
 - Lean-language notes and the design essays are in `lean/docs/`; module reading order is

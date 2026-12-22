@@ -9,7 +9,7 @@ Motivation: Mikić–Srbakoski–Praška (ePrint 2025/112) present LWE, Ring-LWE
 Module-LWE stealth address protocols that differ *only* in the KEM — FrodoKEM,
 NewHope, Kyber. The stealth-key formula `P = A·XOF(S) + e₁` and the security
 argument are identical across the three. That is the schema this document
-describes, and it is the shape `lean/PqStealth/KEMProfile.lean` implements.
+describes, and it is the shape `lean/PqStealth/KEM/KEMProfile.lean` implements.
 
 ## 1. The four questions a KEM must answer to receive
 

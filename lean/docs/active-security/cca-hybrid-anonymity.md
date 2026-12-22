@@ -8,7 +8,7 @@
 
 Status: **design only.** No theorem here is claimed until it lands in
 `lean/PqStealth/` behind a `lake build`. Companion to `fo-anonymity-lift.md`
-(the ANO-CPA → ANO-CCA lift for a single KEM) and to `HybridKEM.lean` (the
+(the ANO-CPA → ANO-CCA lift for a single KEM) and to `Hybrid/HybridKEM/` (the
 CPA-level hybrid results this note extends).
 
 ## What exists, and what is missing
@@ -108,7 +108,7 @@ Pr[badOther] ≤ (named term, see below)
 - The decapsulation-query count `qD` enters the leg-2 reduction and the
   consistency of fresh answers across repeated queries; this is where query
   counting does real work (it does not, and cannot, repair the ε forms; see
-  `KEMProfile.lean`).
+  `KEM/KEMProfile.lean`).
 
 The result is a reduction (adversary to adversary), in the style of
 `HybridMLKEM`, not an ε wrapper.

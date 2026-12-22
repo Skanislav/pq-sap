@@ -9,7 +9,7 @@
    definitions (`ProbComp/SPMF.boolBiasAdvantage`, `.boolDistAdvantage`) and toolkit
    (`_eq_two_mul_abs_sub_half`, `_triangle`, `boolBiasAdvantage_eq_boolDistAdvantage_coin_branch`,
    `boolBiasAdvantage_bind_uniformBool_eq_boolDistAdvantage`) must be re-created locally
-   as a new module `PqStealth/Advantage.lean`, in the `Measure` namespace so dot-notation
+   as a new module `PqStealth/Foundations/Advantage.lean`, in the `Measure` namespace so dot-notation
    survival keeps every consumer call site unchanged.
 3. **Upstream advantage currency is now `Measure.boolBias` / `Measure.boolDist` : ℝ≥0∞**
    (`ToMathlib.MeasureTheory.Measure.Bool`): `boolBias μ = absDiff μ{true} μ{false}`,
@@ -81,5 +81,5 @@ AnonymityFromSPR, ConstructionA, Controls, MultiRecipient, SharedSecretHiding.
 
 Every `X.boolDistAdvantage Y` / `.boolBiasAdvantage` site keeps working via dot
 notation against `Measure.boolDistAdvantage`/`.boolBiasAdvantage` defined in
-`PqStealth/Advantage.lean`. `Measure.boolDist_comm` etc. come from upstream
+`PqStealth/Foundations/Advantage.lean`. `Measure.boolDist_comm` etc. come from upstream
 directly (`ToMathlib.MeasureTheory.Measure.Bool`), drop our `ProbComp.` dupes.

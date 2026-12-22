@@ -1,5 +1,5 @@
-import PqStealth.Crypto.Sha256
 import PqStealth.Crypto.Keccak
+import PqStealth.Crypto.Sha256
 
 /-
 Copyright (c) 2026 Nicolas Consigny. All rights reserved.

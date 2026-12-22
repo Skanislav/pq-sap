@@ -40,7 +40,7 @@ ML-KEM (`LatticeCrypto/MLKEM/`): `Params.lean` (`mlkem512/768/1024`, sizes), `Ar
 `concreteNTTRingOps`, `byteEncode`/`byteDecode`, `compressVec`…), instances
 (`mlkem768Encoding := concreteEncoding mlkem768`, `mlkem768Primitives`, `mlkem768EncodingLaws`).
 Generic API demands `[DecidableEq encoding.Encoded{THat,U,V}]`; the concrete `def`s don't expose
-`ByteArray`'s instance → `inferInstanceAs (DecidableEq ByteArray)` (ours `PqStealth/MLKEM.lean`,
+`ByteArray`'s instance → `inferInstanceAs (DecidableEq ByteArray)` (ours `PqStealth/MLKEM/MLKEM.lean`,
 upstream's own `LatticeCryptoTest/MLKEM/Helpers.lean`).
 
 ML-DSA (`LatticeCrypto/MLDSA/`): `Params`, `Arithmetic`, `Primitives`, `Scheme.lean` (proof-level
@@ -69,4 +69,4 @@ Generic surfaces reused: ML-DSA → `IdenSchemeWithAbort` + `FiatShamirWithAbort
 - Differential test breakage from pure-Lean edits → check serialization/endianness/sizes first.
 - A `TqMatrix`-sampled MLWE problem shape is unusable for a reduction that must output a real
   encapsulation key (cannot invert `SampleNTT`); seed on `rho` instead (our `keyHopProblem`/
-  `ctHopProblem` in `PqStealth/SPRTwoHop.lean`, `vcvio-upstream.md` item 6).
+  `ctHopProblem` in `PqStealth/MLKEM/SPRTwoHop/`, `vcvio-upstream.md` item 6).

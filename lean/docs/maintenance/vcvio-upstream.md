@@ -18,7 +18,7 @@ to the current scheme-3 development.
 ## Still carried locally at the pin
 
 1. **Concrete ML-KEM `DecidableEq` instances.** The active ML-KEM-1024 adapter
-   and retained legacy ML-KEM-768 adapter in `PqStealth/MLKEM.lean` derive
+   and retained legacy ML-KEM-768 adapter in `PqStealth/MLKEM/MLKEM.lean` derive
    instances for encoded types. The pin record says the concrete encoding does
    not expose these instances. Remove local copies only after a pin whose API
    supplies them has been checked.
@@ -26,10 +26,10 @@ to the current scheme-3 development.
 2. **Public `byteEncode_size`.** The local ML-KEM byte-layout argument still
    takes the `v`-component byte count from FIPS 203 because the pin's
    `byteEncode_size` is private. The downstream note identifies this as the
-   remaining non-cryptographic assumption in `MLKEM.lean`. Upstream action:
+   remaining non-cryptographic assumption in `MLKEM/MLKEM.lean`. Upstream action:
    export this theorem or a public corollary.
 
-3. **Concrete polynomial-ring sampling instances.** `SPRTwoHop.lean` carries
+3. **Concrete polynomial-ring sampling instances.** `MLKEM/SPRTwoHop/` carries
    `SampleableType` instances for the ML-KEM `Rq` and `Tq` rings and the
    corresponding modulus nonzero instance. No evidence in the current pin
    record says these have moved upstream. Recheck the concrete arithmetic
@@ -37,17 +37,17 @@ to the current scheme-3 development.
 
 4. **Decision-MLWE advantage bridge and hybrid probability lemmas.** The
    downstream tree still defines `LearningWithErrors.advantage_eq_boolDistAdvantage`
-   and the local `boolDistAdvantage`/uniform-branch helpers in `SPRTwoHop.lean`,
-   `Games.lean`, and `Advantage.lean`. These are reusable framework lemmas;
+   and the local `boolDistAdvantage`/uniform-branch helpers in `MLKEM/SPRTwoHop/`,
+   `KEM/Games.lean`, and `Foundations/Advantage.lean`. These are reusable framework lemmas;
    no upstream landing is recorded here. Candidate upstream homes remain
    `LatticeCrypto/HardnessAssumptions/LearningWithErrors.lean` and
    `CryptoFoundations/SecExp.lean`.
 
-5. **KEM-level ML-KEM IND-CPA reduction.** `MLKEM.lean` still records the
+5. **KEM-level ML-KEM IND-CPA reduction.** `MLKEM/MLKEM.lean` still records the
    elaborating target statement as prose, not a theorem. The pin record says
    the KEM-level reduction is absent; the earlier K-PKE placeholders are not
    a substitute. The missing step is the Fujisaki–Okamoto T-transform. The
-   seeded-on-`rho` hop shapes in `SPRTwoHop.lean` remain relevant input: a
+   seeded-on-`rho` hop shapes in `MLKEM/SPRTwoHop/` remain relevant input: a
    reduction needs to construct a real encapsulation key. This gap prevents
    closing a concrete ML-KEM unlinkability bound from the two-hop result;
    the active 1024 SPR/MLWE capstones are conditional, not a KEM reduction.
@@ -80,7 +80,7 @@ to the current scheme-3 development.
    in `KeyEncapMech/ANO.lean` at that revision. The current pin is `17fee88a`,
    but the VCVio checkout is absent here and the pin record describes the
    pre-ANO state; it does not establish that #1187 is included at `17fee88a`.
-   The local `UpstreamANO.lean` bridge and import are present, but that is not
+   The local `KEM/UpstreamANO.lean` bridge and import are present, but that is not
    proof of the pinned upstream API. Confirm against the exact pinned source
    before treating this as available. If present, keep the bridge: local
    ciphertext-only adversaries embed into the broader key-revealing class by
@@ -112,7 +112,7 @@ contribution guidance in [`.claude/skills/vcvio/references/contributing.md`](../
 
 Compare the concrete ML-KEM encoding and `Security.lean` for items 1–3 and 5;
 check probability lemmas for item 4; check the RandomOracle root/import surface
-for item 6; and confirm the ANO API against `UpstreamANO.lean` for item 9.
+for item 6; and confirm the ANO API against `KEM/UpstreamANO.lean` for item 9.
 Do not remove downstream workarounds until the bumped tree builds with those
 uses migrated. The definitive local list of pin-sensitive code is in
 [`vcvio-pin.md`](vcvio-pin.md).
