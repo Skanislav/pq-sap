@@ -57,8 +57,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   auxiliary-key independence stay unreduced, and no secp256k1 hardness assumption
   or combiner property is used. SEC 2 hypotheses, the ECDH map,
   key-reconstruction functions, and fixed-width packers remain inputs.
-- **Address blinding.** `AddressBlinding` bounds `auxKeyIndependence` for the ERC-8441
-  address derivation `addrOf (P + h(k)·G)` with honest spending keys `s·G`
+- **Address blinding.** `AddressBlinding` bounds `auxKeyIndependence` for an address of the
+  ERC-8441 shape `addrOf (P + h(k)·G)` with a total `h` and honest spending keys `s·G`
   (`secp256k1_scheme3_auxKeyIndependence_le`). The bound is the sum of the two
   adversary-dependent `blindingAdvantage` terms, the advantage of a named reduction in
   distinguishing `(viewTag k, h k)` from `(viewTag k, uniform)`. Translation invariance of
@@ -107,8 +107,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   `(viewTag k, uniform)`. It is a computational term and no numeric estimate is established.
   It cannot be a statistical-distance term: `h` is deterministic on `|K|` secrets and the ideal
   space has about `|ViewTag| · n` points, so the statistical distance is near one. The address
-  hash `addrOf` and point encoding are not modelled, and the bound is not yet combined with
-  the scheme-3 capstone.
+  hash `addrOf`, the point encoding, and the ERC's partial offset (`offsetScalar` fails on a zero or
+  out-of-range hash) are not modelled, and the bound is not yet combined with the scheme-3 capstone.
 - **Legacy SPR results.** Explicit ML-KEM-768 results remain conditional on
   their named assumptions; they do not prove an active concrete-to-ROM bridge
   or bound the active detection theorem's key-including SPR-CCA term.

@@ -7,8 +7,10 @@ import PqStealth.Secp256k1KEM
 
 `unlinkAdvantage_ofKEMFull_le` leaves one term, `auxKeyIndependence`, that depends on the
 whole auxiliary data and not on the shared secret alone: the adversary sees an address built
-from one recipient's key and must not tell which. For the ERC-8441 address derivation
-`addr((s + h(k)) · G)` this is a question about the blinding scalar `h(k)`.
+from one recipient's key and must not tell which. For an address of the ERC-8441 shape
+`addr((s + h(k)) · G)` this is a question about the blinding scalar `h(k)`. The model takes
+`h` total. The ERC's offset is partial: `Erc8441.offsetScalar` fails when the hash is `0` or
+`≥ n`, and reduction mod `n` is forbidden. That rejection step is not modelled here.
 
 This module reduces that term, for any adversary, to one named hybrid step:
 
@@ -180,9 +182,10 @@ section Secp256k1
 
 open PqStealth.Erc8441 MLKEM MLKEM.Concrete
 
-/-- The ERC-8441 §2.4 stealth address: a map `addrOf` applied to the point `P + h(k) · G`,
-where `P` is the recipient's spending public key and `h(k)` the blinding scalar derived from
-the shared secret. -/
+/-- A stealth address of the ERC-8441 §2.4 shape: a map `addrOf` applied to the point
+`P + h(k) · G`, where `P` is the recipient's spending public key and `h(k)` a total blinding
+scalar derived from the shared secret. The ERC's partial offset (`Erc8441.offsetScalar`) is not
+modelled. -/
 noncomputable def secp256k1StealthAddress (hp : Nat.Prime Secp256k1.p)
     (hord : PointOrderDividesN hp) {HybridSecret Address : Type}
     (addrOf : Secp256k1Point → Address) (h : HybridSecret → ZMod Secp256k1.n) :
@@ -283,7 +286,7 @@ theorem spendingPub_mem_of_mem_pkSupport {ViewingPub EncapsulationKey ViewingSec
   obtain ⟨s, hs, keys, _, rfl, _⟩ := hsk
   exact hs
 
-/-- **`auxKeyIndependence` for the ERC-8441 scheme-3 address.** For honest spending keys and
+/-- **`auxKeyIndependence` for a scheme-3 address of the ERC-8441 shape.** For honest spending keys and
 the address `addrOf (P + h(k) · G)`, the adversary-dependent `auxKeyIndependence` term is at
 most the sum, over the two recipient games, of the real-versus-ideal blinding advantages
 `blindingAdvantage`. Each is the advantage of the named reduction `blindGame … b` in telling
