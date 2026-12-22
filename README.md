@@ -29,7 +29,11 @@ not claim full ERC wire conformance or prescribe a data carrier for Scheme 3.
 ## Status
 
 Scope: passive unlinkability and detection for schemeId 3 (secp256k1 ECDH ‖ ML-KEM-1024).
-Everything listed as done is a conditional Lean theorem; details are in
+Everything listed as done is checked by `lake build`. The bounds are conditional theorems. The
+uniform rejection count and the decode, hash and coordinate fixture rows are hypothesis-free
+evaluations; the Mathlib-level fixture rows (point arithmetic, the capstone's own address and
+`ss_ec`) hold under the SEC 2 hypotheses `Nat.Prime p` and, for the capstone rows, annihilation
+by `n`. Details are in
 [Existing proof results](#existing-proof-results) and [Not proved](#not-proved).
 
 **Done**
@@ -54,7 +58,7 @@ Everything listed as done is a conditional Lean theorem; details are in
 | ML-KEM-1024 failure | No concrete decapsulation-failure value |
 | Wire and scanner | No meta-address decoder (1634-byte rule, `ek` check), no scanner, no byte-to-game bridge, no wire conformance; fixtures that need keygen, meta-address decoding, decapsulation or the scanner are not replayed (e.g. V3-01, V3-11, V3-17, V3-08a, V3-15, and the meta-address/scanner outcomes of V3-03, V3-12, V3-18) |
 | Offset model | The ERC's unbounded redraw, the offset range `[1, n-1]` against uniform `ZMod n`, and `s + h ≡ 0 (mod n)` are not modelled; the model's scanner accepts the zero-offset fallback that an ERC scanner skips |
-| Evidence limits | Hash and scalar-multiplication replay rows rest on `native_decide` and are not axiom-guarded; the `python/erc8441_ref` runner needs `kyber_py` |
+| Evidence limits | Hash and scalar-multiplication replay rows rest on `native_decide` and are not axiom-guarded; CI does not run the `python/erc8441_ref` reference runner, so the Lean replay is not cross-checked against it automatically |
 | Side channels | Timing and attempt counts are outside the model |
 
 ## Existing proof results
