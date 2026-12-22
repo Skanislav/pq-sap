@@ -435,24 +435,6 @@ def mlkem1024StealthScheme :
       (Ciphertext mlkem1024 mlkem1024Encoding × Aux) :=
   StealthScheme.ofKEMFull mlkem1024KEM auxGen1024
 
-/-- Unlinkability decomposition for active ML-KEM-1024 against its
-compressed-uniform ciphertext simulator. Residual primitive and key idealizations
-remain explicit; there is no concrete bound or wire/game claim. -/
-theorem mlkem1024_unlinkAdvantage_le
-    (adv : StealthScheme.UnlinkAdv (EncapsulationKey mlkem1024 mlkem1024Encoding)
-      (Ciphertext mlkem1024 mlkem1024Encoding × Aux)) :
-    (mlkem1024StealthScheme auxGen1024).unlinkAdvantage adv ≤
-      sharedSecretHiding mlkem1024KEM auxGen1024 adv true
-      + auxKeyIndependence mlkem1024KEM auxGen1024 adv
-      + (mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext
-          (adv.cipherOf auxGen1024) true
-        + mlkem1024KEM.sprAdv mlkem1024CompressedUniformCiphertext
-          (adv.cipherOf auxGen1024) false)
-      + sharedSecretHiding mlkem1024KEM auxGen1024 adv false :=
-  unlinkAdvantage_ofKEMFull_le_full_decomposition mlkem1024KEM auxGen1024
-    mlkem1024CompressedUniformCiphertext adv
-
-
 end Capstones
 
 /-! ## The missing upstream lemma
