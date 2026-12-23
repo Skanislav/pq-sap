@@ -34,11 +34,11 @@ concrete-to-ROM statement is made.
 
 The second part collects generic facts about the lazy random oracle. `Scheme3ROMDetection` uses
 the run lemmas (`romRun_liftM_bind`, `romRun_query_bind`, `romRun_query_bind_of_none`). The rest
-is groundwork for a bound on `romUnlinkExp` and has no consumer yet, because that bound is not
-proved: reprogramming one oracle point (`prEvent_romRun_query_le`, from VCVio's hidden-seed
-coupling `SecretEncoding.prEvent_realImpl_le_or`), a pathwise bound on the number of cached
-points of a set (`encard_cached_le_of_isQueryBoundP`), and the resulting union bound for a point
-drawn independently of the run (`prEvent_romRun_cached_le`).
+carries the hops of the `romUnlinkExp` bound in `Scheme3ROMUnlink`: reprogramming one oracle
+point (`prEvent_romRun_query_le` and its Boolean form `prEvent_romRun_query_fst_le`, from VCVio's
+hidden-seed coupling `SecretEncoding.prEvent_realImpl_le_or`), a pathwise bound on the number of
+cached points of a set (`encard_cached_le_of_isQueryBoundP`), and the resulting union bound for a
+point drawn independently of the run (`prEvent_romRun_cached_le`).
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete MeasureTheory
