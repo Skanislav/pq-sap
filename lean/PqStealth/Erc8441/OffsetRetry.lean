@@ -32,12 +32,15 @@ coupling transfers the other properties: support-level correctness unchanged
 (`KEM.withRetry_correctOnSupport`), δ-correctness at `δ + pBad` (`KEM.withRetry_deltaCorrect`),
 and the false-positive rate at `+ pBad` (`falsePositiveRate_ofKEMFull_withRetry_le`).
 
-What is modelled is a fuel-truncated sender, not the ERC's rejection sampler, which redraws
+What is modelled here is a fuel-truncated sender, not the ERC's rejection sampler, which redraws
 until the offset is valid and so outputs `encaps` conditioned on a valid offset. The proofs use
 only that the retry sender agrees with one plain encapsulation on the branch where the first
-attempt is valid; what it does on the invalid branch is charged in full to `pBad`. The ERC's
-unbounded redraw is not modelled. Only the final announcement is observable in the games: the
-number of attempts and the sender's timing are outside the model.
+attempt is valid; what it does on the invalid branch is charged in full to `pBad`. In the games
+of this module only the final announcement is observable. The ERC's unbounded redraw and the
+number of attempts are modelled in `OffsetSampler` (`ercEncapsMeasure`, the sampler's law as a
+measure, with `ercUnlinkAdvantage_le`; `retryEncapsCount`, the attempt count of the
+fuel-truncated sender, with `unlinkAdvantage_withRetryCount_le`). The sender's timing within one
+attempt is outside every model.
 
 `pBad` is a hypothesis (`hbad`); no small value is proved. `rejectBound_one` shows that the
 hypothesis bundle holds at `pBad = 1`, but every `pBad ≥ 1/2` makes the unlinkability bound
@@ -51,8 +54,9 @@ When every attempt fails, the model publishes the last one with offset `0` (`off
 address is that of the registered spending key itself. The ERC never publishes it. The model's
 scanner (`StealthScheme.ofKEMFull`) recomputes the auxiliary data from the decapsulated secret,
 also gets offset `0`, and accepts that announcement; an ERC scanner skips any announcement whose
-offset derivation fails (ERC-8441 §2.7). The bounds here absorb the event, but the model and the
-ERC scanner differ on it.
+offset derivation fails (ERC-8441 §2.5, listed as a skip in §2.7). The bounds here absorb the
+event, but the model and the ERC scanner differ on it; `ScannerErc` defines the scanner with the
+skip.
 -/
 
 open OracleComp OracleSpec MeasureTheory
