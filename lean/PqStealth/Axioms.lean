@@ -1,4 +1,5 @@
 import PqStealth.Erc8441.AddressBlinding
+import PqStealth.Erc8441.CCAHybridMLKEM1024
 import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441WireVectors
@@ -1199,3 +1200,62 @@ module docstring lists them. -/
 
 /-- info: 'PqStealth.Erc8441.WireVectors.v318_skip_at_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v318_skip_at_entry
+
+/-! ## E: hybrid ANO-CCA and match-oracle bounds (`CCAHybridBound`, `CCAHybridMLKEM1024`) -/
+
+/-- info: 'PqStealth.KEM.boolDist_gameReal_gameFresh_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.boolDist_gameReal_gameFresh_le
+
+/-- info: 'PqStealth.KEM.gameFresh_eqd_gameSim' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.gameFresh_eqd_gameSim
+
+/-- info: 'PqStealth.KEM.anoGame_reductionB' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.anoGame_reductionB
+
+/-- info: 'PqStealth.KEM.prEvent_keyEq_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.prEvent_keyEq_eq
+
+/-- info: 'PqStealth.KEM.prEvent_preHit_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.prEvent_preHit_le
+
+/-- info: 'PqStealth.KEM.prEvent_decFail_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.prEvent_decFail_le
+
+/-- info: 'PqStealth.KEM.prEvent_hitKey_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.prEvent_hitKey_le
+
+/-- info: 'PqStealth.KEM.prEvent_hitOther_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.prEvent_hitOther_eq
+
+/-- info: 'PqStealth.KEM.hybrid_ANO_CCA_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybrid_ANO_CCA_Advantage_le
+
+/-- info: 'PqStealth.KEM.hybrid_ANO_PCA_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybrid_ANO_PCA_Advantage_le
+
+/-- info: 'PqStealth.secp256k1KEM_publicKeyBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.secp256k1KEM_publicKeyBound
+
+/-- info: 'PqStealth.mlkem1024KEM_publicKeyBound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024KEM_publicKeyBound
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_PCA_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_PCA_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited
+
+/-- info: 'PqStealth.KEM.hybrid_ANO_STAGE_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.hybrid_ANO_STAGE_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_STAGE_Advantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_STAGE_Advantage_le
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2

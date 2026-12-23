@@ -1,11 +1,13 @@
 # The residual active threat: a match / no-match oracle
 
-**Status: design note.** The match-oracle game and its bridge to ANO-CCA are Lean, in
-`PqStealth/KEM/MatchOracle.lean`; nothing else here is proved. It records which oracle an adversary
-can plausibly get against ERC-8441 scheme 3, why the full CCA games are stronger than that, and
-what the smaller game to formalise later would be. The modelling choices are the project's; the
-statements about the ERC's text are the maintainers' reading, not a quotation (the ERC draft is
-not in this repository).
+**Status: design note with a proved bound.** The match-oracle game and its bridge to ANO-CCA
+are Lean, in `PqStealth/KEM/MatchOracle.lean`, and the hybrid's ANO-PCA advantage is bounded through
+that bridge (`hybrid_ANO_PCA_Advantage_le`, `mlkem1024_hybrid_ANO_PCA_Advantage_le`; see "The
+proved bound" below). The note records which oracle an adversary can plausibly get against
+ERC-8441 scheme 3, why the full CCA games are stronger than that, and what a tighter PCA-specific
+reduction would look like. The modelling choices are the project's; the statements about the
+ERC's text are the maintainers' reading, not a quotation (the ERC draft is not in this
+repository).
 
 The 768-specific examples below refer to the earlier draft's legacy 768
 profile; they do not model or establish security for this checkout's active
@@ -126,17 +128,39 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
   an announced ciphertext's, the `c₂*`-sharing queries would disappear and `UKG` with them. That is a
   deployment choice, not something the proofs can assume.
 
-## Modelling choices to carry into that milestone
+## The proved bound
 
-These come from the review of the CCA statement and apply unchanged:
+The PCA-specific reduction above is not formalised. What is proved goes through the embedding:
+`hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:51`) rewrites the ANO-PCA advantage as
+the ANO-CCA advantage of `adv.toANO_CCA` (`ANO_PCA_Advantage_eq_ANO_CCA`, `KEM/MatchOracle.lean:143`),
+embeds that ciphertext-only adversary upstream (`ANO_CCA_Advantage_eq_upstream`,
+`KEM/UpstreamANO.lean:67`), and applies the hybrid CCA bound `hybrid_ANO_CCA_Advantage_le`
+(`Hybrid/CCAHybridBound.lean:1880`):
 
-* leg 2 is a `ProbComp` KEM (`h₂ := []ₒ`), which matches `mlkem768KEM`; a stateful `h₂` oracle
-  makes the statement false;
-* leg-2 decapsulation is a deterministic function;
-* a leg-2 correctness term `δ₂` (ML-KEM is not perfectly correct; `KEM.DeltaCorrect`, `DeltaCompleteness`; FIPS 203 Table 1 gives `2⁻¹⁶⁴·⁸` for ML-KEM-768);
-* a `Pr[hybrid keys collide]` term, since the two recipients' public keys could coincide;
-* the combiner is a random oracle on the six-field tuple, faithful because the byte encoding is
-  injective (`cca-hybrid-statement.md`, "Combiner domain");
+```
+ofReal (ANO_PCA(hybrid, adv)) ≤ ANO_CCA(leg 2, B_A)
+    + 2 · ( keyCollisionProb + qDpre · γ + δ₂
+          + IND_CCA(leg 2, C_A) + (qPre + qPost) / |K₂| + UKG(leg 2, D_A, qPre + qPost) )
+    where A = adv.toANO_CCA.toUpstream (hybridRO …)
+```
+
+The query-bound hypothesis is stated on `A`: each match query is one decapsulation query, so
+`qDpre` counts `adv`'s pre-challenge match queries. The ERC-8441 schemeId-3 instance is
+`mlkem1024_hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:249`). The bound keeps the CCA
+terms (`qDpre · γ`, leg-2 ANO-CCA and IND-CCA); the paper analysis above says a direct PCA
+reduction would drop `qDpre · γ` and use ANO-PCA plus OW-PCA instead, which remains unproved.
+
+## Modelling choices carried into the proved bound
+
+These came from the review of the CCA statement; the proved bound uses each of them:
+
+* leg 2 is a `ProbComp` KEM, which matches `mlkem1024KEM`; a stateful leg-2 oracle makes the
+  statement false;
+* both decapsulations are deterministic functions (`DecapsFn`);
+* a leg-2 correctness term `δ₂` (`CorrectnessError`; ML-KEM is not perfectly correct);
+* a key-collision term `keyCollisionProb`, since the two recipients' public keys could coincide;
+* the combiner is a random oracle on the six-field tuple; the byte combiner is not identified
+  with it (`cca-hybrid-statement.md`, "Scope");
 * the adversary is named and the bound is `Adv ≤ Adv (reduction adv)`, never `∀ adv, Adv adv ≤ ε`.
 
 ## Out of scope

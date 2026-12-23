@@ -1,15 +1,24 @@
 # CCA anonymity of the parallel hybrid — design record
 
-> **Parked (2026-12-15): not on the critical path.** The headline unlinkability chain needs only
-> the CPA advantage (an oracle-ignoring adversary; `kem-generic-security.md`). This CCA hybrid
-> analysis is kept as a record. The residual active threat is modelled by a weaker match oracle:
-> `match-oracle-threat-model.md`. A later review also found the statement below needs four fixes
-> (see `cca-hybrid-statement.md`, "Review findings").
+> **Outcome: proved.** The bound this note designs is in the build as
+> `hybrid_ANO_CCA_Advantage_le` (`Hybrid/CCAHybridBound.lean:1880`), with its ERC-8441 schemeId-3
+> instance `mlkem1024_hybrid_ANO_CCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:216`); the exact
+> statement, hypotheses and proof outline are in `cca-hybrid-statement.md`. The proved statement
+> differs from the sketch below as the review required: leg 2 is a `ProbComp` KEM, both
+> decapsulations are deterministic functions (`DecapsFn`), both public keys are functions of the
+> secret keys (`PublicKeyBound`), and the bound carries separate key-collision, pre-challenge
+> hit (`qDpre · γ`) and correctness (`δ₂`) terms. The adversary is key-revealing. Names the sketch
+> uses that were not built: `DecapsTotal` (the proved form is `DecapsFn kem₂ (some ∘ d₂)`),
+> `parallelRO_perfectlyCorrect` (only `parallelROWith_perfectlyCorrect` exists), `ROMUpToBad` and
+> `tvDist_run'_roImpl_cacheOr_le_probEvent_bad`; the sketch's constants (`2·IndCCA + qH/|K₂|`,
+> for a ciphertext-only adversary) are not the proved ones. The headline
+> unlinkability chain still needs only the CPA advantage (`kem-generic-security.md`); the
+> residual active threat is the match oracle (`match-oracle-threat-model.md`), bounded by the
+> corollary `hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:51`).
 
-Status: **design only.** No theorem here is claimed until it lands in
-`lean/PqStealth/` behind a `lake build`. Companion to `fo-anonymity-lift.md`
-(the ANO-CPA → ANO-CCA lift for a single KEM) and to `Hybrid/HybridKEM/` (the
-CPA-level hybrid results this note extends).
+The rest of this note is the design record (2026-12-14/15), kept as written. Companion to
+`fo-anonymity-lift.md` (the ANO-CPA → ANO-CCA lift for a single KEM) and to `Hybrid/HybridKEM/`
+(the CPA-level hybrid results this note extends).
 
 ## What exists, and what is missing
 

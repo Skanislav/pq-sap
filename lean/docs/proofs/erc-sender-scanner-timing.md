@@ -176,8 +176,10 @@ ANO_STAGE_Advantage kem stageFn runtime adv = ANO_CCA_Advantage kem runtime (adv
 ```
 
 (`ANO_STAGE_Advantage_eq_ANO_CCA` (`Erc8441/ScannerTiming.lean:338`)). So every ANO-CCA bound for a KEM
-bounds what the stage oracle of that KEM reveals. No ANO-CCA bound for the secp256k1 ‖
-ML-KEM-1024 hybrid is proved in this development yet, so the stage game has no bound here.
+bounds what the stage oracle of that KEM reveals. For the random-oracle hybrid of secp256k1 and
+ML-KEM-1024 the bound is `mlkem1024_hybrid_ANO_STAGE_Advantage_le`
+(`Erc8441/CCAHybridMLKEM1024.lean:281`), for every `stageFn`, with the ML-KEM-1024 terms of the hybrid
+ANO-CCA statement left open.
 
 ### From stages to timing
 
@@ -239,8 +241,10 @@ own payments) leaks the recipient through that channel. The model says nothing a
   the address stage; neither property is modelled or proved for any implementation.
 - No stage-oracle statement for an observer who also sees the challenge tag and address.
 - The scheme-3 stage function is tied to the scanner for a KEM whose public key is the
-  meta-address (`stoOfDecaps_scheme3ScanStage`). No ANO-CCA bound is proved for that KEM, so no
-  bound on its stage game follows.
+  meta-address (`stoOfDecaps_scheme3ScanStage`). The proved hybrid bound
+  `mlkem1024_hybrid_ANO_STAGE_Advantage_le` is for the random-oracle hybrid, whose public key is
+  the pair of leg keys without the spending key, and holds for every `stageFn` on that key. No
+  declaration instantiates it at the ERC address check.
 - The identity stealth point: the reference scanner skips an announcement with
   `P + H(ss)·G = 0`. That test reads the spending key, so `valid : K → Bool` cannot express it,
   and neither the sender nor the scanner models it.

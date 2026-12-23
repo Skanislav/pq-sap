@@ -65,14 +65,14 @@ hit on the rejection value (`uHit`), and the union bound (`prEvent_or_le`) split
 |`JPred_Advantage (rejFn …) q (ukgToJPred adv)`|Assumption on `J`, for this named reduction. Not for all adversaries: an adversary whose sampler is a point mass wins by querying it|
 |`Pr[uAcc]`|Not bounded. It is the probability that an encryption under key `b` is also the re-encryption under key `1-b`, a K-PKE collision-style event|
 
-The hybrid theorem would cite `UKG_Advantage_le_jpred`; it stays conditional on the two terms. No
-unconditional number for `badOther` exists at this level of abstraction.
+The hybrid ANO-CCA bound (`CCAHybridBound`) uses `UKG_Advantage` for its `hitOther` event:
+`prEvent_hitOther_eq` equals that event's probability to the unintended-key advantage of the named
+reduction `reductionD`. Citing `UKG_Advantage_le_jpred` there leaves it conditional on the two
+terms above. No unconditional number for `badOther` exists at this level of abstraction.
 
 ## Not done
 
 * A bound on `Pr[uAcc]`, and a model of `jReject` (e.g. as a random function) to evaluate
   `JPred_Advantage`.
-* The reduction from the hybrid's `badOther` event to `UKG_Advantage` (hybrid milestone 3).
-* `docs/active-security/cca-hybrid-statement.md` on the `remaining-stuff` branch carries an uncommitted copy of
-  `UKG_Game` specialised to the hybrid world (`ENNReal` advantage). The two must be reconciled
-  before either merges; this note does not touch that file.
+* A corollary composing `UKG_Advantage_le_jpred` (generic in the ML-KEM parameters) with
+  `mlkem1024_hybrid_ANO_CCA_Advantage_le`; the hybrid bound keeps `UKG_Advantage` as a term.
