@@ -3,10 +3,11 @@ group = "§2.8 ERC-5564 methods"
 within = "2.8 ERC-5564 methods"
 note = '''
 `Erc8441Methods` implements the three methods at the ERC's byte interface, over the existing byte
-layer. ML-KEM-1024 is not executable in Lean, so key expansion, decapsulation and encapsulation
+layer. The ECDH agreement between the sender and the scanner is proved
+(`xCoordBytesC_ecdh_comm`), not assumed, and `generateStealthAddress` rejects an ephemeral scalar
+whose point is the identity, so the recipient's decoding of `epk` needs no hypothesis either. ML-KEM-1024 is not executable in Lean, so key expansion, decapsulation and encapsulation
 are the `KemOps` parameter: every theorem that needs them to agree says so as a hypothesis
-(`hdec`, `hct`). The sender theorem also assumes the two ECDH computations give the same bytes
-(`hecdh`). `generateStealthAddress` is deterministic in the randomness it is given, so the ERC's
+(`hdec`, `hct`). `generateStealthAddress` is deterministic in the randomness it is given, so the ERC's
 "draw again" on a failing offset is an error here, not a loop; `checkStealthAddress` tests no view
 tag by design, so its agreement with the scanner is stated for metadata carrying the derived tag.
 These are Lean functions with the ERC's arguments, not an on-chain interface: nothing here claims

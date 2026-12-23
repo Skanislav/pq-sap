@@ -43,6 +43,8 @@ inductive MethodError where
   | metaAddress
   /-- `ek` fails FIPS 203's encapsulation input check (§2.7, "error, at encapsulation"). -/
   | ekRejected
+  /-- The ephemeral scalar `esk` is not in `[1, n − 1]`, so the sender must draw again (§2.4). -/
+  | ephemeralScalar
   /-- `H(ss)` failed its range check, so the sender must draw again (§2.4). -/
   | offsetFailed
   /-- The stealth point is the identity. -/
@@ -109,14 +111,17 @@ def metaOfKeys (ops : KemOps DK) (tk : TrackingKey) (S : Secp256k1Point) :
 /-- **§2.8 `generateStealthAddress`.** The meta-address is decoded and its `ek` checked (§2.2),
 then the announcement of §2.4 is computed from the ephemeral scalar and the encapsulation
 `ops.encaps` returns. A failing offset or an identity stealth point is an error: the ERC's sender
-draws fresh randomness and calls again. -/
+draws fresh randomness and calls again, and so is an ephemeral scalar outside `[1, n − 1]`
+(§1: `esk · G` is then the identity, which has no compressed encoding). -/
 def generateStealthAddress (ops : KemOps DK) (esk : Scalar) (metaBytes : ByteArray) :
     Except MethodError WireAnnouncement :=
   match decodeMetaAddress metaBytes with
   | none => .error .metaAddress
   | some m =>
     if ekCheck m.encapsulationKey = false then .error .ekRejected
-    else
+    else match pointOfScalar esk with
+    | none => .error .ephemeralScalar
+    | some _ =>
       let epkRaw := compressBytesC (mulC esk.val (toXY generator))
       let ck := ops.encaps m.encapsulationKey
       let ctRaw := ctBytes ck.1
@@ -636,11 +641,36 @@ theorem computeStealthKey_isOk_iff_checkStealthAddress {stealthAddress ephemeral
 
 /-! ## The sender's announcement is the recipient's match -/
 
+/-- The point of a scalar is that scalar's multiple of the generator. -/
+private theorem pointOfScalar_eq (hp : Nat.Prime Secp256k1.p) {s : Scalar} {S : Secp256k1Point}
+    (h : pointOfScalar s = some S) :
+    letI := pointGroup hp
+    S = s.val • generator := by
+  let _ := pointGroup hp
+  unfold pointOfScalar at h
+  have hc := (decodePoint_sound h).2
+  rw [← toXY_nsmul hp _ (lt_trans s.isLt (by decide)), compressBytesC_toXY] at hc
+  exact compressBytes_injective hp hc
+
+/-- **The two ECDH computations agree.** The sender's `esk · (v · G)` and the scanner's
+`v · (esk · G)` have the same `x` coordinate, so neither side's `ss_ec` has to be assumed. -/
+private theorem xCoordBytesC_ecdh_comm (hp : Nat.Prime Secp256k1.p) {esk v : Scalar}
+    {E V : Secp256k1Point} (hE : pointOfScalar esk = some E) (hV : pointOfScalar v = some V) :
+    xCoordBytesC (mulC esk.val (toXY V)) = xCoordBytesC (mulC v.val (toXY E)) := by
+  let _ := pointGroup hp
+  have hlt : ∀ k : Nat, k < Secp256k1.n → k < 2 ^ 256 := fun k hk => lt_trans hk (by decide)
+  have hE' : E = esk.val • generator := pointOfScalar_eq hp hE
+  have hV' : V = v.val • generator := pointOfScalar_eq hp hV
+  have hcomm : esk.val • v.val • generator = v.val • esk.val • generator := by
+    rw [← mul_nsmul, ← mul_nsmul, Nat.mul_comm]
+  rw [hE', hV', ← toXY_nsmul hp _ (hlt _ esk.isLt), ← toXY_nsmul hp _ (hlt _ v.isLt), hcomm]
+
 /-- **§2.4 and §2.5 agree at the byte level.** An announcement that `generateStealthAddress`
 produces for a recipient is matched by that recipient's scanner and accepted by
-`checkStealthAddress`, when decapsulation returns the encapsulated secret (`hdec`), the
-encapsulated ciphertext is size-correct (`hct`) and the meta-address is the one the tracking key
-determines (`hm`). -/
+`checkStealthAddress`. The remaining hypotheses are the ones Lean cannot discharge here:
+decapsulation returns the encapsulated secret (`hdec`) and the encapsulated ciphertext is
+size-correct (`hct`), both about the `KemOps` parameter, plus the meta-address being the one the
+tracking key determines (`hm`, `hdecode`). The ECDH agreement is proved, not assumed. -/
 theorem scanBytes_generateStealthAddress {metaBytes viewingKey spendingPubKey : ByteArray}
     {esk : Scalar} {w : WireAnnouncement} {tk : TrackingKey} {S : Secp256k1Point}
     {m : Erc8441MetaAddress}
@@ -649,80 +679,169 @@ theorem scanBytes_generateStealthAddress {metaBytes viewingKey spendingPubKey : 
     (hdec : ops.decaps (ops.expand tk.d tk.z).2 (ops.encaps m.encapsulationKey).1 =
       (ops.encaps m.encapsulationKey).2)
     (hct : (ops.encaps m.encapsulationKey).1 ∈ mlkem1024WellFormedCt)
-    {E : Secp256k1Point}
-    (hE : decodePoint (compressBytesC (mulC esk.val (toXY generator))) = some E)
-    (hecdh : xCoordBytesC (mulC esk.val (toXY m.viewingPub)) =
-      xCoordBytesC (mulC (tk.viewingSk.val : ZMod Secp256k1.n).val (toXY E)))
     (hgen : generateStealthAddress ops esk metaBytes = .ok w) :
     scanBytes ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n) (ops.expand tk.d tk.z).2 m 3
         w.stealthAddress w.ephemeralPubKey w.metadata = .matched ∧
       checkStealthAddress ops w.stealthAddress w.ephemeralPubKey viewingKey spendingPubKey =
         .ok true := by
-  have hepk : (compressBytesC (mulC esk.val (toXY generator))).size = 33 := by
-    rw [← (decodePoint_sound hE).2, compressBytes_size]
-  have hctsz := ctBytes_size hct
-  have hsize : (compressBytesC (mulC esk.val (toXY generator)) ++
-      ctBytes (ops.encaps m.encapsulationKey).1).size = 1601 := by
-    rw [ByteArray.size_append, hepk, hctsz]
-  obtain ⟨hx0, hx1⟩ := extract_append_parts
-    (a := compressBytesC (mulC esk.val (toXY generator)))
-    (b := ctBytes (ops.encaps m.encapsulationKey).1) (i := 33) (j := 1601) hepk.symm
-    (by rw [hepk, hctsz])
+  have hV : pointOfScalar tk.viewingSk = some m.viewingPub := by
+    unfold metaOfKeys at hm
+    rw [Option.map_eq_some_iff] at hm
+    obtain ⟨V, hV, rfl⟩ := hm
+    exact hV
   unfold generateStealthAddress at hgen
-  rw [hdecode] at hgen
+  obtain ⟨g, hg⟩ : ∃ g : ByteArray → Option Scalar, offsetScalar = g := ⟨_, rfl⟩
+  rw [hg, hdecode] at hgen
   dsimp only at hgen
   split_ifs at hgen with hek
-  generalize hss : hybridCombine erc8441Ds (xCoordBytesC (mulC esk.val (toXY m.viewingPub)))
-      (vecToByteArray (ops.encaps m.encapsulationKey).2)
-      (compressBytesC (mulC esk.val (toXY generator)))
-      (ctBytes (ops.encaps m.encapsulationKey).1) (compressBytes m.viewingPub)
-      (ekBytes m.encapsulationKey) = ss at hgen
-  have hsec : scanSecret ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n)
-      (ops.expand tk.d tk.z).2 m E (compressBytesC (mulC esk.val (toXY generator)))
-      (ctBytes (ops.encaps m.encapsulationKey).1) = ss := by
-    unfold scanSecret
-    rw [ctOfBytes_ctBytes hct, hdec, ← hecdh, hss]
-  cases ht : offsetScalar ss with
+  cases hEs : pointOfScalar esk with
   | none =>
-    rw [ht] at hgen
+    rw [hEs] at hgen
     cases hgen
-  | some t =>
-    rw [ht] at hgen
+  | some E =>
+    rw [hEs] at hgen
     dsimp only at hgen
-    cases hQ : addC (toXY m.spendingPub) (mulC t.val (toXY generator)) with
+    have hE : decodePoint (compressBytesC (mulC esk.val (toXY generator))) = some E := hEs
+    have hecdh : xCoordBytesC (mulC esk.val (toXY m.viewingPub)) =
+        xCoordBytesC (mulC (tk.viewingSk.val : ZMod Secp256k1.n).val (toXY E)) := by
+      rw [ZMod.val_natCast, Nat.mod_eq_of_lt tk.viewingSk.isLt]
+      exact xCoordBytesC_ecdh_comm Secp256k1.p_prime hEs hV
+    have hepk : (compressBytesC (mulC esk.val (toXY generator))).size = 33 := by
+      rw [← (decodePoint_sound hE).2, compressBytes_size]
+    have hctsz := ctBytes_size hct
+    have hsize : (compressBytesC (mulC esk.val (toXY generator)) ++
+        ctBytes (ops.encaps m.encapsulationKey).1).size = 1601 := by
+      rw [ByteArray.size_append, hepk, hctsz]
+    obtain ⟨hx0, hx1⟩ := extract_append_parts
+      (a := compressBytesC (mulC esk.val (toXY generator)))
+      (b := ctBytes (ops.encaps m.encapsulationKey).1) (i := 33) (j := 1601) hepk.symm
+      (by rw [hepk, hctsz])
+    generalize hss : hybridCombine erc8441Ds (xCoordBytesC (mulC esk.val (toXY m.viewingPub)))
+        (vecToByteArray (ops.encaps m.encapsulationKey).2)
+        (compressBytesC (mulC esk.val (toXY generator)))
+        (ctBytes (ops.encaps m.encapsulationKey).1) (compressBytes m.viewingPub)
+        (ekBytes m.encapsulationKey) = ss at hgen
+    have hsec : scanSecret ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n)
+        (ops.expand tk.d tk.z).2 m E (compressBytesC (mulC esk.val (toXY generator)))
+        (ctBytes (ops.encaps m.encapsulationKey).1) = ss := by
+      unfold scanSecret
+      rw [ctOfBytes_ctBytes hct, hdec, ← hecdh, hss]
+    cases ht : g ss with
     | none =>
-      rw [hQ] at hgen
+      rw [ht] at hgen
       cases hgen
-    | some Q =>
-      rw [hQ] at hgen
+    | some t =>
+      rw [ht] at hgen
       dsimp only at hgen
-      cases hgen
-      have haddr : (ethAddressC (some Q)).size = 20 := by
-        obtain ⟨x, y⟩ := Q
-        show ((Crypto.Keccak.keccak256 (fpBytes x ++ fpBytes y)).extract 12 32).size = 20
-        rw [ByteArray.size_extract, keccak256_length]
-        rfl
-      dsimp only
-      have hscan : scanBytes ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n)
-          (ops.expand tk.d tk.z).2 m 3 (ethAddressC (some Q))
-          (compressBytesC (mulC esk.val (toXY generator)) ++
-            ctBytes (ops.encaps m.encapsulationKey).1) (viewTag ss) = .matched := by
-        unfold scanBytes
-        rw [ite_eq_left rfl, ite_eq_left ⟨hsize, by rw [viewTag_length], haddr⟩, hx0, hx1, hE]
+      cases hQ : addC (toXY m.spendingPub) (mulC t.val (toXY generator)) with
+      | none =>
+        rw [hQ] at hgen
+        cases hgen
+      | some Q =>
+        rw [hQ] at hgen
+        dsimp only at hgen
+        cases hgen
+        subst hg
+        have haddr : (ethAddressC (some Q)).size = 20 := by
+          obtain ⟨x, y⟩ := Q
+          show ((Crypto.Keccak.keccak256 (fpBytes x ++ fpBytes y)).extract 12 32).size = 20
+          rw [ByteArray.size_extract, keccak256_length]
+          rfl
         dsimp only
-        rw [hsec]
-        unfold scanFromSecret
-        rw [extract_zero_of_size (viewTag_length ss), ite_eq_left rfl, ht]
-        dsimp only
-        rw [hQ]
-        dsimp only
-        rw [ite_eq_left rfl]
-      refine ⟨hscan, (scanBytes_eq_matched_iff_checkStealthAddress ops htk hS hm hsize haddr
-        (by rw [viewTag_length]) ?_).mp hscan⟩
-      intro E' hE'
-      rw [hx0, hE] at hE'
-      cases hE'
-      rw [hx0, hx1, hsec, extract_zero_of_size (viewTag_length ss)]
+        have hscan : scanBytes ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n)
+            (ops.expand tk.d tk.z).2 m 3 (ethAddressC (some Q))
+            (compressBytesC (mulC esk.val (toXY generator)) ++
+              ctBytes (ops.encaps m.encapsulationKey).1) (viewTag ss) = .matched := by
+          unfold scanBytes
+          rw [ite_eq_left rfl, ite_eq_left ⟨hsize, by rw [viewTag_length], haddr⟩, hx0, hx1, hE]
+          dsimp only
+          rw [hsec]
+          unfold scanFromSecret
+          rw [extract_zero_of_size (viewTag_length ss), ite_eq_left rfl, ht]
+          dsimp only
+          rw [hQ]
+          dsimp only
+          rw [ite_eq_left rfl]
+        refine ⟨hscan, (scanBytes_eq_matched_iff_checkStealthAddress ops htk hS hm hsize haddr
+          (by rw [viewTag_length]) ?_).mp hscan⟩
+        intro E' hE'
+        rw [hx0, hE] at hE'
+        cases hE'
+        rw [hx0, hx1, hsec, extract_zero_of_size (viewTag_length ss)]
+
+/-! ## The hypotheses are jointly satisfiable -/
+
+/-- A 96-byte tracking key whose `viewing_ec` passes the range check decodes, to a key with that
+viewing secret. -/
+private theorem exists_decodeTrackingKey_eq_ok {b : ByteArray} {v : Scalar} (hb : b.size = 96)
+    (h : offsetOfBase (b.extract 0 32) = some v) :
+    ∃ tk, decodeTrackingKey b = .ok tk ∧ tk.viewingSk = v := by
+  unfold decodeTrackingKey
+  rw [dite_eq_left hb]
+  split
+  · next hnone =>
+    rw [h] at hnone
+    cases hnone
+  · next w hw =>
+    rw [h] at hw
+    cases hw
+    exact ⟨_, rfl, rfl⟩
+
+/-- The 32-byte big-endian encoding of `1` passes the scalar range check, as the scalar `1`. -/
+private theorem offsetOfBase_bytesBE_one (h1 : 1 < Secp256k1.n) :
+    offsetOfBase (bytesBE 1 32) = some ⟨1, h1⟩ := by
+  have hnat : natOfBE (bytesBE 1 32) = 1 := natOfBE_bytesBE_32 1 (by decide)
+  unfold offsetOfBase
+  simp only [hnat]
+  exact dite_eq_left ⟨Nat.one_pos, h1⟩
+
+/-- The scalar `1` has the generator as its point. -/
+private theorem pointOfScalar_one (hp : Nat.Prime Secp256k1.p) (h1 : 1 < Secp256k1.n) :
+    pointOfScalar ⟨1, h1⟩ = some generator := by
+  let _ := pointGroup hp
+  unfold pointOfScalar
+  rw [← toXY_nsmul hp 1 (by decide), one_nsmul, compressBytesC_toXY]
+  exact (decodePoint_eq_some_iff hp).mpr ⟨generator_ne_zero, rfl⟩
+
+/-- **An inhabitance witness for the sender/scanner agreement.** The hypotheses of
+`scanBytes_generateStealthAddress` other than `hgen` hold together: there are a tracking key, a
+spending public key, a meta-address and a `KemOps` whose decapsulation inverts its encapsulation
+on a size-correct ciphertext. `hgen` itself cannot be witnessed here, because deciding it would
+need ML-KEM-1024 and SHA-256 evaluation. -/
+theorem scanBytes_generateStealthAddress_hypotheses_inhabited (hp : Nat.Prime Secp256k1.p) :
+    ∃ (ops : KemOps Unit) (tk : TrackingKey) (S : Secp256k1Point) (m : Erc8441MetaAddress)
+      (viewingKey spendingPubKey metaBytes : ByteArray),
+      decodeTrackingKey viewingKey = .ok tk ∧ decodePoint spendingPubKey = some S ∧
+      metaOfKeys ops tk S = some m ∧ decodeMetaAddress metaBytes = some m ∧
+      ops.decaps (ops.expand tk.d tk.z).2 (ops.encaps m.encapsulationKey).1 =
+        (ops.encaps m.encapsulationKey).2 ∧
+      (ops.encaps m.encapsulationKey).1 ∈ mlkem1024WellFormedCt := by
+  have h1 : 1 < Secp256k1.n := by decide
+  have hvkSize : (bytesBE 1 32 ++ ByteArray.mk (Array.replicate 64 0)).size = 96 := by
+    rw [ByteArray.size_append, bytesBE_size]
+    exact congrArg (32 + ·) Array.size_replicate
+  have hvkScalar : offsetOfBase
+      ((bytesBE 1 32 ++ ByteArray.mk (Array.replicate 64 0)).extract 0 32) = some ⟨1, h1⟩ := by
+    rw [(extract_append_parts (bytesBE_size 1 32).symm rfl).1]
+    exact offsetOfBase_bytesBE_one h1
+  obtain ⟨tk, htk, hv⟩ := exists_decodeTrackingKey_eq_ok hvkSize hvkScalar
+  have hct : (ByteArray.mk (Array.replicate 1568 0)).size = 1568 := Array.size_replicate
+  refine ⟨{ expand := fun d z => ((MLKEM.keygenInternal concreteNTTRingOps mlkem1024Encoding
+              mlkem1024Primitives d z).1, ())
+            decaps := fun _ _ => Vector.replicate 32 0
+            encaps := fun _ => (ctOfBytes (ByteArray.mk (Array.replicate 1568 0)),
+              Vector.replicate 32 0) },
+    tk, generator,
+    { spendingPub := generator, viewingPub := generator,
+      encapsulationKey := (MLKEM.keygenInternal concreteNTTRingOps mlkem1024Encoding
+        mlkem1024Primitives tk.d tk.z).1 },
+    _, compressBytes generator, encodeMetaAddress _, htk,
+    (decodePoint_eq_some_iff hp).mpr ⟨generator_ne_zero, rfl⟩, ?_,
+    decodeMetaAddress_encodeMetaAddress hp generator_ne_zero generator_ne_zero
+      (keygenInternal_mlkem1024_mem tk.d tk.z), rfl, ctOfBytes_mem hct⟩
+  unfold metaOfKeys
+  rw [hv, pointOfScalar_one hp h1]
+  rfl
 
 end Theorems
 
