@@ -61,13 +61,17 @@ import PqStealth.Erc8441.ScannerErc
 import PqStealth.Erc8441.ScannerTiming
 import PqStealth.Erc8441.Scheme3Bytes
 import PqStealth.Erc8441.Scheme3BytesGame
+import PqStealth.Erc8441.Scheme3ROM
+import PqStealth.Erc8441.Scheme3ROMDetection
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
 import PqStealth.Erc8441.Secp256k1KEM
+import PqStealth.Erc8441.Secp256k1KeyCollision
 import PqStealth.Erc8441.Secp256k1ScalarMul
 import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Crypto.KAT
+import PqStealth.Erc8441.Scheme3ROMUnlink
 import PqStealth.Axioms
 
 /-! # PqStealth: active SchemeId 3 ML-KEM-1024 target
