@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Manual runs; on `main` they also republish the annotated ERC page.
+  workflow_dispatch:
 
 # The Lean package lives in `lean/`; everything below runs there.
 defaults:
@@ -115,16 +117,17 @@ jobs:
           name: erc8441-annotated
           path: site/erc8441.html
 
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
-  # Publishes the page built from `main` to https://skanislav.github.io/pq-sap/.
+  # Publishes the page built from `main` to https://skanislav.github.io/pq-sap/,
+  # only once the Lean build and axiom audit of the same commit have passed.
   pages:
     name: Publish the annotated ERC-8441 page
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: reference-vectors
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, reference-vectors]
     runs-on: ubuntu-latest
     permissions:
       pages: write
