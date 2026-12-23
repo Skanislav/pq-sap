@@ -1,0 +1,38 @@
+title = "FIPS 203's mismatch estimate"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+The FIPS figure appears nowhere in Lean. ML-KEM-1024's failure probability is a hypothesis
+(`DeltaCorrect δ`, `CorrectnessError δ₂`) of every theorem that needs it, and the only value at
+which those hypotheses are shown to hold is `1`, where each conclusion is trivial. The README row
+"ML-KEM-1024 failure" states the same: no concrete decapsulation-failure value.
+'''
+
+[[row]]
+quotes = ["estimates ML-KEM-1024's shared-secret mismatch probability at `2^(-174.8)`."]
+claim = "the value `2^(-174.8)`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["For honestly generated keys and ciphertexts, FIPS 203, Section 3.2, Table 1,"]
+claim = "the failure probability as a hypothesis `δ₂` of the active bound"
+lean = "`Hybrid/CCAHybridSim.lean CorrectnessError`, consumed by `Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_CCA_Advantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["The address comparison decides correctness of matching."]
+claim = "the failure probability as a hypothesis `δ` of completeness: a recipient misses its own announcement with probability at most `δ` (model scanner) or `δ + pBad` (ERC scanner)"
+lean = "`Hybrid/DeltaCompleteness.lean DeltaCorrect`; `Scheme/Scheme3.lean scheme3_completeWithin`; `Erc8441/ScannerErc.lean erc8441Scheme3Erc_completeWithin`; `Erc8441/MLKEM1024ReferenceChecks.lean completeWithin_of_mlkem1024Reference`"
+status = "modelled"
+
+[[row]]
+quotes = ["For honestly generated keys and ciphertexts, FIPS 203, Section 3.2, Table 1,"]
+claim = "the hybrid fails with probability at most `δ₁ + δ₂`, and the ECDH leg never fails"
+lean = "`Hybrid/DeltaCompleteness.lean parallel_deltaCorrect`; `Erc8441/Secp256k1KEM.lean secp256k1KEM_correctOnSupport`"
+status = "modelled"
+
+[[row]]
+quotes = ["estimates ML-KEM-1024's shared-secret mismatch probability at `2^(-174.8)`."]
+claim = "these hypotheses are satisfiable, at the value `1`"
+lean = "`Hybrid/DeltaCompleteness.lean deltaCorrect_one`; `Erc8441/ScannerErc.lean deltaCorrect_rejectBound_inhabited`; `Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited`"
+status = "proved"

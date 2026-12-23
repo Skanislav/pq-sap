@@ -2,6 +2,10 @@
 
 Start with the [Lean package overview](../README.md) for the module map and verification commands. The repository-level [README](../../README.md) is the authoritative summary of proved results and limitations.
 
+## Specification map
+
+- [`spec/map/`](spec/map/) — ERC-8441 (`c5fab622`, pinned in [`spec/erc-8441.md`](spec/erc-8441.md)) clause by clause against the Lean development: what is proved, what holds only in the typed model, what is replayed on the pinned vectors, and what has no Lean counterpart. One TOML file per section; each row quotes the ERC text it covers and cites declarations by file and name. `python3 lean/scripts/build_spec_page.py` validates the rows and writes `spec/erc8441.html` (not tracked), the ERC text with every mapped passage linked to its rows and Lean statements. CI publishes the page built from `main` as the [annotated ERC-8441](https://skanislav.github.io/pq-sap/erc8441.html) and attaches it to every run as the `erc8441-annotated` artifact.
+
 ## Proof explanations
 
 These notes explain results represented in the Lean development. The results remain conditional where their stated assumptions require it.

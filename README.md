@@ -29,11 +29,22 @@ not claim full ERC wire conformance or prescribe a data carrier for Scheme 3.
 ## Status
 
 Scope: passive unlinkability, detection, scanner behaviour and active (ANO-CCA) anonymity for
-schemeId 3 (secp256k1 ECDH ‖ ML-KEM-1024). Everything listed as done is checked by `lake build`.
-The bounds are conditional theorems; the ML-KEM-1024 terms (ANO-CCA, IND-CCA, IND-CPA, MLWE,
-unintended-key, failure probability, ciphertext spread) stay named terms or hypotheses. The SEC 2
-facts (`Nat.Prime p`, `Nat.Prime n`, annihilation by `n`) are proved, and `_sec2` corollaries
-discharge them. Details are in [Existing proof results](#existing-proof-results) and
+schemeId 3 (secp256k1 ECDH ‖ ML-KEM-1024). Everything in the **Done** table is on `main` and
+checked by `lake build`; everything in **Remaining** is open. The bounds are conditional
+theorems: the ML-KEM-1024 terms (ANO-CCA, IND-CCA, IND-CPA, MLWE, unintended-key, failure
+probability, ciphertext spread) stay named terms or hypotheses, and no statement here claims wire
+conformance. The SEC 2 facts (`Nat.Prime p`, `Nat.Prime n`, annihilation by `n`) are proved, and
+`_sec2` corollaries discharge them.
+
+For a clause-by-clause reading of the ERC against the Lean declarations — what is proved, what
+holds only in the typed model, what is checked on the pinned vectors, and what has no Lean
+counterpart — open the **[annotated ERC-8441](https://skanislav.github.io/pq-sap/erc8441.html)**.
+It renders the pinned ERC text with every mapped passage highlighted by status; clicking one lists
+the map rows and the Lean statements they cite, linked to the source at the commit it was built
+from. CI publishes it from `main` and attaches it to every run as the `erc8441-annotated`
+artifact; `python3 lean/scripts/build_spec_page.py` builds it locally. The rows live in
+[`lean/docs/spec/map/`](lean/docs/spec/map/).
+Longer prose is in [Existing proof results](#existing-proof-results) and
 [Not proved](#not-proved).
 
 **Done**
@@ -58,13 +69,14 @@ discharge them. Details are in [Existing proof results](#existing-proof-results)
 
 | Gap | What is missing |
 | --- | --- |
-| Residual terms | No bound on the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms, the ML-KEM primitive/key-idealization terms (no KEM IND-CPA-to-MLWE bridge), or `pBad`; the MLWE advantages stay as named assumption terms. A small `blindingAdvantage` or `pBad` needs a hash model. `Scheme3ROMUnlink` bounds the passive unlinkability game of that model (`Scheme3ROM`), where these residuals become ML-KEM-1024 terms, query-budget terms and `6·offsetBadRate`; that is a different game in a different model and bounds none of the standard-model terms, and no relation between the oracles and SHA3-256, SHA-256 or keccak256 is proved |
-| Active security | The ML-KEM-1024 terms of the hybrid ANO-CCA bound (ANO-CCA of `reductionB`, IND-CCA of `reductionC`, unintended-key advantage of `reductionD`, `δ₂`, `γ`) are not bounded. They are standard-model quantities of a `ProbComp` KEM, so a random-oracle proof for ML-KEM cannot be substituted without a version of the theorem generic in leg 2's oracle interface. Active detection (false positives) is bounded only by the SPR-CCA/SSMT-CCA terms: the random-oracle false-positive bound covers honest announcements only |
-| ML-KEM-1024 failure | No concrete decapsulation-failure value |
-| Wire and scanner | No full wire conformance; fixture parts that need ML-KEM execution (keygen, encaps, decaps in V3-06/V3-20, V3-09's `ek`, `ss_pq` generation, and V3-08a's outcome, whose decapsulation the fixture does not give) are not replayed; the combiner-ROM bridge does not cover a typed combiner query with a key or ciphertext of another size; the byte sender does not apply `ekCheck` |
-| Offset model | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the ERC sampler's law is a measure with `pBad` as a hypothesis (no value without a hash model). The random-oracle capstone quantifies both, at `6·offsetBadRate`, but only for the fuel-truncated sender: the unbounded sampler's law is not formalised in that model |
+| ML-KEM-1024 terms | Every ML-KEM-1024 quantity is a named term or hypothesis, never a number: the MLWE advantages and the primitive/key-idealization residuals of the SPR bounds, the IND-CPA advantages of the random-oracle reductions, the ANO-CCA, IND-CCA and unintended-key advantages of `reductionB`/`reductionC`/`reductionD`, the ciphertext spread `γ`, and the decapsulation-failure value `δ₂`. There is no KEM IND-CPA-to-MLWE bridge, and leg 2 is a standard-model `ProbComp` KEM, so a random-oracle proof for ML-KEM cannot be substituted into the active bound as it stands |
+| Standard-model hash terms | With the ERC's concrete hashes, the passive capstone leaves the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms and `pBad` unbounded; a small value for any of them needs a hash model. The random-oracle capstone replaces them, but it is a different game in a different model, and nothing relates the oracles to SHA3-256, SHA-256 or keccak256 |
+| Active detection | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
+| Offset model | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender: the unbounded sampler's law is not formalised in that model |
+| Wire and scanner | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed (keygen, encaps and decaps in V3-06/V3-20, V3-09's `ek`, `ss_pq` generation, and V3-08a's outcome, whose decapsulation the fixture does not give). The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size, and the byte sender does not apply `ekCheck` |
+| Spec surface with no Lean counterpart | ERC §2.3 (registry and scheme selection), §2.8 (the three ERC-5564 methods) and the recipient's own derivation of §2.6 exist only as the ERC's text; see the Gaps tab of the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) |
 | Evidence limits | 16 replay rows rest on `native_decide` and are not axiom-guarded: five legacy ML-KEM-768 rows in `Erc8441VectorReplay`, two in `MLKEM1024ReferenceChecks` and nine in `Erc8441WireVectors`. They hash or split 1.6–3.3 KB inputs; the seven that were measured passed 11 GB of kernel memory and were stopped. The fixture-sync check does not tie a value to the vector its theorem names |
-| Side channels | Primitive-level timing is not modelled: scanner timing is reduced to a stage oracle (and a cost oracle) under data-independent primitives and bounded through ANO-CCA. That oracle answers nothing about the challenge ciphertext, so every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the bound: the recipient's own scan, and a re-announcement of the same bytes with another tag or address. The challenge is the ciphertext only (no tag or address). The hybrid bound holds for every stage function on the pair of leg keys; it is not instantiated at the ERC address check, which also needs the spending key |
+| Side channels | Primitive-level timing is not modelled. The scan-stage oracle answers nothing about the challenge ciphertext, so every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the bound: the recipient's own scan, and a re-announcement of the same bytes with another tag or address. The hybrid stage bound is not instantiated at the ERC address check, which also needs the spending key |
 
 ## Existing proof results
 
@@ -226,16 +238,13 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   point `(v, x)` mass at most `p_max / n`, where `p_max` is the largest view-tag probability. So
   the statistical distance is at least `1 - |K| · p_max / n`, about `1 - 2⁻⁸` for a near-uniform
   one-byte tag and `|K| = 2²⁵⁶`. This depends on the tag marginal (a constant tag gives no such
-  estimate). A random-oracle model for the view-tag and offset hashes makes the gap statistical,
-  and `erc8441_scheme3_rom_unlinkAdvantage_le` (`Scheme3ROMUnlink`) carries that model through:
-  there the blinding and offset residuals are `6 · offsetBadRate` and two query-budget terms, and
-  the ERC offset range `[1, n-1]` against uniform `ZMod n` is paid for exactly. It bounds a
-  different game in a different model, so this standard-model term is untouched.
+  estimate). The random-oracle capstone replaces this term by ML-KEM-1024 terms and
+  `6 · offsetBadRate` (below), in a different model, so it leaves this one untouched.
   `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` instantiates `addrOf := ethAddress` and the point
   encoding but leaves `blindingAdvantage` unbounded. In the standard model neither the offset
-  range nor the case `s + h ≡ 0 (mod n)`, where the stealth point is the identity, is bounded; in
-  the random-oracle model the identity case is `romStealthPoint_eq_zero_prob_le`. The
-  offset-failure case is bounded conditionally on `pBad` (below).
+  range `[1, n-1]` against uniform `ZMod n` nor the case `s + h ≡ 0 (mod n)`, where the stealth
+  point is the identity, is bounded; the offset-failure case is bounded conditionally on `pBad`
+  (below).
 - **Offset rejection.** `OffsetRetry` models the ERC's failing `offsetScalar` (zero or `≥ n`
   hash) as a retrying announcement (`KEM.withRetry`, at most `fuel + 1` attempts, any fuel). The
   retrying scheme's unlinkability advantage is at most the plain scheme's plus `2 * pBad`
@@ -298,6 +307,7 @@ cd lean
 lake exe cache get      # Mathlib oleans only; VCVio compiles from source
 lake build              # a cold build takes hours
 python3 scripts/check_citations.py
+python3 scripts/build_spec_page.py   # validates spec/map/ and writes docs/spec/erc8441.html
 ```
 
 For local checkouts with the worktree-cache devcontainer setup, run `pqbuild`

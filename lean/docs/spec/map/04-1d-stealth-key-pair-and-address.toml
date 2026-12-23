@@ -1,0 +1,85 @@
+title = "1d. Stealth key pair and address"
+group = "§1 Common definitions"
+note = '''
+No theorem states that the recipient's `stealth_sk` is the secret key of the sender's
+`stealth_pk` for the ERC's functions: the identity `(s + t) • G = s • G + t • G` is used inside
+`Erc8441/AddressBlinding.lean secp256k1_blinding_hides_spendingKey` and is otherwise checked
+on V3-16 only. The recipient's derivation has no Lean function at all. The four differences are
+visible in the definitions (the hybrid `ss` is hashed, SHA-256 under a domain separator, a
+separate view-tag digest, a range check), but `schemeId` 1 is not modelled, so nothing compares
+the two. When `spending_pk + H(ss)·G` is the identity the byte scanner skips (`skipAddress`) and
+`ethAddress` returns 20 zero bytes; the standard-model theorems do not bound that event, and in
+the random-oracle model one attempt hits it with probability at most `2^-256`
+(`Erc8441/Scheme3ROMDetection.lean romStealthPoint_eq_zero_prob_le`).
+'''
+
+[[row]]
+within = "1. Common definitions"
+quotes = ["stealth_pk = spending_pk + H(ss)·G"]
+claim = "`stealth_pk = spending_pk + H(ss)·G`, as the byte scanner computes it on coordinates"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret`; `Erc8441/Secp256k1ScalarMul.lean addC`; `Erc8441/Secp256k1ScalarMul.lean mulC`"
+status = "definitional"
+
+[[row]]
+within = "1. Common definitions"
+quotes = ["stealth_pk = spending_pk + H(ss)·G"]
+claim = "that coordinate computation is the group element `S + t • G` (under `hp`, `hord`)"
+lean = "`Erc8441/Scheme3BytesGame.lean addC_mulC_generator`; `Erc8441/Secp256k1ScalarMul.lean toXY_add`; `Erc8441/Secp256k1ScalarMul.lean toXY_nsmul`"
+status = "proved"
+
+[[row]]
+within = "1. Common definitions"
+quotes = [
+  "stealth_pk = spending_pk + H(ss)·G",
+  "address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]",
+]
+claim = "`stealth_pk` and its address in the typed sender: the address of `P + h(ss) • G` with the total offset"
+lean = "`Erc8441/AddressBlinding.lean secp256k1StealthAddress`; `Erc8441/Scheme3Secp256k1Concrete.lean erc8441StealthAddress`"
+status = "modelled"
+
+[[row]]
+within = "1. Common definitions"
+quotes = ["stealth_pk = spending_pk + H(ss)·G"]
+claim = "`stealth_pk` on V3-16"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v316_stealth_pk`; `Erc8441/Secp256k1CodecVectors.lean v316_stealth_pk_coords`"
+status = "fixture"
+
+[[row]]
+within = "1. Common definitions"
+quotes = [
+  "stealth_sk = (spending_sk + H(ss)) mod n",
+  "stealth_pk = spending_pk + H(ss)·G",
+]
+claim = "`stealth_sk = (spending_sk + H(ss)) mod n`, and `stealth_sk·G = stealth_pk`, on V3-16 (main and `near_n` keys)"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v316_key_pairs_coords`; `Erc8441/Secp256k1CodecVectors.lean v316_key_pairs`"
+status = "fixture"
+
+[[row]]
+quotes = ["address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]"]
+claim = "`address(stealth_pk) = keccak256(x ‖ y)[12..32]`"
+lean = "`Erc8441/Secp256k1Codec.lean ethAddress`"
+status = "definitional"
+
+[[row]]
+quotes = ["address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]"]
+claim = "the address has 20 bytes"
+lean = "`Erc8441/Secp256k1Codec.lean ethAddress_size`"
+status = "proved"
+
+[[row]]
+quotes = ["address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]"]
+claim = "the address on V3-13 and V3-16, the latter also through the typed sender's own `erc8441StealthAddress`"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v313_address`; `Erc8441/Secp256k1CodecVectors.lean v316_offset_and_address`; `Erc8441/Secp256k1CodecVectors.lean v316_erc8441StealthAddress`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "These derivations differ from ERC-5564's `schemeId` 1 in four ways:",
+  "The hashed secret is the hybrid `ss` of Section 1.1, not the ECDH shared point.",
+  "ERC-5564's hash function `h` is made explicit SHA-256 under the domain separator `\"pq-stealth/offset/v1\"`.",
+  "ERC-5564 takes the view tag from the first byte of the digest that also becomes the scalar. Here the view tag is a separate digest under its own domain separator.",
+  "ERC-5564 uses the digest as the scalar with no range check. Here we make explicit that the range check above yields a valid scalar or fails.",
+]
+claim = "the four differences from ERC-5564 `schemeId` 1"
+lean = ""
+status = "not covered"

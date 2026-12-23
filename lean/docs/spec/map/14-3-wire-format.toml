@@ -1,0 +1,107 @@
+title = "§3 Wire format"
+group = "§3 Wire format"
+within = "3. Wire format"
+note = '''
+`scanBytes_metadata_congr` holds for every `schemeId`, recipient and decapsulation function; it
+says the outcome depends on `metadata` through its first byte only, not what the outcome is, and
+V3-08a's outcome is excluded because the fixture does not give its decapsulation.
+`scanBytes_eq_skipEntry_iff` characterises the skip by the whole entry test: besides the two
+conditions of §3 it also fires on a `stealthAddress` that is not 20 bytes and on an `epk` that
+is not a valid point, with the same outcome for all of them. The two size theorems assume a
+size-correct ciphertext; for a generated one that is a fact of the model
+(`encapsInternal_mlkem1024_mem`). The Lean encoder never emits bytes after the view tag, so the
+sender's MAY is not exercised. The ABI encoding of the call, the `Announcement` event and the
+ERC-5564 contract are not modelled, and the README states that full wire conformance is not
+claimed.
+'''
+
+[[row]]
+quotes = ["Announcements use ERC-5564's `announce(schemeId, stealthAddress, ephemeralPubKey, metadata)` unchanged"]
+claim = "the four arguments `schemeId`, `stealthAddress`, `ephemeralPubKey`, `metadata`"
+lean = "`Erc8441/Scheme3Bytes.lean WireAnnouncement`; `Erc8441/Scheme3Bytes.lean encodeAnnouncement`"
+status = "definitional"
+
+[[row]]
+within = "2.4 Sender"
+quotes = ["`announce(3, address, epk || ct, view_tag(ss))`"]
+claim = "`schemeId` is 3: an announcement that decodes carries it"
+lean = "`Erc8441/Scheme3BytesGame.lean decodeAnnouncement_sound`"
+status = "proved"
+
+[[row]]
+quotes = ["`address` from Section 2.4", "20 B"]
+claim = "`stealthAddress` is the 20-byte `address`"
+lean = "`Erc8441/Secp256k1Codec.lean ethAddress_size`"
+status = "proved"
+
+[[row]]
+quotes = ["`ephemeralPubKey` MUST be exactly `epk || ct`, in that order: `epk` in bytes 0 to 32 and `ct` in bytes 33 to 1600."]
+claim = "`ephemeralPubKey` is `epk ‖ ct`: `epk` in bytes 0 to 32, `ct` in bytes 33 to 1600 (size-correct `ct`)"
+lean = "`Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey`; `Erc8441/Scheme3Bytes.lean extract_ephemeralPubKey`"
+status = "proved"
+
+[[row]]
+quotes = ["exactly 1601 B"]
+claim = "`ephemeralPubKey` has exactly 1601 bytes (size-correct `ct`)"
+lean = "`Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey_size`"
+status = "proved"
+
+[[row]]
+quotes = ["`ephemeralPubKey` MUST be exactly `epk || ct`, in that order: `epk` in bytes 0 to 32 and `ct` in bytes 33 to 1600."]
+claim = "a decoded announcement has a non-identity `epk`, a size-correct `ct`, and re-encodes to the wire `ephemeralPubKey`"
+lean = "`Erc8441/Scheme3BytesGame.lean decodeAnnouncement_sound`"
+status = "proved"
+
+[[row]]
+quotes = ["`ephemeralPubKey` MUST be exactly `epk || ct`, in that order"]
+claim = "V3-08: `epk ‖ ct` is the row's `ephemeralPubKey` (native; run through the generic fixed-width packer `scheme3EphemeralPubKeyEncode`, not `encodeEphemeralPubKey`)"
+lean = "`Erc8441/MLKEM1024ReferenceChecks.lean v308_mlkem1024Reference_epkCt_packing`"
+status = "fixture"
+
+[[row]]
+quotes = ["The view tag MUST be the first byte of `metadata`, as ERC-5564 requires."]
+claim = "the view tag is the first byte of `metadata` (the encoder writes it there; decoder and scanner read `metadata[0..1]`)"
+lean = "`Erc8441/Scheme3Bytes.lean encodeAnnouncement`; `Erc8441/Scheme3Bytes.lean decodeAnnouncement`; `Erc8441/Scheme3Bytes.lean scanBytes`"
+status = "definitional"
+
+[[row]]
+quotes = ["A sender MAY follow the view tag with the 56 bytes of token metadata ERC-5564 recommends."]
+claim = "a sender MAY follow the view tag with 56 bytes of token metadata"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["A scanner MUST read only `metadata[0]`, and MUST NOT skip an announcement because `metadata` is longer than one byte."]
+claim = "a scanner MUST read only `metadata[0]` and MUST NOT skip because `metadata` is longer: two nonempty `metadata` values with the same first byte give the same outcome"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_metadata_congr`"
+status = "proved"
+
+[[row]]
+quotes = ["MUST NOT skip an announcement because `metadata` is longer than one byte."]
+claim = "V3-08a: the one-byte `metadata` and the 57-byte one give the same outcome for every recipient (the outcome itself is excluded)"
+lean = "`Erc8441/Erc8441WireVectors.lean v308a_metadata_same_outcome`; `Erc8441/Erc8441WireVectors.lean v308a_metadata_heads`"
+status = "fixture"
+
+[[row]]
+quotes = ["These bytes are not bound into `ss`"]
+claim = "the later bytes are not bound into `ss` (the scanner's secret takes no `metadata`)"
+lean = "`Erc8441/Scheme3Bytes.lean scanSecret`"
+status = "definitional"
+
+[[row]]
+quotes = ["A scanner MUST skip a `schemeId` 3 announcement whose `ephemeralPubKey` is not 1601 bytes or whose `metadata` is empty (Section 2.7)."]
+claim = "a scanner MUST skip when `ephemeralPubKey` is not 1601 bytes or `metadata` is empty: the scan is `skipEntry` exactly when the entry checks fail"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_eq_skipEntry_iff`; `Erc8441/Scheme3Bytes.lean entryOk`"
+status = "proved"
+
+[[row]]
+quotes = ["A scanner MUST skip a `schemeId` 3 announcement whose `ephemeralPubKey` is not 1601 bytes or whose `metadata` is empty (Section 2.7)."]
+claim = "V3-15: 33, 1600 and 1602 bytes and empty `metadata` are skips for every recipient; 1601 bytes with 1 or 57 `metadata` bytes pass the entry stage"
+lean = "`Erc8441/Erc8441WireVectors.lean v315_skip_at_entry`; `Erc8441/Erc8441WireVectors.lean v315_entry_checks`"
+status = "fixture"
+
+[[row]]
+quotes = ["Meta-addresses are registered with ERC-6538 `registerKeys(3, meta)` (Section 2.3)."]
+claim = "meta-addresses are registered with `registerKeys(3, meta)`"
+lean = ""
+status = "not covered"

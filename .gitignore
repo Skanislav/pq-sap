@@ -47,3 +47,6 @@ python/*.egg-info/
 
 # macOS metadata
 .DS_Store
+
+# annotated ERC-8441 page (built by lean/scripts/build_spec_page.py; CI artifact)
+lean/docs/spec/erc8441.html

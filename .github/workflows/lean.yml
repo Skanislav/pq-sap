@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Manual runs; on `main` they also republish the annotated ERC page.
+  workflow_dispatch:
 
 # The Lean package lives in `lean/`; everything below runs there.
 defaults:
@@ -101,3 +103,41 @@ jobs:
       # Every hex literal replayed in Lean must be a pinned fixture value.
       - name: Check Lean fixture literals against the pinned JSON
         run: python3 lean/scripts/check_fixture_sync.py
+
+      # Validates the clause map (quotes, cited declarations, pinned ERC hash)
+      # and builds the annotated ERC page with Lean links at this commit.
+      - name: Build the annotated ERC-8441 page
+        run: |
+          set -euo pipefail
+          python3 lean/scripts/build_spec_page.py --rev "$GITHUB_SHA" --out site/erc8441.html
+          printf '<!DOCTYPE html><meta http-equiv="refresh" content="0; url=erc8441.html"><a href="erc8441.html">ERC-8441, annotated</a>\n' > site/index.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erc8441-annotated
+          path: site/erc8441.html
+
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  # Publishes the page built from `main` to https://skanislav.github.io/pq-sap/,
+  # only once the Lean build and axiom audit of the same commit have passed.
+  pages:
+    name: Publish the annotated ERC-8441 page
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [build, reference-vectors]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}erc8441.html
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

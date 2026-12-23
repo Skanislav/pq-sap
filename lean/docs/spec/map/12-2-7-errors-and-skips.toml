@@ -1,0 +1,176 @@
+title = "§2.7 Errors and skips"
+group = "§2.7 Errors and skips"
+within = "2.7 Errors and skips"
+intro = '''
+The scanner outcomes are the constructors of `Erc8441/Scheme3Bytes.lean ScanOutcome`
+(`notScheme3`, `skipEntry`, `skipTag`, `skipOffset`, `skipAddress`, `matched`); the key-generation
+errors are those of `Erc8441/Scheme3Bytes.lean KeygenError`.
+'''
+note = '''
+The strongest statements are the three characterisations `scanBytes_eq_skipEntry_iff`,
+`scanFromSecret_eq_matched_iff` and `decodeMetaAddress_eq_some_iff`. They do not say which skip a
+given announcement gets beyond the entry stage: `skipTag`, `skipOffset` and `skipAddress` are fixed
+by the definition and have no theorem of their own, and no fixture reaches `skipOffset` (no `ss`
+with an out-of-range digest is known; V1-03 and V1-04 exercise `offsetOfBase` alone). Outcomes are
+per stage, not per cause: rows 2 and 3 are both `skipEntry`, and `skipAddress` also covers an
+identity stealth point. The entry check additionally requires a 20-byte `stealthAddress`, which is
+not a row of the ERC table. For row 9 no theorem states that an accepted seed has a
+`spending_seed` different from the other three components. `seedSplit` only splits the seed: it
+does not run `ML-KEM.KeyGen_internal(d, z)`, and it tests equal components before scalar ranges,
+as the reference implementation does. `decodeMetaAddress` returns `none` without a cause and does
+not apply `ekCheck`; nothing else applies it either (the byte sender
+`Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes` decodes the meta-address and
+encapsulates), so row 11's error behaviour is absent. The ERC's "skip, not error" distinction is
+met only in the sense that `scanBytes` is a total function. The native rows (V3-11, V3-12, V3-14,
+V3-17, V3-19) are among the `native_decide` rows the README lists under "Evidence limits".
+'''
+
+[[row]]
+quotes = ["`schemeId` other than 3", "not processed under this scheme's rules (Section 2.3)"]
+claim = "1. `schemeId` other than 3: not processed, whatever the bytes"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_of_schemeId_ne` (outcome `notScheme3`, before any parsing)"
+status = "proved"
+
+[[row]]
+quotes = ["`ephemeralPubKey` not 1601 bytes, or `metadata` empty"]
+claim = "2. `ephemeralPubKey` not 1601 bytes, or `metadata` empty: skip"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_eq_skipEntry_iff` with `Erc8441/Scheme3Bytes.lean entryOk`"
+status = "proved"
+
+[[row]]
+quotes = ["`ephemeralPubKey` not 1601 bytes, or `metadata` empty"]
+claim = "2, on V3-15 (33, 1600, 1602 bytes; empty metadata; 1 and 57 metadata bytes pass), for every recipient"
+lean = "`Erc8441/Erc8441WireVectors.lean v315_entry_checks` (kernel); `Erc8441/Erc8441WireVectors.lean v315_skip_at_entry`"
+status = "fixture"
+
+[[row]]
+quotes = ["`epk` not a valid compressed point"]
+claim = "3. `epk` not a valid compressed point: skip"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_eq_skipEntry_iff`; acceptance set of the point decoder `Erc8441/Scheme3Bytes.lean decodePoint_eq_some_iff`"
+status = "proved"
+
+[[row]]
+quotes = ["`epk` not a valid compressed point"]
+claim = "3, on V3-18 (tags `0x05`, `0x04`, `0x00`; `x = 5`; `x = p + 1`), for every recipient"
+lean = "`Erc8441/Erc8441WireVectors.lean v318_entry_checks` (kernel); `Erc8441/Erc8441WireVectors.lean v318_skip_at_entry`; `Erc8441/Secp256k1CodecVectors.lean v318_epk`"
+status = "fixture"
+
+[[row]]
+quotes = ["view tag mismatch"]
+claim = "4. view tag mismatch: skip"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret` (outcome `skipTag`); typed stage `tagMismatch` of `Erc8441/ScannerTiming.lean scheme3ScanStage`"
+status = "definitional"
+
+[[row]]
+quotes = ["view tag mismatch"]
+claim = "4, on V3-14"
+lean = "`Erc8441/Erc8441WireVectors.lean v314_tag_mismatch_is_skip` (native; `ss_pq` supplied)"
+status = "fixture"
+
+[[row]]
+quotes = ["`H(ss)` fails its range check (Section 1)"]
+claim = "5. `H(ss)` fails its range check: skip"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret` (outcome `skipOffset`, from `Erc8441/Erc8441Concrete.lean offsetScalar`)"
+status = "definitional"
+
+[[row]]
+quotes = ["`H(ss)` fails its range check (Section 1)"]
+claim = "5, in the typed model: the ERC scanner rejects a secret whose offset is invalid"
+lean = "`Erc8441/ScannerErc.lean StealthScheme.scheme3Erc`; `Erc8441/ScannerErc.lean erc8441Scheme3Erc` (`valid := offsetValid vecToByteArray`); `Erc8441/Scheme3ROM.lean romScan`"
+status = "modelled"
+
+[[row]]
+quotes = ["announced `stealthAddress` differs from the derived address"]
+claim = "6. announced `stealthAddress` differs from the derived address: skip"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret` (outcome `skipAddress`)"
+status = "definitional"
+
+[[row]]
+quotes = ["announced `stealthAddress` differs from the derived address"]
+claim = "6, on V3-17"
+lean = "`Erc8441/Erc8441WireVectors.lean v317_address_decides` (native; `ss_pq` supplied)"
+status = "fixture"
+
+[[row]]
+quotes = ["view tag mismatch", "`H(ss)` fails its range check (Section 1)", "announced `stealthAddress` differs from the derived address"]
+claim = "4–6 together: none of the three skips applies exactly when the outcome is `matched`"
+lean = "`Erc8441/Scheme3BytesGame.lean scanFromSecret_eq_matched_iff`; `Erc8441/Scheme3Bytes.lean scanFromSecret_ne_skipEntry`"
+status = "proved"
+
+[[row]]
+quotes = ["keygen seed not 128 bytes"]
+claim = "7. keygen seed not 128 bytes: error"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit` (error `seedLength`); accepted seeds have 128 bytes: `Erc8441/Scheme3Bytes.lean seedSplit_eq_ok`"
+status = "proved"
+
+[[row]]
+quotes = ["keygen seed not 128 bytes"]
+claim = "7, on V3-01 (96 and 127 bytes rejected, 128 accepted)"
+lean = "`Erc8441/Erc8441WireVectors.lean v301_seed_length` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["`spending_seed` or `viewing_ec_seed` not a valid scalar"]
+claim = "8. `spending_seed` or `viewing_ec_seed` not a valid scalar: error"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit` (errors `spendingScalar`, `viewingScalar`, through `Erc8441/Scheme3Bytes.lean offsetOfBase`); accepted secrets are positive and below `n`: `Erc8441/Scheme3Bytes.lean seedSplit_eq_ok`"
+status = "proved"
+
+[[row]]
+quotes = ["`spending_seed` or `viewing_ec_seed` not a valid scalar"]
+claim = "8, on V3-10 (`0` and `n` rejected, `n - 1` accepted)"
+lean = "`Erc8441/Erc8441WireVectors.lean v310_scalar_ranges` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["`spending_seed` equal to `viewing_ec_seed`, `d` or `z`"]
+claim = "9. `spending_seed` equal to `viewing_ec_seed`, `d` or `z`: error"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit` (error `equalComponent`)"
+status = "definitional"
+
+[[row]]
+quotes = ["`spending_seed` equal to `viewing_ec_seed`, `d` or `z`"]
+claim = "9, on V3-02 and V3-02a"
+lean = "`Erc8441/Erc8441WireVectors.lean v302_equal_component`; `Erc8441/Erc8441WireVectors.lean v302a_accepted` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["meta-address not 1634 bytes, or either point invalid", "error, at decoding"]
+claim = "10. meta-address not 1634 bytes, or either point invalid: rejected at decoding"
+lean = "`Erc8441/Scheme3Bytes.lean decodeMetaAddress`; `Erc8441/Scheme3Bytes.lean decodeMetaAddress_size`; exact acceptance set `Erc8441/Scheme3Bytes.lean decodeMetaAddress_eq_some_iff`"
+status = "proved"
+
+[[row]]
+quotes = ["meta-address not 1634 bytes, or either point invalid"]
+claim = "10, on V3-03, V3-11, V3-12"
+lean = "`Erc8441/Erc8441WireVectors.lean v303_meta_rejected` (kernel); `Erc8441/Erc8441WireVectors.lean v311_meta_length` (native); `Erc8441/Erc8441WireVectors.lean v312_meta_point` (native)"
+status = "fixture"
+
+[[row]]
+quotes = ["`ek` fails FIPS 203's encapsulation input check"]
+claim = "11. the FIPS 203 §7.2 check on `ek` as a function"
+lean = "`Erc8441/Scheme3Bytes.lean ekCheck`"
+status = "definitional"
+
+[[row]]
+quotes = ["`ek` fails FIPS 203's encapsulation input check"]
+claim = "11, honestly generated keys pass"
+lean = "`Erc8441/Scheme3Bytes.lean ekCheck_keygenInternal`"
+status = "proved"
+
+[[row]]
+quotes = ["`ek` fails FIPS 203's encapsulation input check"]
+claim = "11, on V3-19 (`false` on ACVP tcId 156, `true` on tcId 158)"
+lean = "`Erc8441/Erc8441WireVectors.lean v319_ek_check` (native)"
+status = "fixture"
+
+[[row]]
+quotes = ["`ek` fails FIPS 203's encapsulation input check", "error, at encapsulation"]
+claim = "11, a failing `ek` is an error at encapsulation"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["`viewingKey`, `spendingPubKey` or `spendingKey` malformed (Section 2.8)"]
+claim = "12. `viewingKey`, `spendingPubKey` or `spendingKey` malformed: error"
+lean = ""
+status = "not covered"

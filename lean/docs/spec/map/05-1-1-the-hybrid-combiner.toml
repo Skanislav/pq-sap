@@ -1,0 +1,154 @@
+title = "§1.1 The hybrid combiner"
+group = "§1.1 The hybrid combiner"
+within = "1.1 The hybrid combiner"
+note = '''
+`hybridCombine_preimage_injective` is the ERC's unambiguity claim for a caller that supplies
+fields of the fixed lengths; `hybridCombine` itself takes arbitrary byte arrays and checks no
+length. The lengths come from the packers' vector types and from the scanner's entry checks. The
+ML-KEM packers pad and truncate to 1568 bytes, so the typed statement holds on size-correct keys
+and ciphertexts only: every combiner preimage is also the preimage of a size-correct query
+(`Erc8441/Scheme3BytesGame.lean exists_mem_erc8441CombinerDomain_preimage_eq`), so a typed
+query of another size collides with one. Injectivity of the preimage says nothing about
+collisions of SHA3-256, and nothing shows SHA3-256 is a random oracle. The IND-CCA sentence is
+not formalised; the active-security result that exists is hybrid ANO-CCA with a random-oracle
+combiner on typed tuples (`Hybrid/CCAHybridBound.lean hybrid_ANO_CCA_Advantage_le`,
+`lean/docs/active-security/cca-hybrid-statement.md`), conditional on unbounded ML-KEM-1024
+terms. The standard-model unlinkability theorems hold for every `combine` and use no property
+of this one. All five combiner fixture rows are `native_decide`.
+'''
+
+[[row]]
+quotes = [
+  "hybrid_combine(DS, ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek) = SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek)",
+  "The input order MUST be exactly as shown, with `DS` first",
+]
+claim = "`hybrid_combine` is SHA3-256 of the seven fields in the order shown, `DS` first"
+lean = "`Erc8441/Erc8441Concrete.lean hybridCombine`"
+status = "definitional"
+
+[[row]]
+quotes = ["SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek)"]
+claim = "the typed combiner of the model is SHA3-256 of the same seven-field string"
+lean = "`Erc8441/HybridCombineLink.lean concreteCombine_eq`; `Erc8441/HybridCombineLink.lean combineInput`"
+status = "proved"
+
+[[row]]
+quotes = ['`DS = "pq-stealth/hybrid-payment/v1"` (28 bytes)']
+claim = "`DS = \"pq-stealth/hybrid-payment/v1\"`, 28 bytes"
+lean = "`Erc8441/Erc8441Concrete.lean domainSeparator_bytes_length`; `Erc8441/Scheme3Secp256k1Concrete.lean erc8441Ds`"
+status = "proved"
+
+[[row]]
+quotes = ["`ss_ec` MUST be the 32-byte x-coordinate alone."]
+claim = "`ss_ec` is the 32-byte x-coordinate alone"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean secp256k1Packers1024`; `Erc8441/Scheme3Secp256k1Concrete.lean xCoordBytes`"
+status = "definitional"
+
+[[row]]
+quotes = ["`epk` and `viewing_pk_ec` MUST be their 33-byte compressed encodings."]
+claim = "`epk` and `viewing_pk_ec` enter as 33-byte compressed encodings"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean secp256k1Packers1024`; `Erc8441/Secp256k1Codec.lean compressPoint`"
+status = "definitional"
+
+[[row]]
+quotes = ["`ct` MUST be the 1568-byte ML-KEM ciphertext as announced, and `ek` the 1568-byte encapsulation key as registered."]
+claim = "`ct` and `ek` enter as 1568 bytes each (fixed-width packers)"
+lean = "`Erc8441/HybridCombineLink.lean mlkem1024CtPacker`; `Erc8441/HybridCombineLink.lean mlkem1024EkPacker`"
+status = "definitional"
+
+[[row]]
+quotes = ["the 1568-byte ML-KEM ciphertext", "the 1568-byte encapsulation key"]
+claim = "on size-correct values the packed bytes are the wire bytes `u ‖ v` and `t̂ ‖ ρ`, 1568 bytes each"
+lean = "`Erc8441/Scheme3Bytes.lean vecToByteArray_mlkem1024CtPacker`; `Erc8441/Scheme3Bytes.lean vecToByteArray_mlkem1024EkPacker`; `Erc8441/Scheme3Bytes.lean ctBytes_size`; `Erc8441/Scheme3Bytes.lean ekBytes_size`"
+status = "proved"
+
+[[row]]
+quotes = ["`ct` MUST be the 1568-byte ML-KEM ciphertext as announced, and `ek` the 1568-byte encapsulation key as registered."]
+claim = "`ct` as announced, `ek` as registered: the byte scanner hashes the raw `epk` and `ct` bytes of the announcement and the recipient's own `viewing_pk_ec` and `ek`"
+lean = "`Erc8441/Scheme3Bytes.lean scanSecret`"
+status = "definitional"
+
+[[row]]
+within = "2.5 Scanner"
+quotes = ['ss <- hybrid_combine("pq-stealth/hybrid-payment/v1", ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)']
+claim = "what the byte scanner hashes is the typed combiner's input for the decoded values (under `hp`, `hord`; size-correct `ek`, `ct`)"
+lean = "`Erc8441/Scheme3BytesGame.lean scanSecret_eq_concreteCombine`"
+status = "proved"
+
+[[row]]
+quotes = ["the output MUST be the full 32-byte digest."]
+claim = "the output is the full 32-byte digest"
+lean = "`Erc8441/Erc8441Concrete.lean hybridCombine_length`"
+status = "proved"
+
+[[row]]
+quotes = ["Every field has a fixed length, so plain concatenation encodes the inputs unambiguously."]
+claim = "plain concatenation is unambiguous: with the first six fields of fixed length, the string determines all seven"
+lean = "`Erc8441/HybridCombineInj.lean hybridCombine_preimage_injective`"
+status = "proved"
+
+[[row]]
+quotes = ["Every field has a fixed length, so plain concatenation encodes the inputs unambiguously."]
+claim = "the same for the typed inputs, on size-correct ML-KEM values (under `hp`)"
+lean = "`Erc8441/HybridCombineLink.lean combineInput_injective`; `Erc8441/Scheme3Secp256k1Concrete.lean secp256k1Packers1024_injOn`; `Erc8441/Scheme3BytesGame.lean erc8441CombinerPreimage_injOn`; `Erc8441/Scheme3BytesGame.lean decoded_combineInput_injective`"
+status = "proved"
+
+[[row]]
+quotes = ["The input order MUST be exactly as shown, with `DS` first"]
+claim = "V3-05 (the six parts in order after `DS`) (native)"
+lean = "`Erc8441/Erc8441WireVectors.lean v305_domain_separator_first`"
+status = "fixture"
+
+[[row]]
+quotes = ["SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek)"]
+claim = "V3-06 (the combiner on the row's values; generation of `ct` and `ss_pq` excluded) (native)"
+lean = "`Erc8441/MLKEM1024ReferenceChecks.lean v306_mlkem1024Reference_combiner`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "hashing both shared secrets together with both ciphertexts",
+  "including them binds the secret to the recipient's identity.",
+]
+claim = "V3-06a (`ct` bound), V3-06b (`viewing_pk_ec` bound), V3-07 (`epk` bound, same `x`) (native)"
+lean = "`Erc8441/Erc8441WireVectors.lean v306a_ct_bound`; `Erc8441/Erc8441WireVectors.lean v306b_viewing_pk_bound`; `Erc8441/Erc8441WireVectors.lean v307_epk_bound`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "Our combiner has the shape of `KeyCombineCCA_H` in National Institute of Standards and Technology (NIST) Special Publication (SP) 800-227 §4.6.3 (an instance of Eq. (15)):",
+  "`K1`, `K2`",
+  "`c1`",
+  "`c2`",
+  "`ek1`",
+  "`ek2`",
+  "`domain_sep`",
+  "It departs from the exact shape in three ways:",
+  "`DS` comes first rather than last.",
+  "The inputs are concatenated rather than given as a list.",
+  "We use a bare hash, not SP 800-56C's one-step key derivation function (KDF), which prefixes a 32-bit counter.",
+]
+claim = "the SP 800-227 `KeyCombineCCA_H` mapping and the three departures from it"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["with the hash modelled as a random oracle, hashing both shared secrets together with both ciphertexts yields a KEM that is indistinguishable under adaptive chosen-ciphertext attack (IND-CCA) if either component KEM is IND-CCA."]
+claim = "with the hash a random oracle, the hybrid is IND-CCA if either component KEM is"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = [
+  "hashing both shared secrets together with both ciphertexts",
+  "including them binds the secret to the recipient's identity.",
+]
+claim = "the six inputs are bound when the combiner is a random oracle on typed six-tuples: two distinct tuples collide with probability at most `(q + 2)² / (2·\\|K\\|)`"
+lean = "`Hybrid/CombinerCollision.lean combiner_collision_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["with the hash modelled as a random oracle"]
+claim = "SHA3-256 as one random oracle on bytes gives the same output distribution as the typed combiner oracle, for computations whose typed queries are size-correct (under `hp`)"
+lean = "`Erc8441/Scheme3BytesGame.lean erc8441_combiner_bytesRO_evalDistEq_typedRO`"
+status = "modelled"

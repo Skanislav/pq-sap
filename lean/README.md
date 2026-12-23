@@ -99,6 +99,7 @@ From `lean/`, using the Lean toolchain and VCVio revision pinned in
 lake exe cache get
 lake build
 python3 scripts/check_citations.py
+python3 scripts/build_spec_page.py
 ```
 
 VCVio compiles from source; a cold build can take hours. Do not update the pin

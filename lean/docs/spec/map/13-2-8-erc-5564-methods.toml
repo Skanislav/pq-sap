@@ -1,0 +1,88 @@
+title = "§2.8 ERC-5564 methods"
+group = "§2.8 ERC-5564 methods"
+within = "2.8 ERC-5564 methods"
+note = '''
+Lean has no declaration with the shape of an ERC-5564 method. The nearest object to
+`generateStealthAddress` is the byte sender of `StealthScheme.onBytes`, which exists to state the
+unlinkability game on bytes (`Erc8441/Scheme3BytesGame.lean unlinkAdvantage_onBytes_eq`): its
+ML-KEM encapsulation is a distribution in the model, it does not apply `ekCheck`, and with the
+fuel sender it publishes a last attempt at offset `0` where the ERC redraws. The nearest object to
+`checkStealthAddress` is `scanBytes`, which takes a typed viewing scalar, a typed decapsulation
+key and a decoded meta-address, not the 96-byte `viewingKey` and `spendingPubKey`, and which also
+compares the view tag; so the "proved" row is a statement about the scanner, not about the
+method. Nothing distinguishes "fail" from "return `false`" for the caller's own keys, and
+`scanBytes` accepts a zero viewing scalar. `ek` recomputation needs ML-KEM key generation, which
+Lean cannot execute.
+'''
+
+[[row]]
+quotes = ["Per ERC-5564 our scheme also defines `generateStealthAddress`, `checkStealthAddress` and `computeStealthKey`.", "`schemeId` 3 uses ERC-5564's signatures unchanged."]
+claim = "the three methods with ERC-5564's signatures"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["`generateStealthAddress(stealthMetaAddress)` implements Section 2.4 and returns `address`, `epk || ct` as `ephemeralPubKey`, and `view_tag(ss)` as `viewTag`."]
+claim = "`generateStealthAddress`: from the 1634-byte `meta`, an announcement carrying `address`, `epk ‖ ct` and the view tag"
+lean = "byte sender of `Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes` (decode, typed `announce`, `Erc8441/Scheme3Bytes.lean encodeAnnouncement`); typed sender `Scheme/Scheme3.lean scheme3_announce`"
+status = "modelled"
+
+[[row]]
+quotes = ["`stealthMetaAddress` is the 1634-byte `meta` of Section 2.2."]
+claim = "`stealthMetaAddress` is the 1634-byte `meta`: honestly generated meta-addresses decode back from their bytes, for a spending-key generator that avoids the identity"
+lean = "`Erc8441/Scheme3BytesGame.lean decodeMetaAddress_keygen_erc8441`; `Erc8441/Scheme3Bytes.lean decodeMetaAddress_size`"
+status = "proved"
+
+[[row]]
+quotes = ["`ct` is carried in `ephemeralPubKey` (Section 3)."]
+claim = "`ct` is carried in `ephemeralPubKey`"
+lean = "`Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey`; `Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey_size`; `Erc8441/Scheme3Bytes.lean extract_ephemeralPubKey`"
+status = "proved"
+
+[[row]]
+quotes = ["`checkStealthAddress(stealthAddress, ephemeralPubKey, viewingKey, spendingPubKey)` derives the payment secret and compares the derived address with `stealthAddress` (Section 2.5).", "It receives neither `schemeId` nor `metadata`; a scanner checks those separately."]
+claim = "`checkStealthAddress` as a method: no `schemeId`, no `metadata`, no view-tag test"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["For well-formed caller keys, it returns `false` for malformed `ephemeralPubKey`, an invalid offset or stealth public key, or an address mismatch."]
+claim = "the conditions under which it returns `false` (malformed `ephemeralPubKey`, invalid offset, invalid stealth public key, address mismatch), as they appear in the scanner, which also tests `schemeId` and the tag"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_eq_skipEntry_iff`; `Erc8441/Scheme3BytesGame.lean scanFromSecret_eq_matched_iff`"
+status = "proved"
+
+[[row]]
+quotes = ["`computeStealthKey(stealthAddress, ephemeralPubKey, viewingKey, spendingKey)` implements Section 2.6."]
+claim = "`computeStealthKey` implements Section 2.6"
+lean = "— (V3-16 arithmetic only, see part 2)"
+status = "not covered"
+
+[[row]]
+quotes = ["`viewingKey` is the 96-byte tracking key, from which `viewing_pk_ec` and `ek` are recomputed."]
+claim = "`viewingKey` is `viewing_ec ‖ d ‖ z` and `viewing_pk_ec = viewing_ec·G`: on V3-09, from the 128-byte seed"
+lean = "`Erc8441/Erc8441WireVectors.lean v309_secp256k1_keys` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["`viewingKey` is the 96-byte tracking key, from which `viewing_pk_ec` and `ek` are recomputed."]
+claim = "a 96-byte `viewingKey` decoder; `ek` recomputed from `(d, z)`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["`checkStealthAddress` and `computeStealthKey` fail, rather than return `false`, when `viewingKey` is not 96 bytes or its `viewing_ec` is not a valid scalar, when `spendingPubKey` is not a valid compressed point (Section 2.2), or when `spendingKey` is not a valid scalar."]
+claim = "the two methods fail, rather than return `false`, on a malformed `viewingKey`, `spendingPubKey` or `spendingKey`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["`computeStealthKey` MUST fail rather than return a key when `ephemeralPubKey` is malformed or when `address(stealth_sk·G)` differs from `stealthAddress`."]
+claim = "`computeStealthKey` MUST fail on a malformed `ephemeralPubKey` or when `address(stealth_sk·G)` differs from `stealthAddress`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["the wallet SHOULD perform the comparison in Section 2.5 before scanning and whenever the tracking key or meta-address changes."]
+claim = "the wallet SHOULD compare the recomputed `viewing_pk_ec` and `ek` with the registered values before scanning"
+lean = ""
+status = "not covered"

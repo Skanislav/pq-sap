@@ -1,0 +1,62 @@
+title = "The combiner yields an IND-CCA KEM if either component is IND-CCA"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+Closest statement: `hybrid_ANO_CCA_Advantage_le`. It is a theorem about anonymity of the hybrid
+under chosen-ciphertext attack, not about its IND-CCA security, and no Lean theorem states that
+the hybrid is IND-CCA. It uses leg 2's IND-CCA advantage as one term among several (leg 2's
+ANO-CCA and unintended-key advantages, `δ₂`, `γ`), all open for ML-KEM-1024, so it is a reduction
+to the ML-KEM leg only. Nothing in the repository reduces to ECDH hardness: the secp256k1 leg
+enters as a ciphertext free rider, so the ERC's "either component" is covered in one direction at
+most. The combiner is a classical random oracle on typed tuples; leg 2 is a standard-model
+`ProbComp` KEM running its concrete hashes, so a random-oracle proof for ML-KEM cannot be
+substituted; the byte combiner is related to the typed oracle only for size-correct queries; there
+is no QROM statement.
+'''
+
+[[row]]
+quotes = ["with the hash modelled as a random oracle, hashing both shared secrets together with both ciphertexts", "SHA3-256(DS || ss_ec || ss_pq || epk || ct || viewing_pk_ec || ek)"]
+claim = "the hybrid with a random-oracle combiner over `(pk₁, pk₂, c₁, c₂, k₁, k₂)`"
+lean = "`Hybrid/CCAHybridSim.lean hybridRO`"
+status = "definitional"
+
+[[row]]
+quotes = ["`schemeId` 3 therefore assumes that ML-KEM-1024 is ANO-CCA (anonymous under chosen-ciphertext attack) as well as IND-CCA."]
+claim = "its ANO-CCA advantage is at most leg 2's ANO-CCA advantage of `reductionB` plus twice (`keyCollisionProb` + `qDpre·γ` + `δ₂` + leg 2's IND-CCA advantage of `reductionC` + `(qPre+qPost)/card K₂` + leg 2's unintended-key advantage of `reductionD`)"
+lean = "`Hybrid/CCAHybridBound.lean hybrid_ANO_CCA_Advantage_le`; `Hybrid/CCAHybridBound.lean reductionB`; `Hybrid/CCAHybridBound.lean reductionC`; `Hybrid/CCAHybridBound.lean reductionD`"
+status = "modelled"
+
+[[row]]
+quotes = ["`schemeId` 3 uses `DS = \"pq-stealth/hybrid-payment/v1\"` (28 bytes) and output `ss` (Section 2.4)."]
+claim = "the schemeId-3 instance, with the key-collision term at most `1/(n-1)`"
+lean = "`Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_CCA_Advantage_le`; `Erc8441/Secp256k1KeyCollision.lean secp256k1KEM_keyCollisionProb_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["hence `ss`'s security relies entirely on `ss_pq`, which relies on ML-KEM-1024's IND-CCA security and the combiner of Section 1.1."]
+claim = "passive: hiding of `ss` with a random-oracle combiner reduces to ML-KEM-1024 IND-CPA plus `qC/2^256`"
+lean = "`Erc8441/Scheme3ROMUnlink.lean romOwReduction`; `Erc8441/Scheme3ROMUnlink.lean prEvent_romH1HitExp_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["The combiner is only run off-chain thus it can use SHA3-256"]
+claim = "passive, concrete SHA3-256: each `sharedSecretHiding` term is an IND-CPA advantage of the whole hybrid, not reduced further"
+lean = "`KEM/SharedSecretHiding.lean sharedSecretHiding_eq_indCpaAdvantage`"
+status = "modelled"
+
+[[row]]
+quotes = ["Every field has a fixed length, so plain concatenation encodes the inputs unambiguously."]
+claim = "a byte-level combiner oracle and the typed one give equal output distributions for size-correct typed queries"
+lean = "`Erc8441/Scheme3BytesGame.lean erc8441_combiner_bytesRO_evalDistEq_typedRO`"
+status = "proved"
+
+[[row]]
+quotes = ["yields a KEM that is indistinguishable under adaptive chosen-ciphertext attack (IND-CCA)"]
+claim = "IND-CCA of the hybrid KEM"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["if either component KEM is IND-CCA"]
+claim = "the \"either\" direction: security from the ECDH leg when the ML-KEM leg fails"
+lean = ""
+status = "not covered"

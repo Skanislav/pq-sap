@@ -1,0 +1,76 @@
+title = "1b. ML-KEM-1024 as used"
+group = "§1 Common definitions"
+note = '''
+`mlkem1024KEM` is VCVio's `MLKEM.asKEMScheme` at the ML-KEM-1024 parameters with the pinned
+primitives, whose hashes are FFI `opaque`. No row here is more than a statement about that typed
+model: nothing in Lean runs ML-KEM, no ACVP vector is replayed through it, and no theorem
+identifies it with FIPS 203. `mlkem1024_decaps_total` says the model's interface is total; it is
+not a correctness bound, and the ML-KEM-1024 failure probability stays a hypothesis everywhere.
+The model's encapsulation does not apply the encapsulation-key check (§2.2 below), and its
+decapsulation key is the expanded key, not a stored `(d, z)` seed.
+'''
+
+[[row]]
+quotes = ["Key generation starts from the 64-byte seed `(d, z)`: `(ek, dk) = ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16)."]
+claim = "key generation is `KeyGen_internal(d, z)` on a 64-byte seed"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "Key generation starts from the 64-byte seed `(d, z)`: `(ek, dk) = ML-KEM.KeyGen_internal(d, z)` (FIPS 203 Algorithm 16).",
+  "`ek` the 1568-byte encapsulation key as registered",
+  "`ek` MUST pass FIPS 203's encapsulation input check (§7.2) before its first use.",
+]
+claim = "a generated key is size-correct (`t̂` of 1536 bytes) and passes the encapsulation-key check"
+lean = "`Erc8441/HybridCombineLink.lean keygenInternal_mlkem1024_mem`; `Erc8441/Scheme3Bytes.lean ekCheck_keygenInternal`"
+status = "modelled"
+
+[[row]]
+quotes = ["The seed can be stored in place of the decapsulation key and only expanded when needed."]
+claim = "the seed may be stored in place of the decapsulation key"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["Encapsulation is FIPS 203 `ML-KEM.Encaps(ek)` (Algorithm 20)."]
+claim = "encapsulation is `ML-KEM.Encaps(ek)`"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "Encapsulation is FIPS 203 `ML-KEM.Encaps(ek)` (Algorithm 20).",
+  "`ct` MUST be the 1568-byte ML-KEM ciphertext as announced",
+]
+claim = "a generated ciphertext is size-correct (`u` 1408 bytes, `v` 160 bytes)"
+lean = "`Erc8441/HybridCombineLink.lean encapsInternal_mlkem1024_mem`"
+status = "modelled"
+
+[[row]]
+quotes = ["We use the deterministic `ML-KEM.Encaps_internal(ek, m)` (Algorithm 17) only in the test vectors (Test Cases)."]
+claim = "`Encaps_internal(ek, m)` is used only in the test vectors"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["Decapsulation is FIPS 203 `ML-KEM.Decaps(dk, ct)`, or `ML-KEM.Decaps_internal` on a `dk` expanded from `(d, z)`."]
+claim = "decapsulation is `ML-KEM.Decaps(dk, ct)` or `Decaps_internal`"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`"
+status = "modelled"
+
+[[row]]
+quotes = ["Note that ML-KEM rejects implicitly: a well-formed ciphertext that was not intended for `dk` decapsulates to a pseudorandom value, not to an error."]
+claim = "implicit rejection: decapsulation returns a secret for every ciphertext, never an error"
+lean = "`MLKEM/MLKEM.lean mlkem1024_decaps_total`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "ML-KEM-1024 values come from NIST's Automated Cryptographic Validation Protocol (ACVP) test data for FIPS 203",
+  "The vectors fix `m` and use `ML-KEM.Encaps_internal(ek, m)`, so they pin `ct` and `ss_pq`.",
+  "V3-20 follows each payment from the recipient's seed to the one-time spending key.",
+]
+claim = "ML-KEM values of the vectors (`ek` of V3-09, `ct` and `ss_pq` of V3-06, all of V3-20)"
+lean = ""
+status = "not covered"

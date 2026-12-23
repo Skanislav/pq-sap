@@ -1,0 +1,202 @@
+title = "1a. Notation, scalars, points, ECDH, hashes, domain separators"
+group = "§1 Common definitions"
+note = '''
+The strongest statements here are the SEC 2 facts and the exact acceptance set of the point
+decoder. They do not say that the Lean `sha256`, `sha3_256` and `keccak256` are the functions of
+FIPS 180-4, FIPS 202 and Ethereum: those are standalone executable copies, tied to the standards
+by the seven known-answer rows of `Crypto/KAT.lean` and by the hash rows of the ERC vectors, and
+no theorem relates them to a specification. (The seventh row, `sha3_erc_v305`, hashes the
+combiner separator followed by 32 counting bytes; its digest is in no pinned vector file, so it
+is not a replay of V3-05.) No theorem is worded "the tag is `0x02` or `0x03`": that is a consequence of
+`decompressPoint_eq_some_iff` and `tagByte_toNat`, and the fixture rows check three bad tags.
+`natOfBE_bytesBE_32` is one direction only (read after write); that a 32-byte string is the
+rendering of its value, i.e. that scalar encodings are canonical, is not stated. `bytesBE` is
+applied to scalars at width 32 only inside fixture rows; no key-export function exists. There is
+no 65-byte uncompressed encoder. The identity, which has no SEC1 encoding, is mapped to zero
+bytes by `compressBytes`, `xCoordBytes` and `ethAddress`; that convention is the repository's,
+not the ERC's. `a || b` and `x[i..j]` are Lean's `ByteArray` `++` and `extract`.
+'''
+
+[[row]]
+quotes = ["`u256be(b)` reads 32 bytes as an unsigned integer, most significant byte first."]
+claim = "`u256be(b)`: bytes read as an unsigned integer, most significant first"
+lean = "`Erc8441/Erc8441Concrete.lean natOfBE`"
+status = "definitional"
+
+[[row]]
+quotes = ["`u256be(b)` reads 32 bytes as an unsigned integer, most significant byte first."]
+claim = "`u256be` inverts the 32-byte big-endian rendering of every `x < 2^256`; the rendering has the requested width"
+lean = "`Erc8441/Erc8441Concrete.lean natOfBE_bytesBE_32`; `Erc8441/Secp256k1Codec.lean bytesBE_size`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "`u256be(b)` reads 32 bytes as an unsigned integer, most significant byte first.",
+  "Section 1: the offset, its range check, byte order and the view tag",
+]
+claim = "byte order on V1-02 (the offset is the big-endian reading of the digest)"
+lean = "`Erc8441/Erc8441VectorReplay.lean v102_offset_big_endian`"
+status = "fixture"
+
+[[row]]
+quotes = ["`n` is the order of the secp256k1 group and `G` is its generator."]
+claim = "the constants `n` and `G`"
+lean = "`Erc8441/Erc8441Concrete.lean Secp256k1.n`; `Erc8441/Secp256k1KEM.lean generator`"
+status = "definitional"
+
+[[row]]
+quotes = ["`n` is the order of the secp256k1 group and `G` is its generator."]
+claim = "`G` is on the curve; `n` is prime; `G` has order `n`; the group has exactly `n` points"
+lean = "`Erc8441/Secp256k1KEM.lean generator_equation`; `Erc8441/Secp256k1Sec2.lean Secp256k1.n_prime`; `Erc8441/Secp256k1Sec2.lean addOrderOf_generator`; `Erc8441/Secp256k1Sec2.lean secp256k1_natCard_points`"
+status = "proved"
+
+[[row]]
+quotes = ["A valid scalar is an integer `k` with `0 < k < n`."]
+claim = "a valid scalar is `0 < k < n` (range check on a big-endian byte string)"
+lean = "`Erc8441/Scheme3Bytes.lean offsetOfBase`"
+status = "definitional"
+
+[[row]]
+quotes = ["A valid scalar is an integer `k` with `0 < k < n`."]
+claim = "a scalar that passes the check is positive (and below `n` by its type `Scalar`)"
+lean = "`Erc8441/Scheme3Bytes.lean offsetOfBase_pos`; `Erc8441/Erc8441Concrete.lean Scalar`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "A valid scalar is an integer `k` with `0 < k < n`.",
+  "V1-03 base = 0000000000000000000000000000000000000000000000000000000000000000 H(ss) fails",
+  "No findable `ss` produces a `base` that is 0 or at least `n`, so V1-03 and V1-04 supply `base` directly.",
+  "`spending_seed` or `viewing_ec_seed` not a valid scalar",
+]
+claim = "range check on V1-03 (`0` rejected), V1-04 (`n` rejected), V1-05 (`n − 1` accepted), and on the seed scalars of V3-10"
+lean = "`Erc8441/Erc8441WireVectors.lean v103_base_zero_rejected`; `Erc8441/Erc8441WireVectors.lean v104_base_n_rejected`; `Erc8441/Erc8441WireVectors.lean v105_base_n_minus_one_accepted`; `Erc8441/Erc8441WireVectors.lean v310_scalar_ranges`"
+status = "fixture"
+
+[[row]]
+quotes = ["A secp256k1 private scalar MUST be encoded as a 32-byte big-endian integer in this range."]
+claim = "a private scalar is encoded as a 32-byte big-endian integer"
+lean = "`Erc8441/Erc8441Concrete.lean bytesBE`"
+status = "definitional"
+
+[[row]]
+quotes = ["Points use the compressed encoding of Standards for Efficient Cryptography 1 (SEC1): 33 bytes with tag `0x02` or `0x03`"]
+claim = "SEC1 compressed encoding: tag byte, then the 32-byte `x`"
+lean = "`Erc8441/Secp256k1Codec.lean compressBytes`; `Erc8441/Secp256k1Codec.lean tagByte`"
+status = "definitional"
+
+[[row]]
+quotes = ["33 bytes with tag `0x02` or `0x03`"]
+claim = "the compressed encoding has 33 bytes; its tag is `2 + (y mod 2)`"
+lean = "`Erc8441/Secp256k1Codec.lean compressBytes_size`; `Erc8441/Secp256k1Codec.lean tagByte_toNat`"
+status = "proved"
+
+[[row]]
+quotes = ["Points use the compressed encoding of Standards for Efficient Cryptography 1 (SEC1): 33 bytes with tag `0x02` or `0x03`"]
+claim = "the compressed encoding is injective (under `hp`)"
+lean = "`Erc8441/Secp256k1Codec.lean compressPoint_injective`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "Points use the compressed encoding of Standards for Efficient Cryptography 1 (SEC1): 33 bytes with tag `0x02` or `0x03`",
+  "the decoder MUST check that both 33-byte fields carry tag `0x02` or `0x03` and decode to points on secp256k1.",
+  "It MUST NOT accept other SEC1 forms.",
+]
+claim = "the decoder accepts exactly the compressed encodings of non-identity curve points (under `hp`)"
+lean = "`Erc8441/Secp256k1Codec.lean decompressPoint_eq_some_iff`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "Points use the compressed encoding of Standards for Efficient Cryptography 1 (SEC1): 33 bytes with tag `0x02` or `0x03`",
+  "`uncompressed(P)` is the 65-byte SEC1 form `0x04 || x || y`",
+  "the decoder MUST check that both 33-byte fields carry tag `0x02` or `0x03` and decode to points on secp256k1.",
+  "`epk` not a valid compressed point",
+]
+claim = "point codec on V3-13 (decode, `x ‖ y`, re-encode) and on the invalid points of V3-03, V3-12, V3-18 (tags `0x05`, `0x04`, `0x00`; `x = 5`; `x = p + 1`)"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v313_decode_uncompressed`; `Erc8441/Secp256k1CodecVectors.lean v303_points`; `Erc8441/Secp256k1CodecVectors.lean v312_nonpoint_rejected`; `Erc8441/Secp256k1CodecVectors.lean v318_epk`"
+status = "fixture"
+
+[[row]]
+quotes = ["`uncompressed(P)` is the 65-byte SEC1 form `0x04 || x || y`"]
+claim = "`uncompressed(P)` as the 65-byte string `0x04 ‖ x ‖ y`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["address(stealth_pk) = keccak256(uncompressed(stealth_pk)[1..65])[12..32]"]
+claim = "`uncompressed(P)[1..65]` is `x ‖ y`, 32 bytes each (the string the address hashes)"
+lean = "`Erc8441/Secp256k1Codec.lean ethAddress`"
+status = "definitional"
+
+[[row]]
+quotes = ["`ECDH(k, P).x` is the 32-byte big-endian x-coordinate of `k·P`."]
+claim = "`ECDH(k, P).x`: the 32-byte big-endian `x` of `k·P`"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean xCoordBytes`; `Erc8441/Scheme3Bytes.lean xCoordBytesC`"
+status = "definitional"
+
+[[row]]
+quotes = ["`ECDH(k, P).x` is the 32-byte big-endian x-coordinate of `k·P`."]
+claim = "the coordinate arithmetic the byte scanner evaluates agrees with Mathlib's group law for `k·P` and its `x` bytes (under `hp`, `hord`)"
+lean = "`Erc8441/Scheme3Bytes.lean xCoordBytesC_toXY`; `Erc8441/Scheme3BytesGame.lean toXY_zmod_smul`; `Erc8441/Secp256k1ScalarMul.lean toXY_nsmul`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "`ECDH(k, P).x` is the 32-byte big-endian x-coordinate of `k·P`.",
+  "ss_ec = ECDH(esk, viewing_pk_ec).x",
+]
+claim = "`ECDH(esk, viewing_pk_ec).x` on V3-04"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v304_ecdh`; `Erc8441/Secp256k1CodecVectors.lean v304_xCoordBytes`"
+status = "fixture"
+
+[[row]]
+quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256."]
+claim = "SHA-256, SHA3-256 and keccak256 as executable functions"
+lean = "`Crypto/Sha256.lean sha256`; `Crypto/Keccak.lean sha3_256`; `Crypto/Keccak.lean keccak256`"
+status = "definitional"
+
+[[row]]
+quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256."]
+claim = "each digest has 32 bytes"
+lean = "`Erc8441/Erc8441Concrete.lean sha256_length`; `Erc8441/Erc8441Concrete.lean sha3_256_length`; `Erc8441/Secp256k1Codec.lean keccak256_length`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "base = SHA256(\"pq-stealth/offset/v1\" || ss)",
+  "V1-01 ss = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f base = d8b37e9fb5fd784cc30b719589811092fce202abc0f500d6609a2f69f78b171f",
+]
+claim = "SHA-256 on the input of V1-01 gives V1-01's `base`"
+lean = "`Crypto/KAT.lean sha256_erc_v101_base`"
+status = "fixture"
+
+[[row]]
+quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256."]
+claim = "the three hashes on standard known-answer inputs (empty string, `abc`; NIST/FIPS inputs, not ERC vectors)"
+lean = "`Crypto/KAT.lean sha256_empty`; `Crypto/KAT.lean sha256_abc`; `Crypto/KAT.lean sha3_empty`; `Crypto/KAT.lean sha3_abc`; `Crypto/KAT.lean keccak256_abc`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "Domain separators are ASCII strings used as written",
+  "base = SHA256(\"pq-stealth/offset/v1\" || ss)",
+  "view_tag(ss) = SHA256(\"pq-stealth/view-tag/v1\" || ss)[0..1]",
+  "`DS = \"pq-stealth/hybrid-payment/v1\"`",
+]
+claim = "the three domain separators, as written"
+lean = "`Erc8441/Erc8441Concrete.lean domainSeparator`; `Erc8441/Erc8441Concrete.lean offsetDomain`; `Erc8441/Erc8441Concrete.lean viewTagDomain`"
+status = "definitional"
+
+[[row]]
+quotes = ["Domain separators are ASCII strings used as written, with no length prefix and no terminator."]
+claim = "no length prefix and no terminator (the string's bytes and nothing else)"
+lean = "`Erc8441/Erc8441Concrete.lean asciiBytes`"
+status = "definitional"
+
+[[row]]
+quotes = ["`DS = \"pq-stealth/hybrid-payment/v1\"` (28 bytes)"]
+claim = "the combiner's separator is 28 bytes"
+lean = "`Erc8441/Erc8441Concrete.lean domainSeparator_bytes_length`"
+status = "proved"
