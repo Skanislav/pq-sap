@@ -54,8 +54,8 @@ status = "not covered"
 
 [[row]]
 quotes = ["For `esk` it draws 32 bytes, and if they are not a valid scalar, discards them and draws again."]
-claim = "`esk`: draw 32 bytes, discard them unless a valid scalar, draw again (the model has the loop's output law, uniform on nonzero scalars, not the loop)"
-lean = "`Erc8441/Secp256k1KEM.lean nonzeroScalar`"
+claim = "`esk`: draw 32 bytes, discard them unless a valid scalar, draw again (the model has the loop's output law, uniform on nonzero scalars, not the loop; the method rejects an `esk` whose point is the identity, where the ERC draws again)"
+lean = "`Erc8441/Secp256k1KEM.lean nonzeroScalar`; `Erc8441/Erc8441Methods.lean generateStealthAddress`"
 status = "modelled"
 
 [[row]]
@@ -90,8 +90,8 @@ status = "modelled"
 
 [[row]]
 quotes = ["ss_ec = ECDH(esk, viewing_pk_ec).x 32 B"]
-claim = "`ss_ec = ECDH(esk, viewing_pk_ec).x`, 32 bytes"
-lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441Hybrid1024`; `Erc8441/Scheme3Secp256k1Concrete.lean xCoordBytes`"
+claim = "`ss_ec = ECDH(esk, viewing_pk_ec).x`, 32 bytes; the sender's and the scanner's ECDH agree on bytes"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441Hybrid1024`; `Erc8441/Scheme3Secp256k1Concrete.lean xCoordBytes`; `Erc8441/Erc8441Methods.lean xCoordBytesC_ecdh_comm`"
 status = "modelled"
 
 [[row]]
