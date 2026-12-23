@@ -11,6 +11,7 @@ import PqStealth.Erc8441.ScannerTiming
 import PqStealth.Erc8441.Scheme3BytesGame
 import PqStealth.Erc8441.Scheme3ROMDetection
 import PqStealth.Erc8441.Scheme3ROMUnlink
+import PqStealth.Erc8441.Erc8441Methods
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
@@ -1309,3 +1310,39 @@ module docstring lists them. -/
 
 /-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision
+
+/-! ## F: the ERC-5564 methods of §2.8
+
+`Erc8441Methods`: `generateStealthAddress`, `checkStealthAddress` and `computeStealthKey`
+at the ERC's byte interface, the error-versus-`false` discipline, the bridge to the
+scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter. -/
+
+/-- info: 'PqStealth.Erc8441.checkStealthAddress_isOk' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.checkStealthAddress_isOk
+
+/-- info: 'PqStealth.Erc8441.checkStealthAddress_eq_error_of_viewingKey' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.checkStealthAddress_eq_error_of_viewingKey
+
+/-- info: 'PqStealth.Erc8441.checkStealthAddress_eq_error_of_spendingPubKey' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.checkStealthAddress_eq_error_of_spendingPubKey
+
+/-- info: 'PqStealth.Erc8441.scanBytes_eq_matched_iff_checkStealthAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_eq_matched_iff_checkStealthAddress
+
+/-- info: 'PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar
+
+/-- info: 'PqStealth.Erc8441.computeStealthKey_eq_error_of_size_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_eq_error_of_size_ne
+
+/-- info: 'PqStealth.Erc8441.computeStealthKey_address_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_address_eq
+
+/-- info: 'PqStealth.Erc8441.masterOfStealthKey_computeStealthKey' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.masterOfStealthKey_computeStealthKey
+
+/-- info: 'PqStealth.Erc8441.computeStealthKey_isOk_iff_checkStealthAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_isOk_iff_checkStealthAddress
+
+/-- info: 'PqStealth.Erc8441.scanBytes_generateStealthAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress

@@ -71,6 +71,7 @@ import PqStealth.Erc8441.Secp256k1KeyCollision
 import PqStealth.Erc8441.Secp256k1ScalarMul
 import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Crypto.KAT
+import PqStealth.Erc8441.Erc8441Methods
 import PqStealth.Erc8441.Scheme3ROMUnlink
 import PqStealth.Axioms
 
