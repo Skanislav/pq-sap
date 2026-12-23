@@ -9,10 +9,12 @@ import PqStealth.Erc8441.OffsetDigest
 import PqStealth.Erc8441.OffsetRetry
 import PqStealth.Erc8441.ScannerTiming
 import PqStealth.Erc8441.Scheme3BytesGame
+import PqStealth.Erc8441.Scheme3ROMDetection
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
 import PqStealth.Erc8441.Secp256k1KEM
+import PqStealth.Erc8441.Secp256k1KeyCollision
 import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Foundations.Blinding
 import PqStealth.Foundations.Invariants
@@ -1259,3 +1261,38 @@ module docstring lists them. -/
 
 /-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited_sec2
+
+/-! ## B: scheme 3 with random-oracle hashes, and the key-collision term
+
+`Scheme3ROMDetection` (false positives on honest announcements, the identity point) and
+`Secp256k1KeyCollision`. No theorem bounds the unlinkability game `romUnlinkExp`. -/
+
+/-- info: 'PqStealth.Erc8441.prEvent_romFalsePositiveExp_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.prEvent_romFalsePositiveExp_le
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le_sec2' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le_sec2
+
+/-- info: 'PqStealth.Erc8441.romStealthPoint_eq_zero_prob_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.romStealthPoint_eq_zero_prob_le
+
+/-- info: 'PqStealth.Erc8441.romStealthPoint_offsetTotal_eq_zero_prob_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.romStealthPoint_offsetTotal_eq_zero_prob_le
+
+/-- info: 'PqStealth.KEM.keyCollisionProb_eq_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.KEM.keyCollisionProb_eq_mul
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_keygen_pk_eq_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_keygen_pk_eq_le
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_keyCollisionProb_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_keyCollisionProb_le
+
+/-- info: 'PqStealth.Erc8441.secp256k1KEM_keyCollisionProb_le_mul' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1KEM_keyCollisionProb_le_mul
+
+/-- info: 'PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision

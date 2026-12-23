@@ -50,14 +50,15 @@ discharge them. Details are in [Existing proof results](#existing-proof-results)
 | Active anonymity | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; schemeId-3 instance (also with the SEC 2 facts discharged); match-oracle (ANO-PCA) and scan-stage corollaries | `CCAHybridBound`, `CCAHybridMLKEM1024` |
 | Fixtures | V1-03/04/05; V3-01, V3-02, V3-02a, V3-03, V3-04, V3-05, V3-06a, V3-06b, V3-07, V3-09 (secp256k1 parts), V3-10, V3-11, V3-12, V3-13, V3-14, V3-15, V3-16, V3-17, V3-18, V3-19 replayed, scanner rows with the fixture's `ss_pq` as decapsulation output; V3-08a as metadata invariance only (outcome excluded); CI runs the Python reference runner and checks every Lean fixture literal against the pinned JSON | `Secp256k1CodecVectors`, `Erc8441WireVectors`, `lean/scripts/check_fixture_sync.py` |
 | Sizes and packing | Honest 1024 key/ciphertext sizes; packer injectivity on size-correct inputs | `MLKEM`, `HybridCombineLink` |
-| Completeness and detection | δ-composition and scheme-3 completeness; conditional false-positive bounds | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness` |
+| Completeness and detection | δ-composition and scheme-3 completeness; conditional false-positive bounds. With every ERC hash a random oracle, the ERC scanner accepts an honest announcement made for another honest recipient with probability at most `1/(n-1) + 2⁻²⁵⁶ + 2⁻⁸·(2⁻²⁵⁶ + 2⁻¹⁶⁰)`, at every retry budget | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness`, `Scheme3ROM`, `Scheme3ROMDetection` |
+| Key collision | Two honest secp256k1 key generations give the same public key with probability at most `1/(n-1)`, which bounds `keyCollisionProb` of the hybrid for every second leg | `Secp256k1KeyCollision` |
 
 **Remaining**
 
 | Gap | What is missing |
 | --- | --- |
-| Residual terms | No bound on the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms, the ML-KEM primitive/key-idealization terms (no KEM IND-CPA-to-MLWE bridge), or `pBad`; the MLWE advantages stay as named assumption terms. A small `blindingAdvantage` or `pBad` needs a hash model (e.g. a random oracle) that is not formalised for the view-tag, offset and address hashes |
-| Active security | The ML-KEM-1024 terms of the hybrid ANO-CCA bound (ANO-CCA of `reductionB`, IND-CCA of `reductionC`, unintended-key advantage of `reductionD`, `δ₂`, `γ`) and `keyCollisionProb` are not bounded. They are standard-model quantities of a `ProbComp` KEM, so a random-oracle proof for ML-KEM cannot be substituted without a version of the theorem generic in leg 2's oracle interface. Active detection (false positives) is bounded only by the SPR-CCA/SSMT-CCA terms |
+| Residual terms | No bound on the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms, the ML-KEM primitive/key-idealization terms (no KEM IND-CPA-to-MLWE bridge), or `pBad`; the MLWE advantages stay as named assumption terms. A small `blindingAdvantage` or `pBad` needs a hash model. `Scheme3ROM` states the passive unlinkability game with the combiner, view-tag/offset and address hashes as random oracles, but no bound on that game is proved |
+| Active security | The ML-KEM-1024 terms of the hybrid ANO-CCA bound (ANO-CCA of `reductionB`, IND-CCA of `reductionC`, unintended-key advantage of `reductionD`, `δ₂`, `γ`) are not bounded. They are standard-model quantities of a `ProbComp` KEM, so a random-oracle proof for ML-KEM cannot be substituted without a version of the theorem generic in leg 2's oracle interface. Active detection (false positives) is bounded only by the SPR-CCA/SSMT-CCA terms: the random-oracle false-positive bound covers honest announcements only |
 | ML-KEM-1024 failure | No concrete decapsulation-failure value |
 | Wire and scanner | No full wire conformance; fixture parts that need ML-KEM execution (keygen, encaps, decaps in V3-06/V3-20, V3-09's `ek`, `ss_pq` generation, and V3-08a's outcome, whose decapsulation the fixture does not give) are not replayed; the combiner-ROM bridge does not cover a typed combiner query with a key or ciphertext of another size; the byte sender does not apply `ekCheck` |
 | Offset model | The offset range `[1, n-1]` against uniform `ZMod n` and `s + h ≡ 0 (mod n)` are not modelled; the ERC sampler's law is a measure with `pBad` as a hypothesis (no value without a hash model) |
@@ -176,7 +177,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   (`KEM.hybrid_ANO_CCA_Advantage_le`) is conditional: the ML-KEM-1024 ANO-CCA, IND-CCA and
   unintended-key advantages of `reductionB`, `reductionC` and `reductionD`, the correctness
   error `δ₂` and the ciphertext spread `γ` (hypotheses `CorrectnessError`, `CtSpread`) are not
-  bounded here. `keyCollisionProb` for secp256k1 ‖ ML-KEM-1024 stays a term. The three leg-2
+  bounded here. `keyCollisionProb` for secp256k1 ‖ ML-KEM-1024 is at most `1/(n-1)`
+  (`secp256k1KEM_keyCollisionProb_le`; the ML-KEM-1024 factor is bounded by 1). The three leg-2
   advantages are standard-model quantities (leg 2 is a `ProbComp` KEM running its concrete
   hashes); a random-oracle proof for ML-KEM cannot be substituted into the theorem as it stands.
   "Key-revealing" ANO-CCA means the adversary receives the real hybrid shared secret after the
@@ -215,7 +217,8 @@ the axioms of the headline theorems, so a `sorry` or a new axiom fails the build
   the statistical distance is at least `1 - |K| · p_max / n`, about `1 - 2⁻⁸` for a near-uniform
   one-byte tag and `|K| = 2²⁵⁶`. This depends on the tag marginal (a constant tag gives no such
   estimate). A random-oracle model for the view-tag and offset hashes would make the gap
-  statistical; no such model is formalised here. `erc8441_scheme3_mlkem1024_unlinkAdvantage_le`
+  statistical. `Scheme3ROM` states that model and its unlinkability game (`romUnlinkExp`), but no
+  bound on the game is proved. `erc8441_scheme3_mlkem1024_unlinkAdvantage_le`
   instantiates `addrOf := ethAddress` and the point encoding but leaves `blindingAdvantage`
   unbounded there as well. Not bounded: the ERC offset lying in `[1, n-1]` while the ideal
   scalar ranges over all of `ZMod n`, and the case `s + h ≡ 0 (mod n)`, where the point is the
