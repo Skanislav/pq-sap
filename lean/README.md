@@ -103,6 +103,9 @@ python3 scripts/check_citations.py
 python3 scripts/build_spec_page.py
 ```
 
+From the repository root, `python3 lean/scripts/check_writing.py --base origin/main` gives advisory
+wording suggestions ([writing guide](../docs/contributing/writing.md)).
+
 VCVio compiles from source; a cold build can take hours. Do not update the pin
 as part of routine work: [`docs/maintenance/vcvio-pin.md`](docs/maintenance/vcvio-pin.md)
 documents the reviewed procedure.

@@ -104,22 +104,22 @@ Hard rules: `EvalDist/` never imports `OracleComp/`; **no proof library may `imp
 
 ## 6. Contributing to VCVio (PRs, issues)
 
-Full text: `references/contributing.md`. The non-negotiables:
-- `lake exe cache get && lake build` (Mathlib cache; VCVio itself builds from source). New
-  `.lean` files → `./scripts/update-lib.sh`. Toolchain and Mathlib in sync (`v4.32.2` on main).
-- Standard header (`Copyright (c) YEAR Name. … Apache 2.0 … Authors:`), then `module`, public
-  imports, module docstring. Preserve headers on routine edits; **no AI-attribution line**.
-- Active files use the module system: `@[expose] public section` for ordinary sources,
-  `public import` for transitive API deps, plain `import` for implementation deps; never
-  `backward.privateInPublic`/`proofsInPublic`.
-- Docstrings intrinsic and descriptive (no "renamed from"/"replaces"); section breaks are
-  `/-! ## Title -/`, never ASCII banners. No sub-directory umbrella imports.
-- **Never** `set_option linter.* false` / `weak.linter.*` / lakefile lint-offs (one documented
-  exception: `unicodeLinter`). Fix the root cause.
-- Full cutover, no compat shims/deprecated aliases. No leftover `sorry` unless the PR says so.
-- Filing an issue: include the failing snippet and the proposed change.
+Refreshed against main `85981025` (2026-12-23). Full text: `references/contributing.md`.
+- Build and checks: `lake exe cache get && lake build`; new `.lean` files → `./scripts/update-lib.sh`;
+  `./scripts/validate.sh`; toolchain and Mathlib in sync (`v4.36.0` on main).
+- `lake exe axiomsweep --check` rejects `sorryAx` and non-standard axioms.
+- Header and prologue: Apache header, then `module`, imports, module docstring. Preserve headers on
+  routine edits; **no AI-attribution line**.
+- New files use the module system: plain `public section` with per-declaration `@[expose]`.
+- Docstrings: module docstring in the Mathlib layout, intrinsic wording (no "renamed from"), section
+  breaks `/-! ## Title -/`, never ASCII banners.
+- Never `set_option linter.* false` / `weak.linter.*` (one exception: `unicodeLinter`). Full cutover,
+  no compat shims. Name the reduction.
+- PR title `<type>(<scope>): <subject>`, `!` plus a `docs/upgrades/pending/` entry when breaking;
+  fill the template; one topic per PR; stacked PRs build against their base.
+- Search for overlap first: `gh pr list -R Verified-zkEVM/VCVio --state open --search …`.
 - **House rule (this user):** prepare locally, show the diff, and get an explicit OK before any
-  commit/push/fork/PR — upstream or here.
+  commit/push/fork/PR, upstream or here.
 
 ## 7. This repo (lean/PqStealth) — VCVio-specific facts
 

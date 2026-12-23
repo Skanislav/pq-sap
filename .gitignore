@@ -21,8 +21,7 @@ __pycache__/
 lean/docs-proofs/
 wiki/src/generated/
 
-# doc-review scratch (ERC-8441 review notes and drafts live outside this repo's
-# scope — see D-032). Never commit review scratch here.
+# doc-review scratch: ERC-8441 review notes and drafts are kept outside this repository.
 docs-review-ws/
 
 # agent-tool local config (LSP server paths, machine-specific)
@@ -50,3 +49,6 @@ python/*.egg-info/
 
 # annotated ERC-8441 page (built by lean/scripts/build_spec_page.py; CI artifact)
 lean/docs/spec/erc8441.html
+
+# scratch: plans, handoff notes, session and build logs (never committed)
+.tmp/

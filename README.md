@@ -19,8 +19,9 @@ removed from the tree and remain in git history (see `c8aa14f`).
 | Path | What |
 | --- | --- |
 | [`lean/`](lean/) | Lean 4 / [VCVio](https://github.com/Verified-zkEVM/VCVio) development: active ML-KEM-1024 schemeId-3 target, legacy 768 evidence, and typed Scheme 3/Scheme 5 scanner and adapter models |
-| [`docs/`](docs/) | Design and research notes, indexed by topic |
+| [`docs/`](docs/) | Design and research notes, indexed by topic, and the contributor guides in [`docs/contributing/`](docs/contributing/) |
 | [`lean/docs/`](lean/docs/) | Proof explanations, active-security gaps, review handoff, and maintenance notes |
+| [`REFERENCES.md`](REFERENCES.md) | Papers and standards that the Lean sources and docs cite |
 
 The typed models are described in the [Lean module map](lean/README.md) and
 [composable-model design note](lean/docs/composable-scheme-models.md). They do
@@ -330,4 +331,4 @@ CI runs `lake build` and rejects any `sorry` or warning under `lean/PqStealth/`.
 Never `lake update` casually: the pin is reviewed; see
 [`lean/docs/maintenance/vcvio-pin.md`](lean/docs/maintenance/vcvio-pin.md).
 
-Contributor and agent conventions are in [`AGENTS.md`](AGENTS.md).
+Contribution requirements are in [`CONTRIBUTING.md`](CONTRIBUTING.md); agent conventions are in [`AGENTS.md`](AGENTS.md).
