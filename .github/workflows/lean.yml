@@ -105,11 +105,12 @@ jobs:
         run: python3 lean/scripts/check_fixture_sync.py
 
       # Validates the clause map (quotes, cited declarations, pinned ERC hash)
-      # and builds the annotated ERC page with Lean links at this commit.
+      # and builds the annotated ERC page with links into this repository (a
+      # fork links to itself) at this commit.
       - name: Build the annotated ERC-8441 page
         run: |
           set -euo pipefail
-          python3 lean/scripts/build_spec_page.py --rev "$GITHUB_SHA" --out site/erc8441.html
+          python3 lean/scripts/build_spec_page.py --rev "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --out site/erc8441.html
           printf '<!DOCTYPE html><meta http-equiv="refresh" content="0; url=erc8441.html"><a href="erc8441.html">ERC-8441, annotated</a>\n' > site/index.html
 
       - uses: actions/upload-artifact@v4

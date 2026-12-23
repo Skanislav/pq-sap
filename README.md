@@ -43,7 +43,8 @@ It renders the pinned ERC text with every mapped passage highlighted by status; 
 the map rows and the Lean statements they cite, linked to the source at the commit it was built
 from. CI publishes it from `main` and attaches it to every run as the `erc8441-annotated`
 artifact; `python3 lean/scripts/build_spec_page.py` builds it locally. The rows live in
-[`lean/docs/spec/map/`](lean/docs/spec/map/).
+[`lean/docs/spec/map/`](lean/docs/spec/map/); [updating the page](lean/docs/maintenance/spec-page.md)
+explains how to change them.
 Longer prose is in [Existing proof results](#existing-proof-results) and
 [Not proved](#not-proved).
 

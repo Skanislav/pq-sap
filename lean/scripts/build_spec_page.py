@@ -19,9 +19,10 @@ renders the ERC twice, with and without the annotation markers, and fails if
 the two differ once the markers are stripped, so annotation cannot alter the
 spec text.
 
-Usage: python3 lean/scripts/build_spec_page.py [--rev REV] [--out PATH]
-  --rev  git revision the Lean and doc links point at (default: main)
-  --out  output file (default: lean/docs/spec/erc8441.html, git-ignored)
+Usage: python3 lean/scripts/build_spec_page.py [--rev REV] [--repo OWNER/NAME] [--out PATH]
+  --rev   git revision the Lean and doc links point at (default: main)
+  --repo  GitHub repository the links point at (default: Skanislav/pq-sap)
+  --out   output file (default: lean/docs/spec/erc8441.html, git-ignored)
 Exit 1 on any map problem.
 """
 from __future__ import annotations
@@ -37,7 +38,7 @@ import spec_map
 from spec_map import CITE, LEAN, SPEC_DIR, STATUSES, Decl
 
 OUT = SPEC_DIR / "erc8441.html"
-REPO = "https://github.com/Skanislav/pq-sap"
+REPO = "Skanislav/pq-sap"
 BASE = 0xF0000  # Supplementary Private Use Area-A: one marker per boundary
 MARK = re.compile("[\U000f0000-\U000ffffd]")
 RFC2119 = re.compile(r"\b(MUST|REQUIRED|SHALL|SHOULD|RECOMMENDED|MAY|OPTIONAL)\b")
@@ -221,7 +222,8 @@ def statement(lines: list[str], line: int) -> str:
     return "\n".join(lines[top:i] + sig).rstrip()
 
 
-def build(rev: str) -> tuple[str, list[str]]:
+def build(rev: str, repo: str) -> tuple[str, list[str]]:
+    blob = f"https://github.com/{repo}/blob/{rev}"
     m = spec_map.load()
     problems = list(m.problems)
     index = m.index
@@ -323,14 +325,14 @@ def build(rev: str) -> tuple[str, list[str]]:
         target = (SPEC_DIR / u).resolve()
         if not target.exists():
             problems.append(f"map link {u!r} does not resolve")
-        return f"{REPO}/blob/{rev}/{target.relative_to(LEAN.parent).as_posix()}"
+        return f"{blob}/{target.relative_to(LEAN.parent).as_posix()}"
 
     md = Markdown(code=lean_code, link=doc_link)
     decl_data = []
     for d in decls:
         lines = files.setdefault(d.path, (spec_map.SRC / d.path).read_text().split("\n"))
         decl_data.append({"path": d.path, "name": d.name, "line": d.line,
-                          "url": f"{REPO}/blob/{rev}/lean/PqStealth/{d.path}#L{d.line}",
+                          "url": f"{blob}/lean/PqStealth/{d.path}#L{d.line}",
                           "text": statement(lines, d.line), "rows": []})
     row_data = []
     for k, r in enumerate(rows):
@@ -527,8 +529,9 @@ const m=location.hash.match(/^#r-(.+)$$/);if(m){const k=D.rows.findIndex(r=>r.id
 
 def main(argv: list[str]) -> int:
     rev = argv[argv.index("--rev") + 1] if "--rev" in argv else "main"
+    repo = argv[argv.index("--repo") + 1] if "--repo" in argv else REPO
     out = Path(argv[argv.index("--out") + 1]).resolve() if "--out" in argv else OUT
-    page, problems = build(rev)
+    page, problems = build(rev, repo)
     for p in problems:
         print(p)
     if problems:
