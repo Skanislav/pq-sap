@@ -10,8 +10,10 @@ are not active schemeId-3 replay after the repository's confirmed profile
 cutover. The active 1024 V3-06/V3-08 fixtures and packing replay are in
 `MLKEM1024ReferenceChecks.lean`.
 
-Every theorem is `native_decide`, like `Crypto/KAT`: each carries a per-theorem native
-axiom that `Axioms.lean` cannot guard (see its note on `Crypto/KAT`).
+The V1 rows (`v101_offset_eq_base`, `v102_offset_big_endian`, `v107_view_tag`) are
+`decide +kernel` and axiom-guarded. The five legacy ML-KEM-768 rows stay `native_decide`, each
+with a per-theorem native axiom that `Axioms.lean` cannot guard: hashing their 2430-byte
+preimages exceeds the kernel's memory (see the note in `Axioms.lean`).
 
 Excluded (no Lean function takes the vector's input, or secp256k1 / ML-KEM is needed):
 * V1-03, V1-04, V1-05: the range check takes a base value; `offsetScalar` only takes `ss` and hashes it, so no base-to-offset function exists to apply.
@@ -62,16 +64,16 @@ def ekV306 : ByteArray := hexBA "9c6839354086919bc7b8a547ff18b523075fd1706856400
 /-- V1-01: `offset(ss)` as 32 big-endian bytes equals the published base digest, and the base equals the offset. -/
 theorem v101_offset_eq_base :
     (offsetScalar ssV1).map (fun t => bytesBE t.val 32) = some (hexBA "d8b37e9fb5fd784cc30b719589811092fce202abc0f500d6609a2f69f78b171f") := by
-  native_decide
+  decide +kernel
 
 /-- V1-02: the offset scalar is the big-endian reading of the digest. -/
 theorem v102_offset_big_endian :
     (offsetScalar ssV1).map (fun t => t.val) = some 0xd8b37e9fb5fd784cc30b719589811092fce202abc0f500d6609a2f69f78b171f := by
-  native_decide
+  decide +kernel
 
 /-- V1-07: the view tag is the first byte of the view-tag digest. -/
 theorem v107_view_tag : viewTag ssV1 = hexBA "fe" := by
-  native_decide
+  decide +kernel
 
 /-- Legacy ML-KEM-768 V3-05 IKM and combiner replay. -/
 theorem legacy768_v305_ikm_and_combiner :

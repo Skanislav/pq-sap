@@ -8,6 +8,10 @@ import PqStealth.Scheme.DetectionSoundness
 
 Conditional completeness and fixture-vector checks for the active
 schemeId-3 ML-KEM-1024 target. These do not establish full ERC wire conformance.
+
+The two fixture rows (`v306_mlkem1024Reference_combiner`, `v308_mlkem1024Reference_epkCt_packing`)
+are `native_decide`: hashing and packing their 3294- and 1601-byte inputs exceeds the kernel's
+memory (see the note in `Axioms.lean`).
 -/
 
 namespace PqStealth.MLKEM1024Reference

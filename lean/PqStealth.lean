@@ -46,6 +46,7 @@ import PqStealth.Scheme.Scheme3Wire
 import PqStealth.Scheme.Scheme5
 import PqStealth.Erc8441.AddressBlinding
 import PqStealth.Erc8441.Erc8441Concrete
+import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441VectorReplay
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
@@ -57,6 +58,7 @@ import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
 import PqStealth.Erc8441.Secp256k1KEM
 import PqStealth.Erc8441.Secp256k1ScalarMul
+import PqStealth.Erc8441.Secp256k1Sec2
 import PqStealth.Crypto.KAT
 import PqStealth.Axioms
 

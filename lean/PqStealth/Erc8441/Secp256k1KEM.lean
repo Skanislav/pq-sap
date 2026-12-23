@@ -31,8 +31,8 @@ not prove:
   act on the points.
 * `hn : Nat.Prime n`: the scalar field is a field, so `r • g = 0` with `r ≠ 0` forces `g = 0`.
   It also makes the nonzero-scalar sampler well defined.
-None is an axiom: they are explicit hypotheses of every theorem below. They are satisfiable only if
-the SEC 2 facts hold, which this file does not check.
+None is an axiom: they are explicit hypotheses of every theorem below. This file does not check
+them; `Secp256k1Sec2` proves all three.
 
 Point validation is by type: a `Point` is the identity or a point satisfying the curve equation.
 This file does not decode bytes; the 33-byte compressed encoding and its decoder are in
@@ -195,9 +195,9 @@ theorem secp256k1KEM_correctOnSupport {K : Type} (hp : Nat.Prime Secp256k1.p)
   simp only [hne, ↓reduceIte] at hkOpt
   rw [hkOpt, smul_comm]
 
-/-- The hybrid collapse theorem with the first leg fixed to the secp256k1 DH KEM. The only
-unproved inputs are the SEC 2 facts (`hp`, `hord`, `hn`) and the ML-KEM-768 ANO-CCA term on the
-right. -/
+/-- The hybrid collapse theorem with the first leg fixed to the secp256k1 DH KEM. Its inputs are
+the SEC 2 facts (`hp`, `hord`, `hn`, proved in `Secp256k1Sec2`) and the ML-KEM-768 ANO-CCA term
+on the right, which is not bounded. -/
 theorem secp256k1_hybrid768_anonAdvantage_le_anoCca {K : Type}
     (hp : Nat.Prime Secp256k1.p) (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n)
     (f : Secp256k1Point → K)
