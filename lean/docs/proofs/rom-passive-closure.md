@@ -1,11 +1,10 @@
-# Scheme 3 with random-oracle hashes: detection and key collision
+# Scheme 3 with random-oracle hashes: unlinkability, detection and key collision
 
-**Status.** Two results are proved and in the build: a false-positive bound for honest
-announcements with every ERC-8441 hash modelled as a random oracle, and the key-collision term of
-the hybrid ANO-CCA bound made explicit. The random-oracle unlinkability bound is **not** proved:
-`Scheme3ROM` states the game (`Erc8441/Scheme3ROM.lean:264 romUnlinkExp`), and no theorem bounds it. The
-residual terms of the standard-model capstone (`sharedSecretHiding`, `blindingAdvantage`, `pBad`)
-therefore stay open.
+**Status.** Three results are proved and in the build: an unlinkability bound for the scheme-3
+sender with every ERC-8441 hash modelled as a random oracle, a false-positive bound for honest
+announcements in the same model, and the key-collision term of the hybrid ANO-CCA bound made
+explicit. The ML-KEM-1024 terms of the unlinkability bound stay open, and no statement relates
+the random oracles to SHA3-256, SHA-256 or keccak256.
 
 ## The model (`Scheme3ROM`)
 
@@ -28,6 +27,75 @@ This is the random-oracle heuristic for SHA3-256, SHA-256 and keccak256. No stat
 oracles to the concrete hashes, and the model is classical (no QROM statement). The sender is
 fuel-truncated; the law of the ERC's unbounded rejection sampler is not formalised here
 (`OffsetSampler` has it in the standard model).
+
+## Unlinkability (`Scheme3ROMUnlink`)
+
+`Erc8441/Scheme3ROM.lean:264 romUnlinkExp` is the hidden-bit game: two honest recipients, an
+announcement to the selected one, and the adversary's guess, sender and adversary sharing one
+fresh oracle. `Erc8441/Scheme3ROMUnlink.lean:901 erc8441_scheme3_rom_unlinkAdvantage_le`: for an
+adversary making at most `qC` combiner queries and at most `qA` view-tag/offset queries on every
+path, at every retry budget `fuel`,
+
+```
+romUnlinkAdvantage ≤ mlkem1024SprBound (romReducedAdv …) true  + mlkem1024SprBound (romReducedAdv …) false
+                     + IND_CPA (romOwReduction … true) + IND_CPA (romOwReduction … false)
+                     + 2·qC/2²⁵⁶ + 2·qA/2²⁵⁶ + 6·offsetBadRate
+```
+
+`Erc8441/Scheme3ROMUnlink.lean:1016 erc8441_scheme3_rom_unlinkAdvantage_le_sec2` is the same with
+the SEC 2 facts supplied, and `Erc8441/Scheme3ROMUnlink.lean:968
+erc8441_scheme3_rom_hypotheses_inhabited` witnesses the hypothesis bundle (the honest spending-key
+generator, an adversary at `qC = qA = 0`, each residual at its maximum over the hidden bit).
+
+Both reductions are named functions, not existentials:
+`Erc8441/Scheme3ROMUnlink.lean:403 romOwReduction` is an ML-KEM-1024 IND-CPA adversary that places
+the challenge key as recipient `b`'s encapsulation key, generates everything else itself, runs the
+sender's tail and the adversary against a fresh oracle, and reports whether the combiner was
+queried at the challenge input; `Erc8441/Scheme3ROMUnlink.lean:429 romReducedAdv` is the
+ciphertext-only adversary `Erc8441/Scheme3ROMUnlink.lean:358 romCipherAdv` pushed through the
+scheme-3 and parallel-hybrid reductions.
+
+The proof is a chain of games over the same key setup, each hop a lemma:
+
+| Hop | Statement | Cost per branch |
+| --- | --- | --- |
+| R | `Erc8441/Scheme3ROMUnlink.lean:263 measureETVDist_romUnlinkBranch_le` | `offsetBadRate` |
+| H1 | `Erc8441/Scheme3ROMUnlink.lean:454 prEvent_romG0Exp_le` | combiner-hit probability |
+| H2 | `Erc8441/Scheme3ROMUnlink.lean:483 prEvent_romG1Exp_le` | aux-hit probability |
+| H3 | `Erc8441/Scheme3ROMUnlink.lean:534 measureETVDist_romG2Exp_le` | `2 · offsetBadRate` |
+| H4 | `Erc8441/Scheme3ROMUnlink.lean:555 romG3Exp_evalDistEq_romG4Exp` | none (equal laws) |
+| H5 | `Erc8441/Scheme3ROMUnlink.lean:585 romG4Exp_eq_anonBranch` | none (same game) |
+
+* **R** truncates the retry to one attempt: the two senders agree unless the first attempt's
+  digest is unusable, and that digest is a fresh oracle answer, so the disagreement has
+  probability exactly `offsetBadRate` (`Erc8441/Scheme3ROMUnlink.lean:233
+  prEvent_romAttempt_offsetBad`).
+* **H1** answers the sender's combiner query with an independent uniform shared secret. The runs
+  agree until the combiner is queried at the challenge input; that event is the reduction's
+  IND-CPA experiment with the real key (`Erc8441/Scheme3ROMUnlink.lean:692
+  evalDist_romH1HitExp_eq_indCpaReal`), and with an independent uniform key the input is uniform
+  in its last component, so a run making at most `qC` combiner queries caches it with probability
+  at most `qC/2²⁵⁶` (`Erc8441/Scheme3ROMUnlink.lean:769 prEvent_romH1HitExp_le`).
+* **H2** answers the view-tag/offset query at that fresh secret with an independent uniform pair.
+  The secret is then independent of the run, so the same union bound gives `qA/2²⁵⁶`
+  (`Erc8441/Scheme3ROMUnlink.lean:805 prEvent_romH2HitExp_le`).
+* **H3** replaces the offset of a uniform digest by a uniform scalar: they agree below `n`, and
+  the cast of a uniform 256-bit value is within the exact modular-reduction distance of uniform.
+* **H4** uses translation invariance: with an honest spending key `s · G`, the stealth point
+  `s · G + x · G` of a uniform `x` is the point of the uniform scalar `s + x`, so the spending key
+  drops out of the law.
+* **H5** leaves a game that depends on the hidden bit only through `(epk, ct)`: the anonymity game
+  of the scheme-3 hybrid for `romCipherAdv`, which simulates the view tag, the offset and the
+  address oracle itself. `scheme3HybridKEM_anonAdvantage_reduce` and
+  `anonAdvantage_parallel_mlkem1024_le_mlwe` then give the two ML-KEM-1024 SPR bounds.
+
+The coefficient of `offsetBadRate` is `6`: one per branch for the retry and two per branch for the
+digest cast.
+
+What the bound does not say: the ML-KEM-1024 SPR and IND-CPA terms are not estimated here (they
+are the excluded VCVio work); the sender is fuel-truncated, so the law of the ERC's unbounded
+rejection sampler is not covered; the adversary is classical and passive, with no decapsulation or
+scanning oracle; and the random oracles are not related to the concrete hashes.
 
 ## False positives on honest announcements (`Scheme3ROMDetection`)
 
@@ -83,9 +151,9 @@ false-positive bound above and supplies the SEC 2 facts, so every term of
 
 ## What remains open
 
-* A bound on `romUnlinkAdvantage`. The intended argument replaces the sender's combiner answer by
-  a fresh value (paying an ML-KEM-1024 IND-CPA term and `qC / 2²⁵⁶`), then the tag/offset answer
-  (`qA / 2²⁵⁶`), then uses translation invariance to remove the spending key, and ends at the
-  ML-KEM-1024 ciphertext-anonymity bound. None of these steps is proved.
+* The ML-KEM-1024 terms of the unlinkability bound: the two SPR bounds and the two IND-CPA
+  advantages of the named reductions. They are standard-model quantities of a `ProbComp` KEM.
+* The ROM law of the ERC's unbounded rejection sampler; the capstone covers the fuel-truncated
+  sender at every fuel.
 * False positives for announcements made by an active sender.
 * Any relation between the random oracles and the concrete hash functions.

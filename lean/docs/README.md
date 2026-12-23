@@ -9,7 +9,7 @@ These notes explain results represented in the Lean development. The results rem
 - [`proofs/erc8441-byte-layer-link.md`](proofs/erc8441-byte-layer-link.md) — byte layer, scanner and byte-to-game bridges; not full wire conformance.
 - [`proofs/sec2-and-kernel-evidence.md`](proofs/sec2-and-kernel-evidence.md) — secp256k1 primality, point count and annihilation; kernel-checked vector rows and the remaining `native_decide` rows.
 - [`proofs/erc-sender-scanner-timing.md`](proofs/erc-sender-scanner-timing.md) — ERC rejection sampler, attempt count, ERC scanner and the scan-stage timing model.
-- [`proofs/rom-passive-closure.md`](proofs/rom-passive-closure.md) — scheme 3 with random-oracle hashes: false positives on honest announcements and the key-collision term; the unlinkability bound is not proved.
+- [`proofs/rom-passive-closure.md`](proofs/rom-passive-closure.md) — scheme 3 with random-oracle hashes: the unlinkability bound of the retrying sender, false positives on honest announcements, and the key-collision term.
 - [`proofs/kem-generic-security.md`](proofs/kem-generic-security.md) — KEM-generic security layer and scope.
 - [`proofs/spr-two-hop.md`](proofs/spr-two-hop.md) — SPR and two-hop MLWE anonymity reduction, including assumptions and gaps.
 - [`proofs/unintended-key-bound.md`](proofs/unintended-key-bound.md) — unintended-key reduction and remaining assumptions.
