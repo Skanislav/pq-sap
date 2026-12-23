@@ -1,0 +1,107 @@
+title = "§2.2 Meta-address encoding"
+group = "§2.2 Meta-address encoding"
+within = "2.2 Meta-address encoding"
+note = '''
+`decodeMetaAddress_eq_some_iff` gives the accepted set exactly, and its condition on `ek` is a
+size only (`t̂` of 1536 bytes). The decoder does not run `ekCheck`, and nothing else in Lean
+applies it before use: not `decodeMetaAddress`, not the `onBytes` sender, not the model's
+ML-KEM encapsulation. A decoded key can fail the check (V3-19's first key decodes and fails it),
+so "MUST pass before its first use" is not enforced anywhere; this is the README's
+"the byte sender does not apply `ekCheck`". `ekCheck` is VCVio's canonical-encoding test on
+`t̂`; that it is the §7.2 modulus check rests on reading it and on V3-19's two values, and the
+fixture's stated reason for the failure is not replayed. "Tag `0x02` or `0x03`" is a consequence
+of the acceptance set, not a separately worded theorem. The typed meta-address can hold the
+identity as a point; only decoded values are known not to. The text form and the comparison
+with a `schemeId` 1 meta-address have no Lean counterpart.
+'''
+
+[[row]]
+quotes = ["meta = spending_pk(33) || viewing_pk_ec(33) || ek(1568)"]
+claim = "layout `spending_pk(33) ‖ viewing_pk_ec(33) ‖ ek(1568)`"
+lean = "`Erc8441/Scheme3Bytes.lean encodeMetaAddress`; `Erc8441/Scheme3Bytes.lean decodeMetaAddress`"
+status = "definitional"
+
+[[row]]
+quotes = ["A decoder MUST reject any length other than 1634 bytes."]
+claim = "a decoder MUST reject any length other than 1634 bytes"
+lean = "`Erc8441/Scheme3Bytes.lean decodeMetaAddress_size`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "meta = spending_pk(33) || viewing_pk_ec(33) || ek(1568)",
+  "A decoder MUST reject any length other than 1634 bytes.",
+]
+claim = "V3-11 (1633 and 1635 bytes rejected; 1634 bytes decode, split 33 / 33 / 1568 and re-encode) (native)"
+lean = "`Erc8441/Erc8441WireVectors.lean v311_meta_length`"
+status = "fixture"
+
+[[row]]
+quotes = ["In ERC-5564's text form, a meta-address is `st:eth:0x` followed by the 3268 hex digits of `meta`."]
+claim = "the text form `st:eth:0x` followed by 3268 hex digits"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["a parser MUST NOT read it as two `schemeId` 1 keys; its length tells the two forms apart."]
+claim = "a parser MUST NOT read the string as two `schemeId` 1 keys; the length tells the forms apart"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["the decoder MUST check that both 33-byte fields carry tag `0x02` or `0x03` and decode to points on secp256k1. It MUST NOT accept other SEC1 forms."]
+claim = "both 33-byte fields carry tag `0x02` or `0x03` and decode to curve points; no other SEC1 form is accepted: the decoder accepts exactly the encodings of two non-identity points and a size-correct key (under `hp`)"
+lean = "`Erc8441/Scheme3Bytes.lean decodeMetaAddress_eq_some_iff`; `Erc8441/Scheme3Bytes.lean decodePoint_eq_some_iff`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "meta = spending_pk(33) || viewing_pk_ec(33) || ek(1568)",
+  "It MUST NOT accept other SEC1 forms.",
+]
+claim = "whatever the decoder accepts re-encodes to the input (no hypothesis)"
+lean = "`Erc8441/Scheme3Bytes.lean encodeMetaAddress_of_decode`; `Erc8441/Scheme3Bytes.lean decodeMetaAddress_sound`"
+status = "proved"
+
+[[row]]
+quotes = ["both 33-byte fields carry tag `0x02` or `0x03`"]
+claim = "V3-03 (a `0x05` tag is rejected)"
+lean = "`Erc8441/Erc8441WireVectors.lean v303_meta_rejected`; `Erc8441/Secp256k1CodecVectors.lean v303_points`"
+status = "fixture"
+
+[[row]]
+quotes = ["decode to points on secp256k1."]
+claim = "V3-12 (a 33-byte non-point is rejected; the valid key is accepted) (native for the meta-address row)"
+lean = "`Erc8441/Erc8441WireVectors.lean v312_meta_point`; `Erc8441/Secp256k1CodecVectors.lean v312_nonpoint_rejected`; `Erc8441/Secp256k1CodecVectors.lean v312_valid_accepted`"
+status = "fixture"
+
+[[row]]
+quotes = ["Before the meta-address is used for anything, the decoder MUST check"]
+claim = "the checks run before the meta-address is used: the byte-game sender announces only to bytes that decode"
+lean = "`Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes`"
+status = "modelled"
+
+[[row]]
+quotes = ["`ek` MUST pass FIPS 203's encapsulation input check (§7.2)"]
+claim = "the FIPS 203 §7.2 check on `ek`, as a function (its length part is the decoder's 1568-byte split)"
+lean = "`Erc8441/Scheme3Bytes.lean ekCheck`"
+status = "definitional"
+
+[[row]]
+quotes = ["`ek` MUST pass FIPS 203's encapsulation input check (§7.2)"]
+claim = "a key from key generation passes the check"
+lean = "`Erc8441/Scheme3Bytes.lean ekCheck_keygenInternal`"
+status = "modelled"
+
+[[row]]
+within = "Test Cases"
+quotes = ["V3-19 takes an encapsulation key that NIST's key check rejects."]
+claim = "V3-19 (the `ek` of ACVP tcId 156 fails the check, that of tcId 158 passes) (native)"
+lean = "`Erc8441/Erc8441WireVectors.lean v319_ek_check`"
+status = "fixture"
+
+[[row]]
+quotes = ["`ek` MUST pass FIPS 203's encapsulation input check (§7.2) before its first use."]
+claim = "`ek` MUST pass the check before its first use"
+lean = ""
+status = "not covered"

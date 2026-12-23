@@ -38,7 +38,12 @@ conformance. The SEC 2 facts (`Nat.Prime p`, `Nat.Prime n`, annihilation by `n`)
 
 For a clause-by-clause reading of the ERC against the Lean declarations — what is proved, what
 holds only in the typed model, what is checked on the pinned vectors, and what has no Lean
-counterpart — see [`lean/docs/spec/erc8441-spec-map.md`](lean/docs/spec/erc8441-spec-map.md).
+counterpart — open the **[annotated ERC-8441](https://skanislav.github.io/pq-sap/erc8441.html)**.
+It renders the pinned ERC text with every mapped passage highlighted by status; clicking one lists
+the map rows and the Lean statements they cite, linked to the source at the commit it was built
+from. CI publishes it from `main` and attaches it to every run as the `erc8441-annotated`
+artifact; `python3 lean/scripts/build_spec_page.py` builds it locally. The rows live in
+[`lean/docs/spec/map/`](lean/docs/spec/map/).
 Longer prose is in [Existing proof results](#existing-proof-results) and
 [Not proved](#not-proved).
 
@@ -69,7 +74,7 @@ Longer prose is in [Existing proof results](#existing-proof-results) and
 | Active detection | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
 | Offset model | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender: the unbounded sampler's law is not formalised in that model |
 | Wire and scanner | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed (keygen, encaps and decaps in V3-06/V3-20, V3-09's `ek`, `ss_pq` generation, and V3-08a's outcome, whose decapsulation the fixture does not give). The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size, and the byte sender does not apply `ekCheck` |
-| Spec surface with no Lean counterpart | ERC §2.3 (registry and scheme selection), §2.8 (the three ERC-5564 methods) and the recipient's own derivation of §2.6 exist only as the ERC's text; see the [spec map](lean/docs/spec/erc8441-spec-map.md) |
+| Spec surface with no Lean counterpart | ERC §2.3 (registry and scheme selection), §2.8 (the three ERC-5564 methods) and the recipient's own derivation of §2.6 exist only as the ERC's text; see the Gaps tab of the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) |
 | Evidence limits | 16 replay rows rest on `native_decide` and are not axiom-guarded: five legacy ML-KEM-768 rows in `Erc8441VectorReplay`, two in `MLKEM1024ReferenceChecks` and nine in `Erc8441WireVectors`. They hash or split 1.6–3.3 KB inputs; the seven that were measured passed 11 GB of kernel memory and were stopped. The fixture-sync check does not tie a value to the vector its theorem names |
 | Side channels | Primitive-level timing is not modelled. The scan-stage oracle answers nothing about the challenge ciphertext, so every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the bound: the recipient's own scan, and a re-announcement of the same bytes with another tag or address. The hybrid stage bound is not instantiated at the ERC address check, which also needs the spending key |
 
@@ -302,6 +307,7 @@ cd lean
 lake exe cache get      # Mathlib oleans only; VCVio compiles from source
 lake build              # a cold build takes hours
 python3 scripts/check_citations.py
+python3 scripts/build_spec_page.py   # validates spec/map/ and writes docs/spec/erc8441.html
 ```
 
 For local checkouts with the worktree-cache devcontainer setup, run `pqbuild`

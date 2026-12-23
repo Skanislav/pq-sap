@@ -1,0 +1,86 @@
+title = "The observer of the announcement log cannot tell the recipient"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+Closest statement: `erc8441_scheme3_rom_unlinkAdvantage_le_sec2`. It is weaker than the ERC's
+sentence in four ways. Conditional terms: the ML-KEM-1024 SPR bounds (MLWE advantages and the
+hypotheses `epsilonPrim`, `epsilonKeyIdeal`) and the IND-CPA advantages of `romOwReduction` are
+named and not estimated; there is no KEM IND-CPA-to-MLWE bridge. Model: SHA3-256, SHA-256 and
+keccak256 are one lazily sampled classical random oracle and nothing relates it to the concrete
+hashes; with the concrete hashes the capstone leaves `sharedSecretHiding`, `blindingAdvantage` and
+`pBad` unbounded; ML-KEM is VCVio's semantic model, not byte-exact FIPS 203. Adversary class: a
+classical program with query budgets `qC`, `qA`, shown two honest meta-addresses and one
+announcement, with no decapsulation or scanning oracle; not the whole registry and log, and not a
+quantum computer. The only trace of the ERC's quantum argument is that the right-hand side has no
+secp256k1 term. Sender: fuel-truncated in the random-oracle theorem (the unbounded sampler's law
+is formalised with the concrete hashes only). The active bounds are about the ciphertext
+`(epk, ct)` with the real hybrid secret revealed after the challenge; their ANO-CCA, IND-CCA and
+unintended-key terms, `δ₂` and `γ` are open, and the stage oracle answers nothing about the
+challenge ciphertext.
+'''
+
+[[row]]
+quotes = ["As long as ML-KEM-1024 holds, an adversary who later gains access to a quantum computer still cannot tell from the public announcement log who was the receiver."]
+claim = "passive observer, every ERC hash a random oracle: the unlinkability advantage is at most two ML-KEM-1024 SPR bounds, two ML-KEM-1024 IND-CPA advantages of named reductions, `2·qC/2^256 + 2·qA/2^256` and `6·offsetBadRate`"
+lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le`; `Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le_sec2`"
+status = "modelled"
+
+[[row]]
+quotes = ["the link between an announcement and its recipient,", "against an adversary who reads every announcement and every registered meta-address,"]
+within = "What this scheme protects, and what it does not"
+claim = "the game and its named reductions"
+lean = "`Erc8441/Scheme3ROM.lean romUnlinkExp`; `Erc8441/Scheme3ROMUnlink.lean romOwReduction`; `Erc8441/Scheme3ROMUnlink.lean romReducedAdv`"
+status = "definitional"
+
+[[row]]
+quotes = ["As long as ML-KEM-1024 holds, an adversary who later gains access to a quantum computer still cannot tell from the public announcement log who was the receiver."]
+claim = "the hypotheses of that bound hold together"
+lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_hypotheses_inhabited`"
+status = "proved"
+
+[[row]]
+quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256.", "cannot tell from the public announcement log who was the receiver"]
+claim = "passive observer, concrete SHA3-256, SHA-256 and keccak256: bound with two `sharedSecretHiding` terms, two `blindingAdvantage` terms, the two SPR bounds and `2·pBad`"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441_scheme3_mlkem1024_unlinkAdvantage_le`; `Erc8441/Erc8441Sec2Closed.lean erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2`"
+status = "modelled"
+
+[[row]]
+quotes = ["meta = spending_pk(33) || viewing_pk_ec(33) || ek(1568)", "`ephemeralPubKey` MUST be exactly `epk || ct`, in that order"]
+claim = "the same bound when the observer sees only bytes (1634-byte meta-addresses, the wire announcement)"
+lean = "`Erc8441/Scheme3BytesGame.lean erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["If `H(ss)` below fails (Section 1), the sender discards both and draws again."]
+claim = "the same bound for the ERC's unbounded redraw"
+lean = "`Erc8441/OffsetSampler.lean erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["As long as ML-KEM-1024 holds"]
+claim = "what \"ML-KEM-1024 holds\" is in these bounds: MLWE advantages of named reductions plus two idealization hypotheses"
+lean = "`Hybrid/HybridMLKEM.lean mlkem1024SprBound`; `Hybrid/HybridMLKEM.lean anonAdvantage_parallel_mlkem1024_le_mlwe`"
+status = "modelled"
+
+[[row]]
+quotes = ["`epk` is independent of the recipient's keys."]
+claim = "no secp256k1 hardness term: `epk` does not depend on the recipient"
+lean = "`Erc8441/Secp256k1KEM.lean secp256k1KEM_freeRider`"
+status = "modelled"
+
+[[row]]
+quotes = ["`schemeId` 3 therefore assumes that ML-KEM-1024 is ANO-CCA (anonymous under chosen-ciphertext attack) as well as IND-CCA."]
+claim = "observer with a decapsulation oracle on the hybrid ciphertext (random-oracle combiner)"
+lean = "`Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_CCA_Advantage_le`; `Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2`; `Erc8441/Secp256k1KeyCollision.lean mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision`"
+status = "modelled"
+
+[[row]]
+quotes = ["one ECDH, one ML-KEM-1024 decapsulation and a SHA3-256 hash over 3294 bytes before it can check the view tag.", "A match shows that an announcement was addressed to the recipient, not that anything was paid:"]
+claim = "observer with a match oracle, or with a scan-stage (timing) oracle"
+lean = "`Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_PCA_Advantage_le`; `Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_STAGE_Advantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["an adversary who later gains access to a quantum computer", "concludes that it yields anonymity in the quantum random-oracle model"]
+claim = "a quantum adversary, or a quantum random oracle"
+lean = ""
+status = "not covered"

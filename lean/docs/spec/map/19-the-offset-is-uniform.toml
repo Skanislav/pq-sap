@@ -1,0 +1,74 @@
+title = "The offset is uniform"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+Closest statement: hop H3, `measureETVDist_romG2Exp_le`. It is a distance to the uniform scalar on
+all of `ZMod n` for a digest that is a random-oracle answer, at cost `2·offsetBadRate` per branch;
+it is not the statement "an accepted offset is uniform on `[1, n-1]`", and it says nothing about
+SHA-256. With the concrete hash the only proved value of `pBad` is `1`, where the bound is
+trivial. The model's fuel-truncated sender publishes its last attempt at offset `0` when every
+attempt fails, which is the linking announcement the ERC's rule exists to prevent; the bound
+charges for it, and the ERC scanner model rejects it. `offsetBadRate` is exact, but no theorem
+compares it with the ERC's "below 2^-127".
+'''
+
+[[row]]
+quotes = ["An implementation MUST NOT reduce `base` mod `n` or derive another candidate.", "Reducing mod `n` would turn a digest equal to `n` into offset 0,"]
+claim = "a range check, never a reduction mod `n`"
+lean = "`Erc8441/Erc8441Concrete.lean offsetScalar`; `Erc8441/Scheme3Bytes.lean offsetOfBase`"
+status = "definitional"
+
+[[row]]
+quotes = ["if 0 < u256be(base) < n: H(ss) = u256be(base)"]
+claim = "`offsetScalar` is that range check on the SHA-256 base"
+lean = "`Erc8441/Scheme3Bytes.lean offsetScalar_eq_offsetOfBase`"
+status = "proved"
+
+[[row]]
+quotes = ["No findable `ss` produces a `base` that is 0 or at least `n`, so V1-03 and V1-04 supply `base` directly.", "H(ss) fails"]
+within = "Test Cases"
+claim = "on V1-03, V1-04, V1-05: bases `0` and `n` fail, `n - 1` is accepted"
+lean = "`Erc8441/Erc8441WireVectors.lean v103_base_zero_rejected`; `Erc8441/Erc8441WireVectors.lean v104_base_n_rejected`; `Erc8441/Erc8441WireVectors.lean v105_base_n_minus_one_accepted` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["As `base` is out of range with probability below 2^-127,"]
+claim = "a uniform 256-bit digest fails with probability exactly `(2^256 - n + 1)/2^256`"
+lean = "`Erc8441/OffsetDigest.lean prEvent_uniform_offsetBad`; `Erc8441/OffsetDigest.lean offsetBadRate`"
+status = "proved"
+
+[[row]]
+quotes = ["A digest equal to 0 or at least `n` is not a valid scalar."]
+claim = "random-oracle model: one sender attempt fails with exactly that probability"
+lean = "`Erc8441/Scheme3ROMUnlink.lean prEvent_romAttempt_offsetBad`"
+status = "modelled"
+
+[[row]]
+quotes = ["Failing instead avoids this and keeps the offset uniform."]
+claim = "random-oracle model: the offset of a uniform digest (with `0` on failure) is within `2·offsetBadRate` of a uniform scalar"
+lean = "`Erc8441/Scheme3ROMUnlink.lean measureETVDist_romG2Exp_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["stealth_pk = spending_pk + H(ss)·G"]
+within = "1. Common definitions"
+claim = "a uniform offset hides the spending key (translation invariance)"
+lean = "`Erc8441/AddressBlinding.lean secp256k1_blinding_hides_spendingKey`; `Erc8441/Scheme3ROMUnlink.lean romG3Exp_evalDistEq_romG4Exp`"
+status = "modelled"
+
+[[row]]
+quotes = ["Here we make explicit that the range check above yields a valid scalar or fails."]
+claim = "random-oracle model: one attempt's stealth point is the identity with probability at most `2^-256`"
+lean = "`Erc8441/Scheme3ROMDetection.lean romStealthPoint_eq_zero_prob_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["Upon failure, the sender can draw fresh randomness and gets a new `ss`.", "On failure, the sender discards the announcement's randomness and draws again (Section 2.4),"]
+claim = "concrete SHA-256: the failure probability is a hypothesis `pBad`; retrying costs `2·pBad`"
+lean = "`Erc8441/OffsetRetry.lean unlinkAdvantage_withRetry_le`; `Erc8441/OffsetRetry.lean rejectBound_one`"
+status = "modelled"
+
+[[row]]
+quotes = ["base = SHA256(\"pq-stealth/offset/v1\" || ss)"]
+claim = "uniformity of `H(ss)` for SHA-256 on honest secrets"
+lean = ""
+status = "not covered"

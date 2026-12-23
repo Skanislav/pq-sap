@@ -1,0 +1,174 @@
+title = "§2.4 Sender"
+group = "§2.4 Sender"
+within = "2.4 Sender"
+note = '''
+The sender exists only as a typed probabilistic program (`StealthScheme.scheme3` over
+`erc8441Hybrid1024`, with the retry) and its wire wrapper `onBytes`. ML-KEM encapsulation is not
+executable, so there is no byte-level sender to run, no sender row is proved at the byte level,
+and the only sender-side fixtures are the secp256k1 and address components (V3-04, V3-16). The
+strongest statements about this sender are conditional unlinkability bounds
+(`Erc8441/Scheme3Secp256k1Concrete.lean erc8441_scheme3_mlkem1024_unlinkAdvantage_le`,
+`Erc8441/Scheme3BytesGame.lean erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le`,
+`Erc8441/OffsetSampler.lean erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le`): they
+leave two `sharedSecretHiding` terms, two `blindingAdvantage` terms, the ML-KEM idealization
+hypotheses and `2 · pBad` unbounded. The random-oracle bound
+(`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le`) is for a different
+game in a different model and keeps ML-KEM-1024 terms open. None of them says anything about
+reused randomness or a weak generator: the model's randomness is ideal uniform sampling, and
+freshness is how the program is written, not a theorem. The bounded retry publishes its last
+attempt at offset `0` when every attempt fails, which the ERC never does; the sampler is a
+measure, not a program; the attempt count is modelled
+(`Erc8441/OffsetSampler.lean retryEncapsCount`) and the time one attempt takes is not. The
+`onBytes` sender does not apply `ekCheck` and never appends token metadata.
+'''
+
+[[row]]
+quotes = ["Each announcement needs a fresh ephemeral scalar `esk` and fresh encapsulation randomness."]
+claim = "a fresh `esk` per announcement: every encapsulation samples a new uniform nonzero scalar"
+lean = "`Erc8441/Secp256k1KEM.lean secp256k1KEM`; `Erc8441/Secp256k1KEM.lean nonzeroScalar`; `Erc8441/Secp256k1KEM.lean nonzeroScalar_ne_zero`"
+status = "modelled"
+
+[[row]]
+quotes = ["Each announcement needs a fresh ephemeral scalar `esk` and fresh encapsulation randomness."]
+claim = "fresh encapsulation randomness per announcement: every encapsulation samples a new uniform message"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "Reusing `esk` repeats `epk`, which links the two announcements to one sender.",
+  "Reusing both against the same recipient also repeats `ss`, and yields the same stealth address, which merges two payments onto one key.",
+]
+claim = "consequences of reuse (a repeated `epk` links announcements; a repeated `ss` merges payments)"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = [
+  "A sender MUST draw this randomness from a cryptographically secure random number generator.",
+  "whose randomness FIPS 203 §3.3 requires to come from an approved random bit generator (RBG) with a security strength of at least 256 bits for ML-KEM-1024.",
+]
+claim = "randomness MUST come from a CSPRNG; the RBG strength FIPS 203 §3.3 requires"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["For `esk` it draws 32 bytes, and if they are not a valid scalar, discards them and draws again."]
+claim = "`esk`: draw 32 bytes, discard them unless a valid scalar, draw again (the model has the loop's output law, uniform on nonzero scalars, not the loop)"
+lean = "`Erc8441/Secp256k1KEM.lean nonzeroScalar`"
+status = "modelled"
+
+[[row]]
+quotes = ["If `H(ss)` below fails (Section 1), the sender discards both and draws again."]
+claim = "if `H(ss)` fails the sender discards both and draws again: retry of the whole hybrid encapsulation, at most `fuel + 1` attempts"
+lean = "`Erc8441/OffsetRetry.lean retryEncaps`; `Erc8441/OffsetRetry.lean KEM.withRetry`"
+status = "modelled"
+
+[[row]]
+quotes = ["If `H(ss)` below fails (Section 1), the sender discards both and draws again."]
+claim = "the same as an unbounded redraw: one encapsulation conditioned on a valid offset; it never outputs an invalid one; the bounded retry converges to it"
+lean = "`Erc8441/OffsetSampler.lean ercEncapsMeasure`; `Erc8441/OffsetSampler.lean ercEncapsMeasure_invalid`; `Erc8441/OffsetSampler.lean retry_tendsto_erc`"
+status = "modelled"
+
+[[row]]
+quotes = ["If `H(ss)` below fails (Section 1), the sender discards both and draws again."]
+claim = "the same with every hash a random oracle"
+lean = "`Erc8441/Scheme3ROM.lean romAnnounce`"
+status = "modelled"
+
+[[row]]
+quotes = ["epk = SEC1-compressed(esk·G) 33 B"]
+claim = "`epk = SEC1-compressed(esk·G)`, 33 bytes"
+lean = "`Erc8441/Secp256k1KEM.lean secp256k1KEM`; `Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey`"
+status = "modelled"
+
+[[row]]
+quotes = ["epk = SEC1-compressed(esk·G)"]
+claim = "`epk` is never the identity"
+lean = "`Erc8441/Secp256k1KEM.lean smul_generator_ne_zero`"
+status = "modelled"
+
+[[row]]
+quotes = ["ss_ec = ECDH(esk, viewing_pk_ec).x 32 B"]
+claim = "`ss_ec = ECDH(esk, viewing_pk_ec).x`, 32 bytes"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441Hybrid1024`; `Erc8441/Scheme3Secp256k1Concrete.lean xCoordBytes`"
+status = "modelled"
+
+[[row]]
+within = "2. schemeId 3"
+quotes = [
+  "ss_ec = ECDH(esk, viewing_pk_ec).x",
+  "ss_ec <- ECDH(viewing_ec, epk).x;",
+]
+claim = "the recipient's `ECDH(viewing_ec, epk).x` is the sender's `ss_ec`"
+lean = "`Erc8441/Secp256k1KEM.lean secp256k1KEM_correctOnSupport`"
+status = "modelled"
+
+[[row]]
+quotes = ["ss_ec = ECDH(esk, viewing_pk_ec).x"]
+claim = "`ss_ec` on V3-04, through the model's own `xCoordBytes`"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v304_xCoordBytes`"
+status = "fixture"
+
+[[row]]
+quotes = ["(ct, ss_pq) = ML-KEM-1024.Encaps(ek)"]
+claim = "`(ct, ss_pq) = ML-KEM-1024.Encaps(ek)`, with `ct` size-correct"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`; `Erc8441/HybridCombineLink.lean encapsInternal_mlkem1024_mem`"
+status = "modelled"
+
+[[row]]
+quotes = ["ss = hybrid_combine(\"pq-stealth/hybrid-payment/v1\", ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)"]
+claim = "`ss = hybrid_combine(DS, ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)`"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441Hybrid1024`; `Erc8441/HybridCombineLink.lean concreteCombine`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "stealth_pk = spending_pk + H(ss)·G",
+  "address = keccak256(uncompressed(stealth_pk)[1..65])[12..32]",
+]
+claim = "`stealth_pk` and `address` (with the total offset, `0` where `H(ss)` fails)"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441StealthAddress`"
+status = "modelled"
+
+[[row]]
+quotes = ["address = keccak256(uncompressed(stealth_pk)[1..65])[12..32]"]
+claim = "`address` on V3-16, through the model's own `erc8441StealthAddress`"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v316_erc8441StealthAddress`"
+status = "fixture"
+
+[[row]]
+quotes = ["announce(3, address, epk || ct, view_tag(ss))"]
+claim = "the announcement is `(epk, ct)`, `view_tag(ss)` and `address`"
+lean = "`Scheme/Scheme3.lean StealthScheme.scheme3`; `Scheme/Scheme3.lean scheme3Aux`; `KEM/KEMAnonymity/StealthScheme.lean StealthScheme.ofKEMFull`"
+status = "modelled"
+
+[[row]]
+quotes = ["It calls ERC-5564 `announce(3, address, epk || ct, view_tag(ss))`"]
+claim = "it goes on the wire as `announce(3, address, epk ‖ ct, view_tag(ss))`"
+lean = "`Erc8441/Scheme3Bytes.lean encodeAnnouncement`; `Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes`"
+status = "modelled"
+
+[[row]]
+quotes = ["announce(3, address, epk || ct, view_tag(ss))"]
+claim = "the wire form of an announcement decodes back to it (non-identity `epk`, size-correct `ct`, one-byte tag, 20-byte address; under `hp`)"
+lean = "`Erc8441/Scheme3Bytes.lean decodeAnnouncement_encodeAnnouncement`"
+status = "proved"
+
+[[row]]
+quotes = ["The `stealthAddress` argument MUST be `address`,"]
+claim = "the `stealthAddress` argument MUST be `address`"
+lean = "`Erc8441/Scheme3Bytes.lean encodeAnnouncement`"
+status = "definitional"
+
+[[row]]
+quotes = ["The sender MAY append ERC-5564's token metadata after the view tag."]
+claim = "the sender MAY append token metadata after the view tag"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["The sender learns `stealth_pk` but not `stealth_sk`."]
+claim = "the sender learns `stealth_pk` but not `stealth_sk`"
+lean = ""
+status = "not covered"

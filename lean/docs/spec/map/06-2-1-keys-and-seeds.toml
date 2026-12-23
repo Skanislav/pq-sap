@@ -1,0 +1,165 @@
+title = "§2.1 Keys and seeds"
+group = "§2.1 Keys and seeds"
+within = "2.1 Keys and seeds"
+note = '''
+No Lean function maps a 128-byte seed to the three outputs. `seedSplit` stops at four typed
+components; ML-KEM key generation is not executable; the two points are computed from a seed
+only inside the V3-09 row. `seedSplit_eq_ok` gives the length and the two scalar ranges. That an
+accepted seed has pairwise distinct components as §2.1 requires is not a theorem: the equality
+rejection is read off the definition and checked on V3-02. `seedSplit` tests equality before the
+scalar ranges, the reference implementation's order, which the ERC does not fix. The model's key
+generation draws the spending public key from a generator, then a uniform nonzero viewing scalar
+and uniform ML-KEM seeds, each independently of the others, so independence is a property of the
+model, not a check on a wallet. Nothing links `seedSplit` to that key generation: the
+standard-model capstones take the spending-key generator as a parameter with the hypothesis
+`Erc8441/AddressBlinding.lean HonestSpendingKeys`, and the public-key maps of both legs as
+parameters. The model's tracking key holds the expanded ML-KEM decapsulation key, not `d ‖ z`.
+'''
+
+[[row]]
+quotes = ["seed = spending_seed(32) || viewing_ec_seed(32) || kem_seed(64) kem_seed = d(32) || z(32)"]
+claim = "the seed is `spending_seed(32) ‖ viewing_ec_seed(32) ‖ d(32) ‖ z(32)`"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit`; `Erc8441/Scheme3Bytes.lean Scheme3Seeds`"
+status = "definitional"
+
+[[row]]
+quotes = ["Key generation takes a 128-byte seed and MUST be deterministic: i.e., the same seed MUST produce the same three outputs."]
+claim = "key generation is deterministic (the seed split is a function; the map from a seed to the three outputs is not defined)"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit`"
+status = "definitional"
+
+[[row]]
+quotes = [
+  "Key generation takes a 128-byte seed",
+  "An implementation MUST reject a seed of any other length rather than pad or truncate it.",
+]
+claim = "MUST reject a seed of any length other than 128: an accepted seed has 128 bytes"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit_eq_ok`"
+status = "proved"
+
+[[row]]
+quotes = ["An implementation MUST reject a seed of any other length rather than pad or truncate it."]
+claim = "V3-01 (128 bytes accepted; 96 and 127 bytes rejected)"
+lean = "`Erc8441/Erc8441WireVectors.lean v301_seed_length`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "`spending_seed` is the master spending key `spending_sk`. It MUST be a valid scalar, and key generation MUST fail otherwise.",
+  "`viewing_ec_seed` is the viewing scalar `viewing_ec`. It MUST be a valid scalar, and key generation MUST fail otherwise.",
+]
+claim = "`spending_seed` and `viewing_ec_seed` MUST be valid scalars: an accepted seed has both in `[1, n − 1]`"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit_eq_ok`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "`spending_seed` is the master spending key `spending_sk`. It MUST be a valid scalar, and key generation MUST fail otherwise.",
+  "`viewing_ec_seed` is the viewing scalar `viewing_ec`. It MUST be a valid scalar, and key generation MUST fail otherwise.",
+]
+claim = "V3-10 (`spending_seed` `0` and `n`, `viewing_ec_seed` `0` rejected; `n − 1` accepted)"
+lean = "`Erc8441/Erc8441WireVectors.lean v310_scalar_ranges`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "kem_seed = d(32) || z(32)",
+  "`kem_seed` is the ML-KEM component `(d, z)` of the tracking key.",
+]
+claim = "`kem_seed = d ‖ z`, returned as the two 32-byte ML-KEM seeds"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit`"
+status = "definitional"
+
+[[row]]
+quotes = ["Key generation computes `(ek, dk) = ML-KEM.KeyGen_internal(d, z)`."]
+claim = "`(ek, dk) = ML-KEM.KeyGen_internal(d, z)`"
+lean = "`MLKEM/MLKEM.lean mlkem1024KEM`"
+status = "modelled"
+
+[[row]]
+quotes = ["The three components MUST be generated independently of one another."]
+claim = "the three components are generated independently"
+lean = "`Scheme/Scheme3.lean scheme3HybridKEM`; `Hybrid/HybridKEM/Parallel.lean KEM.parallel`; `Erc8441/Secp256k1KEM.lean secp256k1KEM`"
+status = "modelled"
+
+[[row]]
+quotes = ["Each MUST be either drawn from a cryptographically secure random number generator (CSPRNG) or derived from a master secret by a pseudorandom function (PRF) in a way that gives each component an independent output."]
+claim = "each component comes from a CSPRNG or from a PRF with independent outputs"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = [
+  "a wallet MUST NOT use the spending key as the viewing key.",
+  "Key generation MUST fail if `spending_seed` equals `viewing_ec_seed`, `d`, or `z`.",
+]
+claim = "MUST NOT use the spending key as the viewing key; MUST fail if `spending_seed` equals `viewing_ec_seed`, `d` or `z`"
+lean = "`Erc8441/Scheme3Bytes.lean seedSplit`"
+status = "definitional"
+
+[[row]]
+quotes = ["Key generation MUST fail if `spending_seed` equals `viewing_ec_seed`, `d`, or `z`."]
+claim = "V3-02 (each of the three equalities rejected) and V3-02a (no equal component: accepted)"
+lean = "`Erc8441/Erc8441WireVectors.lean v302_equal_component`; `Erc8441/Erc8441WireVectors.lean v302a_accepted`"
+status = "fixture"
+
+[[row]]
+quotes = ["`spending_pk || viewing_pk_ec || ek`", "1634 B"]
+claim = "the meta-address is `spending_pk ‖ viewing_pk_ec ‖ ek`, 1634 bytes for a size-correct `ek`"
+lean = "`Erc8441/Scheme3Bytes.lean encodeMetaAddress`; `Erc8441/Scheme3Bytes.lean encodeMetaAddress_size`"
+status = "proved"
+
+[[row]]
+quotes = ["`spending_pk || viewing_pk_ec || ek`", "1634 B"]
+claim = "key generation of the model yields a meta-address whose encoding decodes back (hence 1634 bytes)"
+lean = "`Erc8441/Scheme3BytesGame.lean decodeMetaAddress_keygen_erc8441`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "master key",
+  "32 B",
+  "`viewing_ec || d || z`",
+  "96 B",
+  "`spending_pk = spending_sk·G` and `viewing_pk_ec = viewing_ec·G`",
+]
+claim = "the master key (32 bytes), the tracking key `viewing_ec ‖ d ‖ z` (96 bytes), `spending_pk` and `viewing_pk_ec`, on V3-09 (secp256k1 parts)"
+lean = "`Erc8441/Erc8441WireVectors.lean v309_secp256k1_keys`"
+status = "fixture"
+
+[[row]]
+quotes = ["`(ek, dk) = ML-KEM.KeyGen_internal(d, z)`"]
+claim = "`ek` of V3-09 and the ML-KEM parts of V3-01 and V3-02a"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = [
+  "The tracking key is meant to be handed to a scanning service, which is why it cannot be allowed to carry the spending key.",
+  "`viewing_ec || d || z`",
+]
+claim = "the tracking key carries no spending secret"
+lean = "`Scheme/Scheme3.lean Scheme3TrackingKey`"
+status = "definitional"
+
+[[row]]
+quotes = ["`spending_pk = spending_sk·G` and `viewing_pk_ec = viewing_ec·G`"]
+claim = "`spending_pk = spending_sk·G` and `viewing_pk_ec = viewing_ec·G`"
+lean = "`Erc8441/Secp256k1KEM.lean secp256k1KEM`; `Erc8441/AddressBlinding.lean spendingPubOfScalar`"
+status = "modelled"
+
+[[row]]
+quotes = ["`spending_pk = spending_sk·G`"]
+claim = "`spending_sk·G = spending_pk` on V3-16"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v316_key_pairs`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "published via ERC-6538 (Section 2.2)",
+  "never leaves the owner",
+  "MAY be delegated to a scanning service",
+]
+claim = "dispositions (published via ERC-6538; never leaves the owner; MAY be delegated)"
+lean = ""
+status = "not covered"

@@ -1,0 +1,147 @@
+title = "1c. Offset and view tag"
+group = "§1 Common definitions"
+note = '''
+`offsetScalar` and `viewTag` are the ERC's functions by definition; their agreement with the
+text rests on reading them and on the six section-1 rows. `offsetScalar_eq_offsetOfBase` is
+`rfl`. "MUST NOT reduce" is the shape of one definition plus V1-04, not a statement about
+implementations. The count in `OffsetDigest` is for a uniform digest: the numeral inequality
+`offsetBadRate < 2^-127` is not stated, and for SHA-256 on honest secrets the rejection
+probability is the hypothesis `pBad` (`hbad`), proved only at `pBad = 1`
+(`Erc8441/OffsetRetry.lean rejectBound_one`). The typed sender computes the address with
+`Erc8441/OffsetRetry.lean offsetTotal`, which is `0` where the ERC fails; the fuel-bounded
+retry publishes that value when every attempt fails, which the ERC never does. The retry and
+sampler theorems charge the difference to `pBad`; the random-oracle capstone replaces it by
+`6 · offsetBadRate`, for the fuel-bounded sender only
+(`lean/docs/proofs/erc-sender-scanner-timing.md`, `lean/docs/proofs/rom-passive-closure.md`).
+'''
+
+[[row]]
+quotes = ["base = SHA256(\"pq-stealth/offset/v1\" || ss) if 0 < u256be(base) < n: H(ss) = u256be(base) else: fail"]
+claim = "`H(ss)`: SHA-256 under `\"pq-stealth/offset/v1\"`, read big-endian, a value in `(0, n)` or a failure"
+lean = "`Erc8441/Erc8441Concrete.lean offsetScalar`"
+status = "definitional"
+
+[[row]]
+quotes = ["if 0 < u256be(base) < n: H(ss) = u256be(base) else: fail"]
+claim = "`H(ss)` is the range check applied to the SHA-256 base"
+lean = "`Erc8441/Scheme3Bytes.lean offsetScalar_eq_offsetOfBase`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "if 0 < u256be(base) < n: H(ss) = u256be(base)",
+  "the range check above yields a valid scalar or fails",
+]
+claim = "a returned offset is positive (and below `n` by type)"
+lean = "`Erc8441/Scheme3Bytes.lean offsetOfBase_pos`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "if 0 < u256be(base) < n: H(ss) = u256be(base)",
+  "V1-01 ss = 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f base = d8b37e9fb5fd784cc30b719589811092fce202abc0f500d6609a2f69f78b171f H(ss) = d8b37e9fb5fd784cc30b719589811092fce202abc0f500d6609a2f69f78b171f",
+  "Section 1: the offset, its range check, byte order and the view tag",
+]
+claim = "V1-01 (`H(ss)` equals `base`) and V1-02 (big-endian reading)"
+lean = "`Erc8441/Erc8441VectorReplay.lean v101_offset_eq_base`; `Erc8441/Erc8441VectorReplay.lean v102_offset_big_endian`"
+status = "fixture"
+
+[[row]]
+quotes = [
+  "if 0 < u256be(base) < n: H(ss) = u256be(base) else: fail",
+  "V1-03 base = 0000000000000000000000000000000000000000000000000000000000000000 H(ss) fails",
+  "No findable `ss` produces a `base` that is 0 or at least `n`, so V1-03 and V1-04 supply `base` directly.",
+]
+claim = "V1-03 (`base = 0` fails), V1-04 (`base = n` fails), V1-05 (`base = n − 1` is the offset)"
+lean = "`Erc8441/Erc8441WireVectors.lean v103_base_zero_rejected`; `Erc8441/Erc8441WireVectors.lean v104_base_n_rejected`; `Erc8441/Erc8441WireVectors.lean v105_base_n_minus_one_accepted`"
+status = "fixture"
+
+[[row]]
+quotes = ["An implementation MUST NOT reduce `base` mod `n` or derive another candidate."]
+claim = "MUST NOT reduce `base` mod `n` or derive another candidate (the function returns `none`; it has no reduction and no second candidate)"
+lean = "`Erc8441/Erc8441Concrete.lean offsetScalar`"
+status = "definitional"
+
+[[row]]
+quotes = ["view_tag(ss) = SHA256(\"pq-stealth/view-tag/v1\" || ss)[0..1]"]
+claim = "`view_tag(ss)`: first byte of SHA-256 under `\"pq-stealth/view-tag/v1\"`"
+lean = "`Erc8441/Erc8441Concrete.lean viewTag`"
+status = "definitional"
+
+[[row]]
+quotes = ["view_tag(ss) = SHA256(\"pq-stealth/view-tag/v1\" || ss)[0..1] 1 B"]
+claim = "the view tag is one byte"
+lean = "`Erc8441/Erc8441Concrete.lean viewTag_length`"
+status = "proved"
+
+[[row]]
+quotes = ["V1-07 view_tag = fe"]
+claim = "V1-07 (view tag `fe`)"
+lean = "`Erc8441/Erc8441VectorReplay.lean v107_view_tag`"
+status = "fixture"
+
+[[row]]
+quotes = ["Sender and recipient MUST both run exactly this procedure."]
+claim = "the recipient runs this procedure: the byte scanner calls `viewTag` and `offsetScalar`"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret`"
+status = "definitional"
+
+[[row]]
+quotes = ["Sender and recipient MUST both run exactly this procedure."]
+claim = "the sender runs this procedure: the model's validity test is \"`offsetScalar` succeeds\", and its total offset equals `offsetScalar`'s value whenever that succeeds"
+lean = "`Erc8441/OffsetRetry.lean offsetValid_iff`; `Erc8441/OffsetRetry.lean offsetTotal_of_offsetScalar_eq_some`"
+status = "proved"
+
+[[row]]
+quotes = [
+  "On failure, the sender discards the announcement's randomness and draws again (Section 2.4)",
+  "If `H(ss)` below fails (Section 1), the sender discards both and draws again.",
+]
+claim = "on failure the sender discards the randomness and draws again"
+lean = "`Erc8441/OffsetRetry.lean KEM.withRetry`; `Erc8441/OffsetSampler.lean ercEncapsMeasure`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "On failure, the sender discards the announcement's randomness and draws again (Section 2.4)",
+  "If `H(ss)` below fails (Section 1), the sender discards both and draws again.",
+]
+claim = "the redrawing sender never outputs a secret whose offset fails"
+lean = "`Erc8441/OffsetSampler.lean ercEncapsMeasure_invalid`"
+status = "modelled"
+
+[[row]]
+quotes = [
+  "and a scanner skips the announcement (Section 2.7)",
+  "`H(ss)` fails its range check (Section 1)",
+]
+claim = "on failure a scanner skips the announcement (`skipOffset`)"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret`"
+status = "definitional"
+
+[[row]]
+quotes = [
+  "and a scanner skips the announcement (Section 2.7)",
+  "`H(ss)` fails its range check (Section 1)",
+]
+claim = "the byte scanner reports a match only when the offset derivation succeeds (under `hp`, `hord`)"
+lean = "`Erc8441/Scheme3BytesGame.lean scanFromSecret_eq_matched_iff`"
+status = "proved"
+
+[[row]]
+quotes = ["`base` is out of range with probability below 2^-127"]
+claim = "a uniformly random 256-bit digest is out of range with probability exactly `(2^256 − n + 1) / 2^256`"
+lean = "`Erc8441/OffsetDigest.lean prEvent_uniform_offsetBad`; `Erc8441/OffsetDigest.lean offsetBadRate`"
+status = "proved"
+
+[[row]]
+quotes = ["`base` is out of range with probability below 2^-127"]
+claim = "`base` (SHA-256 of an honest `ss`) is out of range with probability below 2^-127"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["test vectors reach the failure by supplying `base` directly (Test Cases)."]
+claim = "test vectors reach the failure by supplying `base` directly"
+lean = "`Erc8441/Scheme3Bytes.lean offsetOfBase`"
+status = "definitional"

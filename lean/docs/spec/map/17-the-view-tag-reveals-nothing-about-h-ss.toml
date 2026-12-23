@@ -1,0 +1,40 @@
+title = "The view tag reveals nothing about `H(ss)`"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+Closest statement: the pair `uniformSample_auxRange` and hop H2 of the random-oracle bound. There
+the independence of the tag from the offset digest is a property of the model (one oracle whose
+range is a product), not a consequence of domain separation in SHA-256. With the concrete hash
+the claim is exactly the open term `blindingAdvantage`; the README records that no statistical
+argument can bound it for a fixed hash. Nothing states the ERC's comparison with schemeId 1 (the
+tag "does not shorten the offset digest") as a bit count.
+'''
+
+[[row]]
+quotes = ["base = SHA256(\"pq-stealth/offset/v1\" || ss)", "view_tag(ss) = SHA256(\"pq-stealth/view-tag/v1\" || ss)[0..1]"]
+claim = "the tag and the offset are two digests under two domain separators"
+lean = "`Erc8441/Erc8441Concrete.lean viewTag`; `Erc8441/Erc8441Concrete.lean offsetScalar`"
+status = "definitional"
+
+[[row]]
+quotes = ["Here the tag comes from its own digest and says nothing about `H(ss)`."]
+claim = "random-oracle model: a fresh tag/offset answer is an independent uniform tag and a uniform 256-bit digest"
+lean = "`Erc8441/Scheme3ROM.lean romHashSpec` (one oracle with range `Fin 256 × Fin (2 ^ 256)`); `Erc8441/Scheme3ROMDetection.lean uniformSample_auxRange`"
+status = "modelled"
+
+[[row]]
+quotes = ["It tells an observer without `ss` nothing,"]
+claim = "random-oracle model: replacing the tag and offset of the challenge by fresh uniform values costs the observer's chance of querying that oracle at `ss`, at most `qA/2^256`"
+lean = "`Erc8441/Scheme3ROMUnlink.lean prEvent_romG1Exp_le`; `Erc8441/Scheme3ROMUnlink.lean prEvent_romH2HitExp_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["The view tag is one byte of a digest of `ss`, separate from the digest that yields the offset."]
+claim = "concrete SHA-256: telling `(view_tag(ss), H(ss))` from `(view_tag(ss), uniform)` is the term `blindingAdvantage`, unbounded"
+lean = "`Erc8441/AddressBlinding.lean blindingAdvantage`; `Erc8441/AddressBlinding.lean secp256k1_scheme3_auxKeyIndependence_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["unlike `schemeId` 1 it does not shorten the offset digest.", "The offset and the view tag use domain-separated SHA-256, which every wallet stack provides."]
+claim = "the tag as a statement about SHA-256"
+lean = ""
+status = "not covered"

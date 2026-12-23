@@ -1,0 +1,35 @@
+title = "Why the view tag comes after the KEM"
+group = "The security claims of the Abstract, Motivation and Rationale"
+note = '''
+Closest statement: the random-oracle unlinkability bound, read as "the observer learns the tag
+only through ML-KEM-1024 terms". The ERC's argument is a comparison with a design that Lean does
+not model, against an adversary (one that computes discrete logarithms) that Lean does not model.
+The support is indirect: no term of the bound depends on secp256k1, in a classical random-oracle
+model, for a passive observer. The stage-oracle result is under data-independent primitives and
+masks every query on the challenge ciphertext
+(`lean/docs/proofs/erc-sender-scanner-timing.md`).
+'''
+
+[[row]]
+quotes = ["The view tag is a function of `ss`, so it cannot be checked before both the ECDH and the decapsulation."]
+claim = "the tag is a function of the hybrid `ss`, computed after both legs"
+lean = "`Erc8441/Scheme3Secp256k1Concrete.lean erc8441ViewTag`; `Scheme/Scheme3.lean scheme3Aux`; stage order `Erc8441/ScannerTiming.lean scheme3ScanStage`"
+status = "definitional"
+
+[[row]]
+quotes = ["A tag derived from `ss` is visible only to someone who can decapsulate."]
+claim = "with the tag derived from `ss`, the passive bound has ML-KEM-1024 terms and no secp256k1 term"
+lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["Every `schemeId` 3 announcement therefore costs a scanner at least one ECDH and one ML-KEM-1024 decapsulation, and there is no cheaper prefilter (see also Rationale)."]
+claim = "what the stage a scan stops at reveals is bounded by ANO-CCA of a named embedding"
+lean = "`Erc8441/ScannerTiming.lean ANO_STAGE_Advantage_eq_ANO_CCA`; `Erc8441/CCAHybridMLKEM1024.lean mlkem1024_hybrid_ANO_STAGE_Advantage_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["A view tag derived from `ss_ec` alone would let scanners skip the decapsulation for 255 of 256 announcements.", "But a quantum adversary can compute `ss_ec` for every registered viewing key, so such a tag would let it rule out about 255 of 256 candidate recipients for each announcement, which is enough to deanonymise."]
+claim = "a tag derived from `ss_ec` alone is linkable by an adversary who computes `ss_ec`"
+lean = ""
+status = "not covered"

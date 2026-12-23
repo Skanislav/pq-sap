@@ -1,0 +1,217 @@
+title = "§2.5 Scanner"
+group = "§2.5 Scanner"
+within = "2.5 Scanner"
+note = '''
+The strongest statement is `scanBytes_encodeAnnouncement_eq_matched_iff`. It covers the wire
+encoding of a typed announcement only, not arbitrary bytes, and it assumes that the registered
+`viewing_pk_ec` and `ek` are those of the tracking key (`hview`, `hek`); no theorem derives these
+from honest key generation, which is exactly the comparison the ERC asks the scanner to make and
+Lean does not. Decapsulation in it is VCVio's `Decaps_internal` on a typed key: it is never run,
+and no step expands `dk` from `(d, z)`. The fixture rows V3-14 and V3-17 supply `ss_pq`, are
+`native_decide`, and do not replay that the scanner derives the fixture's `expect.ss`. The byte
+scanner returns an outcome and no `ss`; `skipAddress` merges an identity stealth point with an
+address mismatch; the typed ERC scanner `erc8441Scheme3Erc` has no identity-point skip. A zero
+`viewingSk` is accepted and hashes 32 zero bytes where the reference raises. The "255 of 256"
+figure and the false-positive bound hold with every hash a random oracle and for an honest
+announcement to another honest recipient; nothing bounds announcements crafted by an active
+sender without the SPR-CCA and SSMT-CCA terms. The cost claim is reflected only in the order of
+the definition; there is no lower bound and no deduplication. Details:
+`lean/docs/proofs/erc8441-byte-layer-link.md`, `lean/docs/proofs/erc-sender-scanner-timing.md`,
+`lean/docs/proofs/rom-passive-closure.md`.
+'''
+
+[[row]]
+quotes = ["epk <- ephemeralPubKey[0..33] ct <- ephemeralPubKey[33..1601]"]
+claim = "`epk <- ephemeralPubKey[0..33]`, `ct <- ephemeralPubKey[33..1601]`"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes` (extracts `0 33` and `33 1601`)"
+status = "definitional"
+
+[[row]]
+quotes = ["epk <- ephemeralPubKey[0..33] ct <- ephemeralPubKey[33..1601]"]
+claim = "the split inverts the sender's `epk ‖ ct` for an affine `epk` and a size-correct ciphertext"
+lean = "`Erc8441/Scheme3Bytes.lean extract_ephemeralPubKey`; `Erc8441/Scheme3Bytes.lean decodeAnnouncement_encodeAnnouncement`; `Erc8441/Scheme3BytesGame.lean decodeAnnouncement_sound`"
+status = "proved"
+
+[[row]]
+quotes = ["ss_ec <- ECDH(viewing_ec, epk).x"]
+claim = "`ss_ec <- ECDH(viewing_ec, epk).x`: the scanner's coordinate arithmetic is the 32-byte `x` of `viewing_ec • epk` in Mathlib's group"
+lean = "`Erc8441/Scheme3Bytes.lean scanSecret`; `Erc8441/Scheme3BytesGame.lean toXY_zmod_smul`; `Erc8441/Scheme3BytesGame.lean scanSecret_eq_concreteCombine`"
+status = "proved"
+
+[[row]]
+quotes = ["ss_ec <- ECDH(viewing_ec, epk).x"]
+claim = "`ss_ec` on V3-04"
+lean = "`Erc8441/Secp256k1CodecVectors.lean v304_ecdh`; `Erc8441/Secp256k1CodecVectors.lean v304_xCoordBytes` (kernel)"
+status = "fixture"
+
+[[row]]
+quotes = ["ss_pq <- ML-KEM-1024.Decaps(dk, ct) dk expanded from (d, z)"]
+claim = "`ss_pq <- ML-KEM-1024.Decaps(dk, ct)`, `dk` expanded from `(d, z)`"
+lean = "parameter `decapsPq` of `Erc8441/Scheme3Bytes.lean scanBytes`; instantiated by `Erc8441/Scheme3BytesGame.lean mlkem1024DecapsInternal` in the bridge"
+status = "modelled"
+
+[[row]]
+quotes = ["ss <- hybrid_combine(\"pq-stealth/hybrid-payment/v1\", ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)"]
+claim = "`ss <- hybrid_combine(DS, ss_ec, ss_pq, epk, ct, viewing_pk_ec, ek)` over the raw `epk` and `ct` bytes: the hashed bytes are the typed combiner's preimage"
+lean = "`Erc8441/Scheme3BytesGame.lean scanSecret_eq_concreteCombine`"
+status = "proved"
+
+[[row]]
+quotes = ["The combiner takes `viewing_pk_ec` and `ek` from the registered meta-address."]
+claim = "the combiner takes `viewing_pk_ec` and `ek` from the registered meta-address"
+lean = "`Erc8441/Scheme3Bytes.lean scanSecret` (reads `metaAddr.viewingPub`, `metaAddr.encapsulationKey`); typed model `Erc8441/Scheme3ROM.lean romScan`"
+status = "definitional"
+
+[[row]]
+quotes = ["The combiner takes `viewing_pk_ec` and `ek` from the registered meta-address."]
+claim = "replacing `viewing_pk_ec` changes `ss` (V3-06b)"
+lean = "`Erc8441/Erc8441WireVectors.lean v306b_viewing_pk_bound` (native)"
+status = "fixture"
+
+[[row]]
+quotes = ["Before scanning, a scanner SHOULD recompute `viewing_ec·G` and `ek` from the tracking key and compare them with the registered values."]
+claim = "scanner SHOULD recompute `viewing_ec·G` and `ek` from the tracking key and compare"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["For the same tracking key, it MAY reuse `viewing_pk_ec`, `ek` and the expanded `dk` across announcements."]
+claim = "scanner MAY reuse `viewing_pk_ec`, `ek` and the expanded `dk`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["`ek` alone does not bind `z`"]
+claim = "`ek` alone does not bind `z`"
+lean = "`MLKEM/UnintendedKeyMLKEM.lean keygenInternal_fst_congr`"
+status = "proved"
+
+[[row]]
+quotes = ["The `dk` MUST correspond to the full pair `(d, z)`"]
+claim = "`dk` MUST correspond to the full pair `(d, z)`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["if view_tag(ss) != metadata[0]: skip"]
+claim = "`if view_tag(ss) != metadata[0]: skip`"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret` (outcome `.skipTag`)"
+status = "definitional"
+
+[[row]]
+within = "3. Wire format"
+quotes = ["A scanner MUST read only `metadata[0]`"]
+claim = "only `metadata[0]` is read"
+lean = "`Erc8441/Scheme3Bytes.lean scanBytes_metadata_congr`"
+status = "proved"
+
+[[row]]
+quotes = ["stealth_pk <- spending_pk + H(ss)·G"]
+claim = "`stealth_pk <- spending_pk + H(ss)·G`: the scanner's coordinate sum is Mathlib's `S + t • G`"
+lean = "`Erc8441/Scheme3BytesGame.lean addC_mulC_generator`"
+status = "proved"
+
+[[row]]
+quotes = ["if address(stealth_pk) != stealthAddress: skip"]
+claim = "`if address(stealth_pk) != stealthAddress: skip`"
+lean = "`Erc8441/Scheme3Bytes.lean scanFromSecret` (outcome `.skipAddress`)"
+status = "definitional"
+
+[[row]]
+quotes = ["The address comparison decides correctness of matching."]
+claim = "the address comparison decides: after the entry checks the outcome is `matched` exactly when the tag is the derived one, `H(ss)` is valid, the stealth point is not the identity and its address is the announced one"
+lean = "`Erc8441/Scheme3BytesGame.lean scanFromSecret_eq_matched_iff`"
+status = "proved"
+
+[[row]]
+quotes = ["if view_tag(ss) != metadata[0]: skip stealth_pk <- spending_pk + H(ss)·G if address(stealth_pk) != stealthAddress: skip match (stealthAddress, ss)"]
+claim = "byte scanner against the typed model: on the wire encoding of a typed announcement, `matched` iff the typed scheme-3 scan finds `k` with the announced tag and address, the offset of `k` is valid and the stealth point is not the identity"
+lean = "`Erc8441/Scheme3BytesGame.lean scanBytes_encodeAnnouncement_eq_matched_iff`"
+status = "proved"
+
+[[row]]
+within = "2. schemeId 3"
+quotes = [
+  "if view_tag(ss) != metadata[0]: skip stealth_pk <- spending_pk + H(ss)·G if address(stealth_pk) != stealthAddress: skip match (stealthAddress, ss)",
+  "`H(ss)` fails its range check (Section 1)",
+]
+claim = "typed ERC scanner (skips invalid offsets) at the ERC byte functions; its verdict is \"the stage is `matched`\""
+lean = "`Erc8441/ScannerErc.lean erc8441Scheme3Erc`; `Erc8441/ScannerTiming.lean scan_erc8441Scheme3Erc_eq_stage`"
+status = "modelled"
+
+[[row]]
+quotes = ["match (stealthAddress, ss)"]
+claim = "`match (stealthAddress, ss)`: the scanner returns `ss`"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = ["The one-byte view tag only lets a scanner skip the offset, the point arithmetic and the address hash for 255 of 256 foreign announcements."]
+claim = "the view tag passes for 1 of 256 foreign announcements"
+lean = "`Erc8441/Scheme3ROMDetection.lean prEvent_tag_eq`, used by `Erc8441/Scheme3ROMDetection.lean prEvent_romScan_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["For well-formed inputs, decapsulation returns a 32-byte value even for an unintended ciphertext"]
+claim = "decapsulation returns a value even for an unintended ciphertext (implicit rejection)"
+lean = "`MLKEM/MLKEM.lean mlkem1024_decaps_total`; `Erc8441/CCAHybridMLKEM1024.lean mlkem1024KEM_decapsFn`"
+status = "modelled"
+
+[[row]]
+quotes = ["a scanner MUST NOT treat that output alone as a match."]
+claim = "a decapsulation output alone is not a match: whatever `decapsPq` returns, `matched` needs the tag, the offset and the address"
+lean = "`Erc8441/Scheme3BytesGame.lean scanFromSecret_eq_matched_iff`"
+status = "proved"
+
+[[row]]
+within = "Test Cases"
+quotes = ["V3-14 takes an ACVP `modified ciphertext` case, so implicit rejection is checked against NIST's expected value"]
+claim = "V3-14: an implicit-rejection `ss_pq` with a wrong tag is `skipTag`; with the derived tag `matched`"
+lean = "`Erc8441/Erc8441WireVectors.lean v314_tag_mismatch_is_skip` (native; `ss_pq` supplied)"
+status = "fixture"
+
+[[row]]
+within = "Test Cases"
+quotes = ["V3-17 a `valid decapsulation` case."]
+claim = "V3-17: with the tag matching, the honest address is `matched`, another `skipAddress`"
+lean = "`Erc8441/Erc8441WireVectors.lean v317_address_decides` (native; `ss_pq` supplied)"
+status = "fixture"
+
+[[row]]
+quotes = ["The address comparison decides correctness of matching."]
+claim = "a foreign honest announcement is accepted with small probability (random-oracle hashes)"
+lean = "`Erc8441/Scheme3ROMDetection.lean erc8441_scheme3_rom_falsePositiveRate_le`; `Erc8441/Secp256k1KeyCollision.lean erc8441_scheme3_rom_falsePositiveRate_le_sec2`"
+status = "modelled"
+
+[[row]]
+quotes = ["The address comparison decides correctness of matching."]
+claim = "the same with the concrete hashes: bounded by unestimated SPR-CCA, SSMT-CCA and auxiliary-collision terms"
+lean = "`Scheme/DetectionSoundness.lean scheme3_falsePositiveRate_le`; `Erc8441/ScannerErc.lean falsePositiveRate_erc8441Scheme3Erc_le`"
+status = "modelled"
+
+[[row]]
+quotes = ["For honestly generated keys and ciphertexts, FIPS 203, Section 3.2, Table 1, estimates ML-KEM-1024's shared-secret mismatch probability at `2^(-174.8)`."]
+claim = "FIPS 203 mismatch estimate `2^(-174.8)`"
+lean = "— (see 5.6)"
+status = "not covered"
+
+[[row]]
+quotes = ["The view tag is a function of `ss`, so it cannot be checked before both the ECDH and the decapsulation."]
+claim = "ECDH and decapsulation come before the tag test"
+lean = "order of `Erc8441/Scheme3Bytes.lean scanBytes` (`scanSecret`, then `scanFromSecret`); typed stages `Erc8441/ScannerTiming.lean ScanStage`, `Erc8441/ScannerTiming.lean scheme3ScanStageComp`"
+status = "definitional"
+
+[[row]]
+quotes = ["Every `schemeId` 3 announcement therefore costs a scanner at least one ECDH and one ML-KEM-1024 decapsulation, and there is no cheaper prefilter"]
+claim = "\"at least\" one ECDH and one decapsulation; no cheaper prefilter"
+lean = ""
+status = "not covered"
+
+[[row]]
+quotes = [
+  "`announce()` is permissionless, so anyone can replay a real announcement.",
+  "A scanner SHOULD deduplicate matches by stealth address.",
+]
+claim = "replayed announcements; SHOULD deduplicate matches by stealth address"
+lean = ""
+status = "not covered"
