@@ -1,11 +1,13 @@
 import PqStealth.Erc8441.AddressBlinding
 import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
+import PqStealth.Erc8441.Erc8441WireVectors
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
 import PqStealth.Erc8441.OffsetRetry
 import PqStealth.Erc8441.ScannerTiming
+import PqStealth.Erc8441.Scheme3BytesGame
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.Secp256k1Codec
 import PqStealth.Erc8441.Secp256k1CodecVectors
@@ -1042,3 +1044,158 @@ below moved from `native_decide` to `decide +kernel`, so none carries a native a
 
 /-- info: 'PqStealth.costOfStage_scheme3ScanStage' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.costOfStage_scheme3ScanStage
+
+/-! ## D: ERC-8441 byte layer, scanner and byte-to-game bridges
+
+`Scheme3Bytes` (codecs, `ekCheck`, `seedSplit`, `offsetOfBase`, `scanBytes`), `Scheme3BytesGame`
+(scanner, combiner, passive-game and combiner-ROM bridges) and the kernel-checked rows of
+`Erc8441WireVectors`. Nine rows of `Erc8441WireVectors` that hash or split the 1601- and
+1634-byte fields are `native_decide` (kernel memory; the measurements are in the module docstring) and are not guarded; the
+module docstring lists them. -/
+
+/-- info: 'PqStealth.Erc8441.decodePoint_eq_some_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodePoint_eq_some_iff
+
+/-- info: 'PqStealth.Erc8441.decodeMetaAddress_eq_some_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeMetaAddress_eq_some_iff
+
+/-- info: 'PqStealth.Erc8441.decodeMetaAddress_encodeMetaAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeMetaAddress_encodeMetaAddress
+
+/-- info: 'PqStealth.Erc8441.encodeMetaAddress_of_decode' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.encodeMetaAddress_of_decode
+
+/-- info: 'PqStealth.Erc8441.decodeMetaAddress_size' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeMetaAddress_size
+
+/-- info: 'PqStealth.Erc8441.ekCheck_keygenInternal' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ekCheck_keygenInternal
+
+/-- info: 'PqStealth.Erc8441.decodeAnnouncement_encodeAnnouncement' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeAnnouncement_encodeAnnouncement
+
+/-- info: 'PqStealth.Erc8441.scanBytes_of_schemeId_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_of_schemeId_ne
+
+/-- info: 'PqStealth.Erc8441.scanBytes_eq_skipEntry_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_eq_skipEntry_iff
+
+/-- info: 'PqStealth.Erc8441.scanBytes_metadata_congr' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_metadata_congr
+
+/-- info: 'PqStealth.Erc8441.scan_erc8441_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scan_erc8441_eq
+
+/-- info: 'PqStealth.Erc8441.true_mem_support_scan_erc8441_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.true_mem_support_scan_erc8441_iff
+
+/-- info: 'PqStealth.Erc8441.scanFromSecret_eq_matched_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanFromSecret_eq_matched_iff
+
+/-- info: 'PqStealth.Erc8441.scanSecret_eq_concreteCombine' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanSecret_eq_concreteCombine
+
+/-- info: 'PqStealth.Erc8441.decodeAnnouncement_sound' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeAnnouncement_sound
+
+/-- info: 'PqStealth.Erc8441.decoded_combineInput_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decoded_combineInput_injective
+
+/-- info: 'PqStealth.Erc8441.scanBytes_encodeAnnouncement_eq_matched_iff' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_encodeAnnouncement_eq_matched_iff
+
+/-- info: 'PqStealth.Erc8441.unlinkAdvantage_onBytes_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.unlinkAdvantage_onBytes_eq
+
+/-- info: 'PqStealth.Erc8441.decodeMetaAddress_keygen_erc8441' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeMetaAddress_keygen_erc8441
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le
+
+/-- info: 'PqStealth.Erc8441.spendingPubOfScalar_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.spendingPubOfScalar_ne_zero
+
+/-- info: 'PqStealth.Erc8441.erc8441_scheme3_mlkem1024_byte_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_scheme3_mlkem1024_byte_hypotheses_inhabited
+
+/-- info: 'PqStealth.Erc8441.erc8441CombinerPreimage_injOn' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441CombinerPreimage_injOn
+
+/-- info: 'PqStealth.Erc8441.not_clash_erc8441CombinerEncoding' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.not_clash_erc8441CombinerEncoding
+
+/-- info: 'PqStealth.Erc8441.erc8441_combiner_bytesRO_le_typedRO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_combiner_bytesRO_le_typedRO
+
+/-- info: 'PqStealth.Erc8441.offsetScalar_eq_offsetOfBase' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.offsetScalar_eq_offsetOfBase
+
+/-- info: 'PqStealth.Erc8441.seedSplit_eq_ok' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seedSplit_eq_ok
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v103_base_zero_rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v103_base_zero_rejected
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v104_base_n_rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v104_base_n_rejected
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v105_base_n_minus_one_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v105_base_n_minus_one_accepted
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v301_seed_length' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v301_seed_length
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v302_equal_component' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v302_equal_component
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v302a_accepted' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v302a_accepted
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v310_scalar_ranges' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v310_scalar_ranges
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v309_secp256k1_keys' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v309_secp256k1_keys
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v308a_metadata_heads' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v308a_metadata_heads
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v308a_metadata_same_outcome' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v308a_metadata_same_outcome
+
+/-- info: 'PqStealth.Erc8441.erc8441_combiner_bytesRO_evalDistEq_typedRO' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_combiner_bytesRO_evalDistEq_typedRO
+
+/-- info: 'PqStealth.Erc8441.erc8441_combiner_bytesRO_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441_combiner_bytesRO_hypotheses_inhabited
+
+/-- info: 'PqStealth.Erc8441.erc8441CombinerEncoding_typedCache_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441CombinerEncoding_typedCache_mem
+
+/-- info: 'PqStealth.Erc8441.exists_mem_erc8441CombinerDomain_preimage_eq' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.exists_mem_erc8441CombinerDomain_preimage_eq
+
+/-- info: 'PqStealth.Erc8441.erc8441CombinerEncoding_route_mem' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441CombinerEncoding_route_mem
+
+/-- info: 'PqStealth.Erc8441.erc8441CombinerEncoding_route_preimage' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.erc8441CombinerEncoding_route_preimage
+
+/-- info: 'PqStealth.Erc8441.evalDistEq_of_forall_prEvent_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.evalDistEq_of_forall_prEvent_le
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v303_meta_rejected' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v303_meta_rejected
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v315_entry_checks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v315_entry_checks
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v315_skip_at_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v315_skip_at_entry
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v318_entry_checks' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v318_entry_checks
+
+/-- info: 'PqStealth.Erc8441.WireVectors.v318_skip_at_entry' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.WireVectors.v318_skip_at_entry
