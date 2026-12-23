@@ -2,6 +2,10 @@
 
 Start with the [Lean package overview](../README.md) for the module map and verification commands. The repository-level [README](../../README.md) is the authoritative summary of proved results and limitations.
 
+## Specification map
+
+- [`spec/erc8441-spec-map.md`](spec/erc8441-spec-map.md) — ERC-8441 (`c5fab622`) clause by clause against the Lean development: what is proved, what holds only in the typed model, what is replayed on the pinned vectors, and what has no Lean counterpart.
+
 ## Proof explanations
 
 These notes explain results represented in the Lean development. The results remain conditional where their stated assumptions require it.

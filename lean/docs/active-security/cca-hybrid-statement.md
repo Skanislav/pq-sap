@@ -26,8 +26,8 @@ ANO_CCA(hybrid, A) ≤ ANO_CCA(leg 2, B_A)                 -- ciphertext-only (E
 ```
 
 All quantities are in `ℝ≥0∞`; the UKG term is `ENNReal.ofReal` of the in-tree `UKG_Advantage`.
-`B_A = reductionB` (`Hybrid/CCAHybridBound.lean:965`), `C_A = reductionC` (`Hybrid/CCAHybridBound.lean:1609`)
-and `D_A = reductionD` (`Hybrid/CCAHybridBound.lean:973`) are named programs. The query counts are `A`'s
+`B_A = reductionB` (`Hybrid/CCAHybridBound.lean:968`), `C_A = reductionC` (`Hybrid/CCAHybridBound.lean:1615`)
+and `D_A = reductionD` (`Hybrid/CCAHybridBound.lean:976`) are named programs. The query counts are `A`'s
 own direct combiner queries before (`qPre`) and after (`qPost`) the challenge, and its hybrid
 decapsulation queries before it (`qDpre`), stated as `MakesAtMostCombinerQueries`
 (`Hybrid/CCAHybridSim.lean:78`).
