@@ -30,7 +30,8 @@ status = "modelled"
 quotes = ["The seed can be stored in place of the decapsulation key and only expanded when needed."]
 claim = "the seed may be stored in place of the decapsulation key"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["Encapsulation is FIPS 203 `ML-KEM.Encaps(ek)` (Algorithm 20)."]
@@ -51,7 +52,8 @@ status = "modelled"
 quotes = ["We use the deterministic `ML-KEM.Encaps_internal(ek, m)` (Algorithm 17) only in the test vectors (Test Cases)."]
 claim = "`Encaps_internal(ek, m)` is used only in the test vectors"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["Decapsulation is FIPS 203 `ML-KEM.Decaps(dk, ct)`, or `ML-KEM.Decaps_internal` on a `dk` expanded from `(d, z)`."]

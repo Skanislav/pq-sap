@@ -68,7 +68,8 @@ status = "definitional"
 quotes = ["A sender MAY follow the view tag with the 56 bytes of token metadata ERC-5564 recommends."]
 claim = "a sender MAY follow the view tag with 56 bytes of token metadata"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["A scanner MUST read only `metadata[0]`, and MUST NOT skip an announcement because `metadata` is longer than one byte."]
@@ -104,4 +105,5 @@ status = "fixture"
 quotes = ["Meta-addresses are registered with ERC-6538 `registerKeys(3, meta)` (Section 2.3)."]
 claim = "meta-addresses are registered with `registerKeys(3, meta)`"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"

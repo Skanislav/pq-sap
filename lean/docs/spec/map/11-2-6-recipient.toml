@@ -2,19 +2,22 @@ title = "§2.6 Recipient"
 group = "§2.6 Recipient"
 within = "2.6 Recipient"
 note = '''
-The strongest statements are the kernel-checked V3-16 rows: one vector, two key pairs. There is no
-Lean definition of the stealth secret key and no general theorem that
-`(spending_sk + H(ss))·G = spending_pk + H(ss)·G` is the recipient's key pair; that identity is
-used only inside the unlinkability proofs (`Erc8441/AddressBlinding.lean secp256k1_blinding_hides_spendingKey`), not stated for the recipient. No declaration performs the
-address check, and no game gives an adversary a one-time key, an `ss`, or both, so the
-"never disclose both" rule and the delegated-scanner consequence have no Lean counterpart.
+`Erc8441/Erc8441Methods.lean computeStealthKey` derives the one-time key
+`(spending_sk + H(ss)) mod n` at the byte interface and returns it only after the address check of
+this section; `Erc8441/Erc8441Methods.lean masterOfStealthKey` subtracts the offset again. Both
+run over the `KemOps` parameter, because ML-KEM-1024 is not executable in Lean. The method's
+theorems give the returned key's address, not its point: no theorem states that the key's point
+is the sender's `stealth_pk`. The group identity `(spending_sk + H(ss))·G = spending_pk + H(ss)·G`
+is used inside the unlinkability proofs (`Erc8441/AddressBlinding.lean secp256k1_blinding_hides_spendingKey`)
+and checked on V3-16. No game gives an adversary a one-time key, an `ss`, or both; the "never
+disclose both" rule is out of scope, and `masterOfStealthKey` is the reason for it.
 '''
 
 [[row]]
 quotes = ["stealth_sk = (spending_sk + H(ss)) mod n"]
-claim = "`stealth_sk = (spending_sk + H(ss)) mod n` as a function of the recipient"
-lean = ""
-status = "not covered"
+claim = "`computeStealthKey` returns `(spending_sk + H(ss)) mod n` for the recipient's keys and the announcement; a key it returns, minus `H(ss)`, is the spending key"
+lean = "`Erc8441/Erc8441Methods.lean computeStealthKey`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
+status = "proved"
 
 [[row]]
 quotes = ["stealth_sk = (spending_sk + H(ss)) mod n"]
@@ -45,21 +48,22 @@ status = "fixture"
 
 [[row]]
 quotes = ["Before using or returning the key, the recipient MUST check that `address(stealth_sk·G)` equals the announced `stealthAddress`."]
-claim = "recipient MUST check `address(stealth_sk·G) = stealthAddress` before using or returning the key"
-lean = ""
-status = "not covered"
+claim = "`computeStealthKey` returns a key only when the key's address is the announced `stealthAddress`, and exactly when `checkStealthAddress` returns `true`"
+lean = "`Erc8441/Erc8441Methods.lean computeStealthKey_address_eq`; `Erc8441/Erc8441Methods.lean computeStealthKey_isOk_iff_checkStealthAddress`"
+status = "proved"
 
 [[row]]
 quotes = ["`spending_sk = (stealth_sk - H(ss)) mod n`"]
-claim = "`spending_sk = (stealth_sk - H(ss)) mod n`"
-lean = ""
-status = "not covered"
+claim = "`masterOfStealthKey` computes `(stealth_sk - H(ss)) mod n`; on a key `computeStealthKey` returns, with that payment's `ss`, it gives the master spending key"
+lean = "`Erc8441/Erc8441Methods.lean masterOfStealthKey`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
+status = "proved"
 
 [[row]]
 quotes = ["Implementations MUST NOT disclose both for the same payment."]
 claim = "implementations MUST NOT disclose a one-time key and its `ss` for the same payment"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 within = "2. schemeId 3"

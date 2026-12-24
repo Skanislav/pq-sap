@@ -4,7 +4,8 @@ note = '''
 No Lean statement uses a hardness assumption on secp256k1, so the hedge and the "harder of the
 two" claim have no counterpart: every bound in the repository is a reduction to ML-KEM-1024 terms
 with the ECDH leg as a free rider. Spending, ECDSA and schemeId 1 are outside the development.
-The two size rows are arithmetic identities, not statements about an encoder.
+The size row cites the encoder and decoder size theorems. The rows on `schemeId` 1, spending and
+the choice of parameter set are rationale and out of scope; the hedge rows are gaps.
 '''
 
 [[row]]
@@ -23,22 +24,25 @@ status = "not covered"
 quotes = ["Anyone who can compute discrete logarithms (i.e., with a cryptographically relevant quantum computer (CRQC) built in the future) can take each registered viewing key, recompute the shared secret for every announcement, and thus learn which recipient each payment went to.", "As such privacy loss is retroactive,"]
 claim = "schemeId 1 announcements are linkable, retroactively, by whoever computes discrete logarithms"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"
 
 [[row]]
 quotes = ["The scheme protects the announcement layer only. Spending stays vulnerable to a quantum attacker.", "Spending stays secp256k1 ECDSA on an ordinary EOA,"]
 claim = "the scheme protects the announcement layer only; spending stays secp256k1 ECDSA"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"
 
 [[row]]
 quotes = ["ML-KEM-1024 is the category 5 parameter set of FIPS 203.", "It keeps the largest margin of the three against improvements in lattice cryptanalysis,"]
 claim = "ML-KEM-1024 as the category 5 parameter set and its margin (Why ML-KEM-1024)"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"
 
 [[row]]
 quotes = ["1602 B per payment: an ephemeral public key, an ML-KEM ciphertext and a view tag", "1634 B, registered once via ERC-6538"]
-claim = "`1601 = 33 + 1568` and `1634 = 33 + 33 + 1568` (Abstract table)"
-lean = "`Erc8441/Erc8441Concrete.lean announcement_payload_length`; `Erc8441/Erc8441Concrete.lean meta_length`"
+claim = "the announcement's `epk ‖ ct` has 1601 bytes for a size-correct `ct` and its view tag 1 byte, 1602 in all; a meta-address the decoder accepts has 1634 bytes"
+lean = "`Erc8441/Scheme3Bytes.lean encodeEphemeralPubKey_size`; `Erc8441/Erc8441Concrete.lean viewTag_length`; `Erc8441/Scheme3Bytes.lean decodeMetaAddress_size`"
 status = "proved"

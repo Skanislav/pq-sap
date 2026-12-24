@@ -84,4 +84,5 @@ status = "proved"
 quotes = ["the wallet SHOULD perform the comparison in Section 2.5 before scanning and whenever the tracking key or meta-address changes."]
 claim = "the wallet SHOULD compare the recomputed `viewing_pk_ec` and `ek` with the registered values before scanning"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"

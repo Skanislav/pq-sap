@@ -42,7 +42,9 @@ corollaries discharge them.
 For a clause-by-clause reading of the ERC against the Lean declarations, open the
 **[annotated ERC-8441](https://skanislav.github.io/pq-sap/erc8441.html)**. The page shows what is
 proved, what holds only in the typed model, what is checked on the pinned vectors, and what has no
-Lean counterpart. It renders the pinned ERC text with every mapped passage highlighted by status.
+Lean counterpart. It marks out of scope the passages that are not statements a Lean proof could
+address: rationale, registry policy, implementation practice and figures from outside analyses.
+It renders the pinned ERC text with every mapped passage highlighted by status.
 Clicking a passage lists the map rows and the Lean statements they cite, linked to the source at
 the commit the page was built from.
 
@@ -95,7 +97,7 @@ hashes as random oracles.
 | [Active detection](#active-detection) | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
 | [Offset model](#offset-model) | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender |
 | [Wire and scanner](#wire-and-scanner) | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed. The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size. The byte sender of the passive-game bridge does not apply `ekCheck`; only `generateStealthAddress` does |
-| [Spec surface with no Lean counterpart](#spec-surface-with-no-lean-counterpart) | ERC §2.3 (registry and scheme selection) exists only as the ERC's text, and so do the wallet's SHOULD-level checks of §2.5; see the Gaps tab of the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) |
+| [Spec surface outside the model](#spec-surface-outside-the-model) | ERC §2.3 (registry and scheme selection) and the wallet's SHOULD-level checks of §2.5 concern the ERC-6538 registry, which the model does not contain; the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) marks them out of scope |
 | [Evidence limits](#evidence-limits) | 16 replay rows rest on `native_decide` and are not axiom-guarded. The fixture-sync check does not tie a value to the vector its theorem names |
 | [Side channels](#side-channels) | Primitive-level timing is not modelled. Every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the scan-stage bound. The hybrid stage bound is not instantiated at the ERC address check, which also needs the spending key |
 
@@ -423,7 +425,7 @@ key determines (`hm`, `hdecode`). `scanBytes_generateStealthAddress_hypotheses_i
 witnesses the hypotheses other than `hgen`, the success of `generateStealthAddress`.
 
 **Limits.** The wallet's SHOULD-level checks have no Lean counterpart
-([Spec surface with no Lean counterpart](#spec-surface-with-no-lean-counterpart)).
+([Spec surface outside the model](#spec-surface-outside-the-model)).
 
 ### Passive unlinkability (random-oracle hashes)
 
@@ -537,11 +539,13 @@ Packer injectivity holds only on size-correct domains
 ([Sizes and packing](#sizes-and-packing)). An implementation or an active game must therefore
 validate sizes (the FIPS 203 encapsulation-key check); no Lean game here enforces it.
 
-### Spec surface with no Lean counterpart
+### Spec surface outside the model
 
-ERC §2.3 (registry and scheme selection) exists only as the ERC's text, and so do the wallet's
-SHOULD-level checks of §2.5. See the Gaps tab of the
-[annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html).
+ERC §2.3 (registry and scheme selection) and the wallet's SHOULD-level checks of §2.5 concern the
+ERC-6538 registry, which the model does not contain. The
+[annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) marks these passages out of scope,
+together with rationale, implementation practice and figures from outside analyses. Its Gaps tab
+lists only the clauses that a Lean statement could address and does not.
 
 ### Evidence limits
 

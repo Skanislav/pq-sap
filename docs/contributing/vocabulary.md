@@ -24,6 +24,7 @@ This page records the project terms and the wording to avoid. The entries are ad
 | typed model, byte layer | The Lean-typed games, such as `Scheme3`, and the ERC's `ByteArray` functions in `Scheme3Bytes` | A result is read as a statement about the wire format |
 | wire conformance | Agreement of every byte-level behavior with the ERC. This repository does not establish it | A sentence suggests that a replay or byte-layer result implies it |
 | replay row, fixture | A theorem that evaluates one pinned vector, named `vNNN_…`. Kernel-checked rows are covered by the axiom guard, and `native_decide` rows are not | A row is cited as evidence |
+| not covered, out of scope | Two statuses of the spec map. A `not covered` row is a clause that a Lean statement could address and does not: a gap. An `out of scope` row is a passage that no Lean statement should address, with a `reason`: rationale, ecosystem policy, implementation or external assumption | A passage that Lean could state is called out of scope, or a passage outside the model is counted as a gap |
 | axiom guard | A `#guard_msgs` block in `Axioms.lean`. It checks the axioms a theorem depends on and not whether a hypothesis is true | A guard is cited as a proof of non-vacuity |
 | leg 1, leg 2 | The secp256k1 ECDH leg and the ML-KEM leg of the parallel hybrid | The leg is not clear from the context |
 | free rider | `CiphertextFreeRider`: a leg whose ciphertext does not depend on the recipient | The predicate is used without its definition |

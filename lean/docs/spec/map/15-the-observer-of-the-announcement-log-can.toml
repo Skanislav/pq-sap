@@ -21,7 +21,7 @@ challenge ciphertext.
 [[row]]
 quotes = ["As long as ML-KEM-1024 holds, an adversary who later gains access to a quantum computer still cannot tell from the public announcement log who was the receiver."]
 claim = "passive observer, every ERC hash a random oracle: the unlinkability advantage is at most two ML-KEM-1024 SPR bounds, two ML-KEM-1024 IND-CPA advantages of named reductions, `2·qC/2^256 + 2·qA/2^256` and `6·offsetBadRate`"
-lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le`; `Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le_sec2`"
+lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le`; `Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_unlinkAdvantage_le_sec2`; hypotheses jointly satisfiable, with each residual at its maximum, which makes none small (`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_hypotheses_inhabited`)"
 status = "modelled"
 
 [[row]]
@@ -30,12 +30,6 @@ within = "What this scheme protects, and what it does not"
 claim = "the game and its named reductions"
 lean = "`Erc8441/Scheme3ROM.lean romUnlinkExp`; `Erc8441/Scheme3ROMUnlink.lean romOwReduction`; `Erc8441/Scheme3ROMUnlink.lean romReducedAdv`"
 status = "definitional"
-
-[[row]]
-quotes = ["As long as ML-KEM-1024 holds, an adversary who later gains access to a quantum computer still cannot tell from the public announcement log who was the receiver."]
-claim = "the hypotheses of that bound hold together"
-lean = "`Erc8441/Scheme3ROMUnlink.lean erc8441_scheme3_rom_hypotheses_inhabited`"
-status = "proved"
 
 [[row]]
 quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256.", "cannot tell from the public announcement log who was the receiver"]

@@ -4,7 +4,8 @@ note = '''
 No theorem states that the recipient's `stealth_sk` is the secret key of the sender's
 `stealth_pk` for the ERC's functions: the identity `(s + t) • G = s • G + t • G` is used inside
 `Erc8441/AddressBlinding.lean secp256k1_blinding_hides_spendingKey` and is otherwise checked
-on V3-16 only. The recipient's derivation has no Lean function at all. The four differences are
+on V3-16 only. The recipient's derivation is `Erc8441/Erc8441Methods.lean computeStealthKey` (§2.6),
+whose theorems give the returned key's address, not its point. The four differences are
 visible in the definitions (the hybrid `ss` is hashed, SHA-256 under a domain separator, a
 separate view-tag digest, a range check), but `schemeId` 1 is not modelled, so nothing compares
 the two. When `spending_pk + H(ss)·G` is the identity the byte scanner skips (`skipAddress`) and
@@ -82,4 +83,5 @@ quotes = [
 ]
 claim = "the four differences from ERC-5564 `schemeId` 1"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"

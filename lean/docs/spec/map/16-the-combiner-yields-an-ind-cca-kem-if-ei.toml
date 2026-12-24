@@ -38,7 +38,7 @@ lean = "`Erc8441/Scheme3ROMUnlink.lean romOwReduction`; `Erc8441/Scheme3ROMUnlin
 status = "modelled"
 
 [[row]]
-quotes = ["The combiner is only run off-chain thus it can use SHA3-256"]
+quotes = ["hence `ss`'s security relies entirely on `ss_pq`, which relies on ML-KEM-1024's IND-CCA security and the combiner of Section 1.1."]
 claim = "passive, concrete SHA3-256: each `sharedSecretHiding` term is an IND-CPA advantage of the whole hybrid, not reduced further"
 lean = "`KEM/SharedSecretHiding.lean sharedSecretHiding_eq_indCpaAdvantage`"
 status = "modelled"

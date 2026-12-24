@@ -32,4 +32,5 @@ status = "modelled"
 quotes = ["A view tag derived from `ss_ec` alone would let scanners skip the decapsulation for 255 of 256 announcements.", "But a quantum adversary can compute `ss_ec` for every registered viewing key, so such a tag would let it rule out about 255 of 256 candidate recipients for each announcement, which is enough to deanonymise."]
 claim = "a tag derived from `ss_ec` alone is linkable by an adversary who computes `ss_ec`"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"

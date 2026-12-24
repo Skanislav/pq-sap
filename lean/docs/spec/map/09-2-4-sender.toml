@@ -41,7 +41,8 @@ quotes = [
 ]
 claim = "consequences of reuse (a repeated `epk` links announcements; a repeated `ss` merges payments)"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"
 
 [[row]]
 quotes = [
@@ -50,7 +51,8 @@ quotes = [
 ]
 claim = "randomness MUST come from a CSPRNG; the RBG strength FIPS 203 §3.3 requires"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["For `esk` it draws 32 bytes, and if they are not a valid scalar, discards them and draws again."]
@@ -165,7 +167,8 @@ status = "definitional"
 quotes = ["The sender MAY append ERC-5564's token metadata after the view tag."]
 claim = "the sender MAY append token metadata after the view tag"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["The sender learns `stealth_pk` but not `stealth_sk`."]
