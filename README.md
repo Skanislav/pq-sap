@@ -403,8 +403,8 @@ This probability bounds `keyCollisionProb` of the hybrid for every second leg.
 the ERC's byte interface. A malformed caller key is an error and a malformed announcement field a
 `false`. The check agrees with the scanner. A key that `computeStealthKey` returns has the
 announced address, and for a caller whose spending public key encodes its spending key it returns
-one exactly when the check says `true`. Some `ss` makes the key the master key; the statement does
-not name the payment's `ss`. The recipient matches the sender's own announcement, with the ECDH agreement
+one exactly when the check says `true`. The key minus `H(ss)`, for the secret `ss` the method
+derives from the announcement, is the master key. The recipient matches the sender's own announcement, with the ECDH agreement
 proved and the hypotheses witnessed.
 
 | Statement | Guarantee |
@@ -414,7 +414,7 @@ proved and the hypotheses witnessed.
 | `encodeEphemeralPubKey`, `encodeEphemeralPubKey_size`, `extract_ephemeralPubKey` | `ct` is carried in `ephemeralPubKey` |
 | `checkStealthAddress`, `scanBytes_eq_matched_iff_checkStealthAddress` | `checkStealthAddress` as a method: no `schemeId`, no `metadata`, no view-tag test; on an announcement whose `metadata[0]` is the derived view tag it agrees with the scanner |
 | `checkStealthAddress_isOk`, `checkStealthAddress_eq_ok_false_of_size_ne` | With well-formed caller keys the method answers for every announcement field, and a malformed `ephemeralPubKey` is `false`, not an error |
-| `computeStealthKey`, `computeStealthKey_isOk_iff_checkStealthAddress`, `computeStealthKey_address_eq`, `masterOfStealthKey_computeStealthKey` | `computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey` it returns one exactly when the check returns `true`; and some `ss` makes the key the master spending key, though the statement does not name the payment's `ss` |
+| `computeStealthKey`, `computeStealthKey_isOk_iff_checkStealthAddress`, `computeStealthKey_address_eq`, `masterOfStealthKey_computeStealthKey` | `computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey` it returns one exactly when the check returns `true`; and the key minus `H(ss)`, for the secret `ss` the method derives from the announcement, is the master spending key |
 | `decodeTrackingKey_eq_error_of_size_ne`, `decodeTrackingKey_eq_error_of_scalar`, `checkStealthAddress_eq_error_of_viewingKey`, `checkStealthAddress_eq_error_of_spendingPubKey`, `computeStealthKey_eq_error_spendingScalar` | The two methods fail, rather than return `false`, on a malformed `viewingKey`, `spendingPubKey` or `spendingKey` |
 | `computeStealthKey_eq_error_of_size_ne`, `computeStealthKey_address_eq` | `computeStealthKey` MUST fail on a malformed `ephemeralPubKey`, and a key it does return has the announced address |
 

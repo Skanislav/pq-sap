@@ -54,7 +54,7 @@ status = "proved"
 
 [[row]]
 quotes = ["`spending_sk = (stealth_sk - H(ss)) mod n`"]
-claim = "`masterOfStealthKey` computes `(stealth_sk - H(ss)) mod n`; for a key `computeStealthKey` returns, some `ss` makes it the master spending key (the theorem does not name the payment's `ss`)"
+claim = "`masterOfStealthKey` computes `(stealth_sk - H(ss)) mod n`; for a key `computeStealthKey` returns and the secret `ss` the method derives from the announcement, it gives the master spending key"
 lean = "`Erc8441/Erc8441Methods.lean masterOfStealthKey`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
 status = "proved"
 

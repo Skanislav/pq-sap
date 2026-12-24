@@ -52,7 +52,7 @@ status = "proved"
 
 [[row]]
 quotes = ["`computeStealthKey(stealthAddress, ephemeralPubKey, viewingKey, spendingKey)` implements Section 2.6."]
-claim = "`computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey`, it returns one exactly when the check returns `true`; and some `ss` makes the key the master spending key (the theorem does not name the payment's `ss`)"
+claim = "`computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey`, it returns one exactly when the check returns `true`; and the key minus `H(ss)`, for the secret `ss` the method derives from the announcement, is the master spending key"
 lean = "`Erc8441/Erc8441Methods.lean computeStealthKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_isOk_iff_checkStealthAddress`; `Erc8441/Erc8441Methods.lean computeStealthKey_address_eq`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
 status = "proved"
 
