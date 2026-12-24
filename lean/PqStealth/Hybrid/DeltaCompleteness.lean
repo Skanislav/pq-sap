@@ -11,13 +11,27 @@ reports an ML-KEM-768 decapsulation failure probability of `2⁻¹⁶⁴·⁸` (
 This generic module keeps the failure bound `δ` explicit (Xagawa, ePrint 2021/1323,
 Def. 2.8; the PKE form, Def. 2.2, is a different notion).
 
-* `KEM.DeltaCorrect kem δ` bounds the probability that the honest round trip fails;
-* `KEM.parallel_deltaCorrect` bounds the failure of a parallel hybrid by the sum of its legs'
-  failure bounds (a union bound over the two leg verdicts);
-* `StealthScheme.CompleteWithin` is δ-completeness of a stealth scheme, and
-  `completeWithin_ofKEMFull` derives it from `KEM.DeltaCorrect`.
-
 Nothing here assumes the failure bound is small; `δ` is a parameter.
+
+## Main definitions
+
+* `PqStealth.KEM.DeltaCorrect`: the honest encapsulate/decapsulate round trip fails with
+  probability at most `δ`
+* `PqStealth.StealthScheme.CompleteWithin`: an honest announcement is missed with probability at
+  most `δ`
+
+## Main statements
+
+* `PqStealth.KEM.deltaCorrect_one`: every KEM is `1`-correct
+* `PqStealth.KEM.parallel_deltaCorrect`: the hybrid's failure probability is at most the sum of
+  the legs' failure bounds
+* `PqStealth.completeWithin_ofKEMFull`: a recipient misses their announcement with probability at
+  most the KEM's decapsulation failure `δ`
+
+## References
+
+* [FIPS203]: the ML-KEM-768 decapsulation failure probability of Table 1
+* [Xag22]: δ-correctness of a KEM (Def. 2.8)
 -/
 
 open OracleComp OracleSpec ENNReal

@@ -8,6 +8,11 @@ The real CCA game of the hybrid KEM, run over the lazily sampled combiner and th
 public-randomness lift, equals the simulator's real run `gameReal` with the cache
 and the simulator state threaded through. The lemmas here are the per-phase
 bridges and the keygen/encaps/post-challenge reductions that give `key_real`.
+
+## Main statements
+
+* `PqStealth.KEM.key_real`: the hybrid's real ANO game equals `gameReal` mapped to hidden-bit win
+  and final combiner table
 -/
 
 

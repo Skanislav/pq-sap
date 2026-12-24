@@ -7,32 +7,72 @@ import PqStealth.Erc8441.Secp256k1ScalarMul
 The executable byte functions of ERC-8441 schemeId 3 (ML-KEM-1024 profile) that sit between the
 wire and the typed scheme-3 model of `Scheme3` / `Scheme3Secp256k1Concrete`:
 
-* `decodeMetaAddress` / `encodeMetaAddress` (§2.2): exactly 1634 bytes, split 33 / 33 / 1568,
-  both points through the SEC1 decoder `decompressPoint`, the encapsulation key as
-  `t̂ ‖ ρ` (1536 + 32 bytes). `decodeMetaAddress_eq_some_iff`: under `Nat.Prime p` the decoder
-  accepts exactly the encodings of meta-addresses with two affine points and a size-correct key.
-* `ekCheck` (FIPS 203 §7.2): VCVio's `encapsulationKeyCheck` at ML-KEM-1024, which re-encodes the
-  decoded `t̂` and compares (FFI-free); `ekCheck_keygenInternal` says honest keys pass. Nothing
-  in this layer applies it: `decodeMetaAddress` checks lengths and points only, so a decoded
-  key may fail `ekCheck`, where the reference sender rejects such a key.
-* `seedSplit` (§2.1): the 128-byte seed envelope with its length, equality and scalar-range
-  rejections, in the reference implementation's order.
-* `offsetOfBase` (§1): the range check on a supplied base; `offsetScalar_eq_offsetOfBase` ties
-  it to `offsetScalar` without changing that definition.
+* The meta-address codec (§2.2): exactly 1634 bytes, split 33 / 33 / 1568, both points through
+  the SEC1 decoder `decompressPoint`, the encapsulation key as `t̂ ‖ ρ` (1536 + 32 bytes). Under
+  `Nat.Prime p` the decoder `decodeMetaAddress` accepts exactly the encodings of meta-addresses
+  with two affine points and a size-correct key.
+* The modulus check on an encapsulation key (FIPS 203 §7.2): VCVio's `encapsulationKeyCheck` at
+  ML-KEM-1024, which re-encodes the decoded `t̂` and compares (FFI-free); honest keys pass it.
+  Nothing in this layer applies it: `decodeMetaAddress` checks lengths and points only, so a
+  decoded key may fail the check, where the reference sender rejects such a key.
+* The seed envelope (§2.1): 128 bytes, with its length, equality and scalar-range rejections, in
+  the reference implementation's order.
+* The offset range check on a supplied base (§1), tied to `offsetScalar` without changing that
+  definition.
 * The announcement codec (§2.3): the 1601-byte `ephemeralPubKey = epk ‖ ct`, the view tag as
-  `metadata[0]`, the 20-byte address (`encodeAnnouncement`, `decodeAnnouncement`).
-* `scanBytes` (§2.5, §2.7): the recipient's scanner. It dispatches on the announcement's
-  schemeId before parsing anything (`scanBytes_of_schemeId_ne`) and never infers the KEM from a
-  length; then entry checks, ECDH, ML-KEM decapsulation (a parameter `decapsPq`), the combiner,
-  the view tag, the range-checked offset and the address, with a distinct skip per stage (a
-  wrong length and an invalid `epk` are both `skipEntry`; an identity stealth point and an
-  address mismatch are both `skipAddress`).
+  `metadata[0]`, the 20-byte address (`decodeAnnouncement`).
+* The recipient's scanner (§2.5, §2.7). It dispatches on the announcement's schemeId before
+  parsing anything and never infers the KEM from a length; then entry checks, ECDH, ML-KEM
+  decapsulation (a parameter `decapsPq`), the combiner, the view tag, the range-checked offset
+  and the address, with a distinct skip per stage (a wrong length and an invalid `epk` are both
+  `skipEntry`; an identity stealth point and an address mismatch are both `skipAddress`).
 
 Points are computed on coordinates (`Secp256k1ScalarMul.addC`, `mulC`), which the kernel can
 evaluate; `Scheme3BytesGame` carries them to Mathlib's group law. ML-KEM decapsulation is a
 parameter because the pinned hashes are FFI `@[extern] opaque`: the game bridge instantiates it
 with `MLKEM.decapsInternal`, the fixture replay with the fixture's `ss_pq`. Nothing here claims
 full ERC wire conformance.
+
+## Main definitions
+
+* `PqStealth.Erc8441.scanBytes`: the ERC-8441 scheme-3 scanner on bytes.
+* `PqStealth.Erc8441.ekCheck`: the FIPS 203 modulus check on an encapsulation key: every 12-bit
+  coefficient is below `q`.
+* `PqStealth.Erc8441.offsetOfBase`: the ERC's scalar range check on a big-endian base:
+  `0 < base < n`, otherwise a failure.
+* `PqStealth.Erc8441.seedSplit`: the seed envelope (§2.1):
+  `seed = spending_seed ‖ viewing_ec_seed ‖ d ‖ z`, 32 bytes each.
+* `PqStealth.Erc8441.encodeEphemeralPubKey`: `ephemeralPubKey = epk ‖ ct`: 33 + 1568 bytes.
+* `PqStealth.Erc8441.encodeAnnouncement`: the scheme-3 wire form of a typed announcement:
+  schemeId 3, the view tag as the whole metadata.
+* `PqStealth.Erc8441.scanFromSecret`: the stages after the entry checks: view tag, range-checked
+  offset, stealth point and address.
+* `PqStealth.Erc8441.encodeMetaAddress`: `spending_pk ‖ viewing_pk_ec ‖ ek`, 33 + 33 + 1568
+  bytes.
+
+## Main statements
+
+* `PqStealth.Erc8441.decodeMetaAddress_size`: whatever `decodeMetaAddress` accepts has exactly
+  1634 bytes.
+* `PqStealth.Erc8441.decodeMetaAddress_eq_some_iff`: under `Nat.Prime p`, the decoder accepts
+  exactly the canonical encodings (two affine points, a size-correct key).
+* `PqStealth.Erc8441.ekCheck_keygenInternal`: honestly generated keys pass `ekCheck`.
+* `PqStealth.Erc8441.extract_ephemeralPubKey`: for a size-correct ciphertext, bytes `[0, 33)` of
+  `encodeEphemeralPubKey c` are `compressBytes c.ephemeralPub` and bytes `[33, 1601)` are
+  `ctBytes c.kemCiphertext`.
+* `PqStealth.Erc8441.scanBytes_of_schemeId_ne`: any schemeId other than 3 is rejected whatever
+  the bytes.
+* `PqStealth.Erc8441.offsetScalar_eq_offsetOfBase`: `offsetScalar` is the range check applied to
+  the SHA-256 base.
+* `PqStealth.Erc8441.seedSplit_eq_ok`: accepted seeds have 128 bytes and secrets in
+  `[1, n − 1]`.
+* `PqStealth.Erc8441.encodeEphemeralPubKey_size`: for a size-correct ciphertext,
+  `encodeEphemeralPubKey c` has 1601 bytes.
+
+## References
+
+* [FIPS203]: the encapsulation-key modulus check and the ML-KEM-1024 sizes.
+* [SEC1]: the compressed encoding of the two public keys and `epk`.
 -/
 
 open MLKEM MLKEM.Concrete
@@ -336,7 +376,7 @@ theorem decodeMetaAddress_eq_some_iff (hp : Nat.Prime Secp256k1.p) {b : ByteArra
 /-! ## The encapsulation-key check (FIPS 203 §7.2) -/
 
 /-- The FIPS 203 modulus check on an encapsulation key: decoding `t̂` and re-encoding it gives the
-same bytes, i.e. every 12-bit coefficient is below `q`. FFI-free. `decodeMetaAddress` does not
+same bytes, that is, every 12-bit coefficient is below `q`. FFI-free. `decodeMetaAddress` does not
 apply it. -/
 def ekCheck (e : Ek1024) : Bool := MLKEM.encapsulationKeyCheck mlkem1024Encoding e
 
@@ -465,10 +505,13 @@ def decodeAnnouncement (w : WireAnnouncement) : Option Erc8441Announcement :=
       (⟨P, ctOfBytes (w.ephemeralPubKey.extract 33 1601)⟩, (w.metadata.extract 0 1, w.stealthAddress))
   else none
 
+/-- For a size-correct ciphertext, `encodeEphemeralPubKey c` has 1601 bytes. -/
 theorem encodeEphemeralPubKey_size {c : Scheme3Ciphertext Secp256k1Point Ct1024}
     (hc : c.kemCiphertext ∈ mlkem1024WellFormedCt) : (encodeEphemeralPubKey c).size = 1601 := by
   rw [encodeEphemeralPubKey, ByteArray.size_append, compressBytes_size, ctBytes_size hc]
 
+/-- For a size-correct ciphertext, bytes `[0, 33)` of `encodeEphemeralPubKey c` are
+`compressBytes c.ephemeralPub` and bytes `[33, 1601)` are `ctBytes c.kemCiphertext`. -/
 theorem extract_ephemeralPubKey {c : Scheme3Ciphertext Secp256k1Point Ct1024}
     (hc : c.kemCiphertext ∈ mlkem1024WellFormedCt) :
     (encodeEphemeralPubKey c).extract 0 33 = compressBytes c.ephemeralPub ∧

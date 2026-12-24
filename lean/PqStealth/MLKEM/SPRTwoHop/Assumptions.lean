@@ -7,6 +7,11 @@ import VCVio.ProgramLogic.Tactics
 # Named MLWE assumptions and the three-MLWE bound
 
 Assumption records for the non-MLWE residuals, the key-restoration reduction `keyRestorationAdv`, the bounds `sprAdv_le_mlwe` and `sprAdv_le_three_mlwe`, and an inhabitance witness for the latter's hypotheses.
+
+## Main definitions
+
+* `PqStealth.keyIdealization`: the key-only idealization residue: ideal keys for both recipients
+  against real ML-KEM key generation
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete ENNReal

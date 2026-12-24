@@ -72,7 +72,7 @@ terms above. No unconditional number for `badOther` exists at this level of abst
 
 ## Not done
 
-* A bound on `Pr[uAcc]`, and a model of `jReject` (e.g. as a random function) to evaluate
+* A bound on `Pr[uAcc]`, and a model of `jReject` (for example, as a random function) to evaluate
   `JPred_Advantage`.
 * A corollary composing `UKG_Advantage_le_jpred` (generic in the ML-KEM parameters) with
   `mlkem1024_hybrid_ANO_CCA_Advantage_le`; the hybrid bound keeps `UKG_Advantage` as a term.

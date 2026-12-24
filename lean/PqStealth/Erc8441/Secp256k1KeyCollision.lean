@@ -13,18 +13,26 @@ two-leg hybrid agree on both public keys. It is one term of the hybrid ANO-CCA b
 * `secp256k1KEM_keygen_pk_eq_le`: two independent key generations of `secp256k1KEM` give the same
   public key with probability at most `1 / (n - 1)`. The secret is uniform on the `n - 1` nonzero
   scalars and `r ↦ r • G` is injective (`smul_generator_injective`).
-* `secp256k1KEM_keyCollisionProb_le`: hence `keyCollisionProb (secp256k1KEM …) kem₂ ≤ 1 / (n - 1)`
-  for every second leg. The second leg contributes the factor of its own public-key collision
-  probability (`secp256k1KEM_keyCollisionProb_le_mul`); that factor is `1` for a leg whose public
-  key is constant, so `1 / (n - 1)` is the best bound that does not depend on the second leg.
-* `mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision`: the secp256k1 ‖ ML-KEM-1024 ANO-CCA bound
-  with the key-collision term replaced by `1 / (n - 1)`.
-* `erc8441_scheme3_rom_falsePositiveRate_le_sec2`: the random-oracle false-positive bound of
-  `Scheme3ROMDetection` with the key-collision term replaced by `1 / (n - 1)` and the SEC 2 facts
-  supplied by `Secp256k1Sec2`.
+* `secp256k1KEM_keyCollisionProb_le_mul`: the second leg contributes the factor of its own
+  public-key collision probability. That factor is `1` for a leg whose public key is constant, so
+  `1 / (n - 1)` is the best bound that does not depend on the second leg.
 
 `hp`, `hord` and `hn` are the SEC 2 facts, kept as parameters as in `Secp256k1KEM`. No ML-KEM-1024
 value is proved here: the ML-KEM-1024 public-key collision probability is bounded by `1`.
+
+## Main statements
+
+* `PqStealth.Erc8441.secp256k1KEM_keyCollisionProb_le`:
+  `keyCollisionProb (secp256k1KEM …) kem₂ ≤ 1 / (n - 1)` for every second leg.
+* `PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le_sec2`: the random-oracle
+  false-positive bound with key-collision term `1 / (n - 1)` and the SEC 2 facts discharged.
+* `PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_keyCollision`:
+  `mlkem1024_hybrid_ANO_CCA_Advantage_le` with `keyCollisionProb` replaced by `1 / (n - 1)`; the
+  ML-KEM-1024 terms, `γ` and `δ₂` stay open.
+
+## References
+
+* [SEC2]: the secp256k1 group order `n` and the facts `hp`, `hord` and `hn`.
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

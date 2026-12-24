@@ -7,23 +7,23 @@ import VCVio.OracleComp.QueryTracking.RandomOracle.Encoded
 Bridges between the byte layer of `Scheme3Bytes` and the typed scheme-3 model at the ERC-8441
 byte functions (`erc8441Hybrid1024`, `Scheme3Secp256k1Concrete`):
 
-* **Scanner** (`scanBytes_encodeAnnouncement_eq_matched_iff`): with ML-KEM decapsulation
+* **Scanner**: with ML-KEM decapsulation
   `MLKEM.decapsInternal`, the byte scanner run on the wire encoding of a typed announcement
   reports `matched` exactly when the typed scheme-3 scan finds the hybrid secret `k` and the
   announcement's view tag and address are those of `k`, and moreover the ERC's offset of `k` is
   valid and the stealth point is not the identity. The last two conditions are the ERC's skips
   that the model's total offset (`offsetTotal`) and total address (`ethAddress`) do not have.
   `scan_erc8441_eq` computes the typed scan.
-* **Combiner** (`scanSecret_eq_concreteCombine`): the bytes `scanBytes` hashes are the
+* **Combiner**: the bytes `scanBytes` hashes are the
   `concreteCombine secp256k1Packers1024 erc8441Ds` preimage of the decoded values, and decoded
   keys and ciphertexts lie in the size-correct domains on which the packers are injective
   (`decodeMetaAddress_sound`, `decodeAnnouncement_sound`).
 * **Passive game** (`unlinkAdvantage_onBytes_eq`): the unlinkability game in which keys are
   published as 1634-byte meta-addresses, the sender decodes the registered bytes, and the
-  adversary sees bytes, has the typed advantage of the named adversary `byteAdvTyped badv`;
-  `erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le` carries the ERC-8441 capstone bound to it.
+  adversary sees bytes, has the typed advantage of the named adversary `byteAdvTyped badv`, so
+  the ERC-8441 capstone bound applies to it at that adversary.
 
-* **Combiner random oracle on bytes** (`erc8441_combiner_bytesRO_evalDistEq_typedRO`): modelling
+* **Combiner random oracle on bytes**: modelling
   SHA3-256 as one random oracle on the byte strings it hashes (`erc8441CombinerEncoding`, an
   instance of VCVio's `RandomOracleEncoding`), a computation whose typed combiner queries all have
   a size-correct key and ciphertext (`Erc8441CombinerQueryInDomain`) has the same output
@@ -39,6 +39,37 @@ is a statement inside the random oracle model), and the ML-KEM primitives stay t
 combiner bridge does not cover a computation that makes a typed query with a key or ciphertext
 of another size: the packers pad and truncate, so such a query shares its byte preimage with a
 size-correct one, which is a clash.
+
+## Main definitions
+
+* `PqStealth.StealthScheme.onBytes`: a scheme on the typed meta-addresses and announcements, run
+  on their bytes.
+* `PqStealth.Erc8441.byteAdvTyped`: the named reduction: a byte-level unlinkability adversary as
+  a typed one.
+* `PqStealth.Erc8441.mlkem1024DecapsInternal`: ML-KEM-1024 `Decaps_internal` with the pinned
+  primitives.
+* `PqStealth.Erc8441.erc8441CombinerEncoding`: SHA3-256 on byte strings as one random oracle
+  `ByteArray →ₒ SharedSecret`, encoding the typed combiner oracle.
+* `PqStealth.Erc8441.Erc8441CombinerQueryInDomain`: the queries that are not a typed combiner
+  query with a key or ciphertext of the wrong size.
+
+## Main statements
+
+* `PqStealth.Erc8441.scanSecret_eq_concreteCombine`: the scanner's `ss` is the typed combiner's
+  output, on an affine `epk` and size-correct `ek` and `ct`.
+* `PqStealth.Erc8441.decodeAnnouncement_sound`: decoded announcements carry an affine `epk` and
+  a size-correct ciphertext, and re-encode to the wire bytes.
+* `PqStealth.Erc8441.decodeMetaAddress_keygen_erc8441`: when the spending-key generator avoids
+  the identity, honestly generated meta-addresses decode back from their bytes.
+* `PqStealth.Erc8441.erc8441_combiner_bytesRO_evalDistEq_typedRO`: for in-domain typed combiner
+  queries, the byte random oracle gives the typed world's output distribution.
+* `PqStealth.Erc8441.scanFromSecret_eq_matched_iff`: `scanFromSecret` matches exactly when the
+  tag, offset-validity, non-identity and address checks pass, on the group.
+* `PqStealth.Erc8441.scanBytes_encodeAnnouncement_eq_matched_iff`: on `encodeAnnouncement ann`,
+  `scanBytes` reports `matched` iff the typed scan matches and neither ERC skip applies.
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_byteUnlinkAdvantage_le`: the byte-level
+  unlinkability game has the capstone bound at `byteAdvTyped badv`, with the same residual terms.
+* `PqStealth.Erc8441.toXY_zmod_smul`: `ZMod n` scalars act through their value.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete

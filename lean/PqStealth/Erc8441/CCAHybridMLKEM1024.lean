@@ -26,6 +26,28 @@ by the same terms at its embedded CCA adversary. The scan-stage corollaries
 stage-oracle adversary (`ScannerTiming`), which models scanner timing under data-independent
 primitives. `mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2` discharges the SEC 2 facts with
 `Secp256k1Sec2`.
+
+## Main statements
+
+* `PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le`: the key-revealing ANO-CCA advantage bound; the
+  ML-KEM-1024 terms, `γ` and `δ₂` stay open
+* `PqStealth.mlkem1024_hybrid_ANO_PCA_Advantage_le`: the ANO-PCA advantage is at most the ANO-CCA
+  bound at the embedded CCA adversary
+* `PqStealth.mlkem1024_hybrid_ANO_STAGE_Advantage_le`: the ANO-STAGE advantage is at most the
+  ANO-CCA bound at the embedded CCA adversary
+* `PqStealth.KEM.hybrid_ANO_PCA_Advantage_le`: the CCA bound of the embedding
+  `adv.toANO_CCA.toUpstream` bounds a match-oracle (ANO-PCA) adversary
+* `PqStealth.mlkem1024KEM_decapsFn`: the ML-KEM-1024 decapsulation is the deterministic function
+  `mlkem1024Decaps`
+* `PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited`: the hypotheses of the ANO-CCA bound
+  hold together, given the SEC 2 facts
+* `PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2`: `mlkem1024_hybrid_ANO_CCA_Advantage_le`
+  with `Nat.Prime p`, `PointOrderDividesN` and `Nat.Prime n` supplied by `Secp256k1Sec2`
+
+## References
+
+* [FIPS203]: the ML-KEM-1024 KEM used as leg 2
+* [SEC2]: the secp256k1 domain parameters of the ECDH leg
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

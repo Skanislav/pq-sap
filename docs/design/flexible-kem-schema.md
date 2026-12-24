@@ -13,7 +13,7 @@ describes, and it is the shape `lean/PqStealth/KEM/KEMProfile.lean` implements.
 
 ## 1. The four questions a KEM must answer to receive
 
-A stealth-address scheme uses its KEM for exactly four things in order to
+A stealth-address scheme uses its KEM for exactly four things to
 *receive*. Each is a question with a precise answer, and each answer can be
 *supplied* by any KEM meeting the corresponding condition. (A fifth question
 arises on the spend side for schemes that derive a lattice key — see the scope

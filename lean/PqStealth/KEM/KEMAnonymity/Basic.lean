@@ -27,10 +27,10 @@ under explicit runtime-coherence hypotheses (`heval_pure/bind/liftProbComp`,
 and `hnf` totality on `Bool` computations) — the same pattern VCVio's
 KEM+DEM reduction carries.
 
-These are the local stand-ins for upstream `Verified-zkEVM/VCVio#848`; if that
-lands, this section is what gets upstreamed and replaced. The unlinkability
-chain still bottoms out in the CPA anonymity term `anonAdvantage`; the CCA
-variant here is the deployed-adversary refinement.
+VCVio's `KEMScheme.ANO_CPA_Game` and `ANO_CCA_Game` give the adversary the
+encapsulated key after the challenge; these games are ciphertext-only, and
+`UpstreamANO` relates the two. The unlinkability chain bottoms out in the CPA anonymity term
+`anonAdvantage`; the CCA variant here is the deployed-adversary refinement.
 `ANO_CCA_Advantage_le_of_spr_full` extends the bound to the **full CCA
 adversary** — one that queries the decapsulation oracle: the hidden-bit
 decomposition and SPR triangle were generic in the adversary all along.
@@ -42,6 +42,15 @@ key-generation); the CCA context instead needs an SPR-CCA bound, whose paper for
 FIPS 203 does not use.
 `anonymity → MLWE` for ML-KEM is the open piece (`AnonymityFromSPR`).
 
+## Main definitions
+
+* `PqStealth.KEM.anonAdvantage`: anonymity advantage
+
+## Main statements
+
+* `PqStealth.probOutput_true_eq_one_of_imp`: transfer a probability-one Boolean verdict along a
+  pointwise implication
+
 ## Layout
 
 * `KEMAnonymity.Basic` (this file): `KEM`, correctness, and the CPA anonymity game `anonAdvantage`;
@@ -49,6 +58,12 @@ FIPS 203 does not use.
 * `KEMAnonymity.SPRReduction`: ANO-CCA advantage is at most the sum of two per-branch SPR terms;
 * `KEMAnonymity.StealthScheme`: `StealthScheme.ofKEM` / `ofKEMFull` and the unlinkability decomposition;
 * `KEMAnonymity.Runtime`: the `probComp` runtime coherence bundle.
+
+## References
+
+* [FIPS203]: ML-KEM and its SXY transform
+* [Xag22]: Theorem 4.1, the SPR-CCA bound for the SXY transform
+* [MX23]: the analogous bound for round-3 Kyber's `K = H(K̄, H'(c))` shape
 -/
 
 open OracleComp OracleSpec MeasureTheory
@@ -67,8 +82,8 @@ abbrev KEM (PK SK C K : Type) := KEMScheme ProbComp K PK SK C
 /-! ## A `Pr{let x ← …}[x = true] = 1` transfer lemma -/
 
 /-- Transfer a probability-one Boolean verdict along a pointwise implication:
-VCVio's `prEvent_mono` read through `prEvent_map`. Used to derive detection
-completeness from the strictly stronger verdict of KEM correctness. -/
+VCVio's `prEvent_mono` read through `prEvent_map`. It turns the strictly stronger
+verdict of KEM correctness into detection completeness. -/
 theorem probOutput_true_eq_one_of_imp {α : Type} (oa : ProbComp α) {p q : α → Bool}
     (h : ∀ a ∈ support oa, p a = true → q a = true)
     (hp : Pr{let x ← (do let a ← oa; pure (p a))}[x = true] = 1) :

@@ -7,7 +7,19 @@ import VCVio.OracleComp.EvalDist.AnswerMeasure
 /-!
 # ANO-CPA and ANO-CCA oracle games
 
-The two-phase recipient-anonymity games `ANO_CPA_*` and `ANO_CCA_*` over one decapsulation oracle shared by both recipients, the oracle-ignoring embedding `ANO_Adversary.toANO_CCA`, and its simulation lemmas.
+The two-phase recipient-anonymity games `ANO_CPA_*` and `ANO_CCA_*` over one decapsulation oracle shared by both recipients, the oracle-ignoring embedding of a CPA adversary into the CCA game, and its simulation lemmas.
+
+## Main definitions
+
+* `PqStealth.KEM.ANO_CPA_Advantage`: bias of the hidden-bit ANO-CPA guessing game
+* `PqStealth.KEM.ANO_CCA_Advantage`: bias of the hidden-bit ANO-CCA guessing game
+* `PqStealth.KEM.anoPreChallengeImpl`: real decapsulation under the selected key
+* `PqStealth.KEM.anoPostChallengeImpl`: the challenge ciphertext maps to `none` under either key
+* `PqStealth.KEM.ANO_Adversary.toANO_CCA`: embeds a CPA adversary by ignoring the oracle
+
+## Main statements
+
+* `PqStealth.KEM.simulateQ_toANO_CCA`: the game handler composed with the lift is the identity
 -/
 
 open OracleComp OracleSpec MeasureTheory
@@ -18,8 +30,8 @@ namespace KEM
 
 /-! ## Recipient anonymity as a security game
 
-Two variants, mirroring VCVio's `IND-CPA` / `IND-CCA` split and held back from
-upstream until `Verified-zkEVM/VCVio#848` lands.
+Two variants, mirroring VCVio's `IND-CPA` / `IND-CCA` split. VCVio's own
+`KEMScheme.ANO_*` games are key-revealing (see `UpstreamANO`).
 
 * **ANO-CPA** is the hidden-bit key-privacy game already proved above as
   `AnonExp` / `anonAdvantage`; this section adds the two-phase
@@ -198,7 +210,9 @@ theorem simulateQ_toANO_CCA {ι : Type} {spec : OracleSpec ι} {K C : Type}
     simp only [QueryImpl.compose, QueryImpl.id']
     change simulateQ (QueryImpl.id' spec + impl₂)
       (liftM (liftM (spec.query t) : OracleQuery (anonOracleSpec spec C K) _)) = _
-    simp [simulateQ_query]
+    simp only [OracleQuery.liftM_add_left_query, simulateQ_query, OracleQuery.input_query,
+      add_apply_inl, OracleQuery.cont_query, QueryImpl.add_apply_inl, QueryImpl.id'_apply, id_map,
+      QueryImpl.liftTarget_apply, QueryImpl.id_apply]
   rw [this, simulateQ_id']
 
 /-- Pre-challenge phase of the oracle-ignoring adversary is exactly the CPA

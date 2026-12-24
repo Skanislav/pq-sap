@@ -15,13 +15,16 @@ Unlike `dhShapeKEM`, whose `decaps` is `pure none`, this leg has a real decapsul
 meaningful inhabitant of the hybrid theorems' leg-1 hypotheses (`CiphertextFreeRider`, deterministic
 decapsulation, public-key consistency). Nothing in the development instantiates it yet. It accepts
 every group element as a ciphertext, the identity included, with no point validation, which a real
-secp256k1 decapsulation rejects. Proved here, with no security claim:
+secp256k1 decapsulation rejects. The statements of this module make no security claim.
 
-* `ecdhKEM_deterministic`: decapsulation is a function of `(sk, c)`;
-* `ecdhKEM_pkConsistent`: a key pair's secret reconstructs its public key;
-* `ecdhKEM_freeRider`: the ciphertext marginal does not depend on the recipient key
-  (`CiphertextFreeRider`);
-* `ecdhKEM_correctOnSupport`: honest decapsulation recovers the encapsulated secret.
+## Main statements
+
+* `PqStealth.KEM.ecdhKEM_deterministic`: decapsulation is a function of `(sk, c)`
+* `PqStealth.KEM.ecdhKEM_pkConsistent`: the public key a secret reconstructs (`sk • g`) is the one
+  `keygen` produced it with
+* `PqStealth.KEM.ecdhKEM_freeRider`: the ciphertext marginal `r • g` does not depend on the
+  recipient key
+* `PqStealth.KEM.ecdhKEM_correctOnSupport`: honest decapsulation recovers the encapsulated secret
 -/
 
 open OracleComp OracleSpec

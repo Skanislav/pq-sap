@@ -7,7 +7,25 @@ import VCVio.OracleComp.EvalDist.AnswerMeasure
 /-!
 # The KEM-based stealth scheme
 
-`StealthScheme.ofKEM` and `StealthScheme.ofKEMFull`, the equality of unlinkability and KEM anonymity for the former, and the shared-secret-hiding / key-independence / anonymity decomposition `unlinkAdvantage_ofKEMFull_le` for the latter.
+`StealthScheme.ofKEM` and the full-announcement scheme, the equality of unlinkability and KEM
+anonymity for the former, and the shared-secret-hiding / key-independence / anonymity
+decomposition of unlinkability for the latter.
+
+## Main definitions
+
+* `PqStealth.sharedSecretHiding`: shared-secret-hiding advantage on branch `b`: real shared
+  secret versus a fresh random key
+* `PqStealth.auxKeyIndependence`: with the shared secret idealized, whether the auxiliary data
+  betrays which public key built it
+* `PqStealth.StealthScheme.ofKEMFull`: stealth scheme from a KEM with a full announcement:
+  ciphertext plus `auxGen sharedSecret pk`
+
+## Main statements
+
+* `PqStealth.perfectlyComplete_ofKEMFull`: a recipient always detects an announcement addressed
+  to them, given only VCVio's `KEMScheme.PerfectlyCorrect`
+* `PqStealth.unlinkAdvantage_ofKEMFull_le`: unlinkability is bounded by anonymity,
+  `auxKeyIndependence`, and one shared-secret-hiding term per branch
 -/
 
 open OracleComp OracleSpec MeasureTheory

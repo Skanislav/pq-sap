@@ -39,6 +39,21 @@ point (`prEvent_romRun_query_le` and its Boolean form `prEvent_romRun_query_fst_
 hidden-seed coupling `SecretEncoding.prEvent_realImpl_le_or`), a pathwise bound on the number of
 cached points of a set (`encard_cached_le_of_isQueryBoundP`), and the resulting union bound for a
 point drawn independently of the run (`prEvent_romRun_cached_le`).
+
+## Main definitions
+
+* `PqStealth.Erc8441.romScan`: the ROM scanner (ERC-8441 §2.7), which skips an invalid offset.
+* `PqStealth.Erc8441.romHashSpec`: the three ERC-8441 hashes as random oracles: combiner, view
+  tag with offset digest, address.
+* `PqStealth.Erc8441.romAnnounce`: the ROM sender, with at most `fuel + 1` attempts; the last is
+  published at offset `0`.
+* `PqStealth.Erc8441.romUnlinkExp`: the ROM unlinkability game: two honest recipients, a hidden
+  bit, one announcement, the adversary's guess.
+* `PqStealth.Erc8441.romUnlinkAdvantage`: the ROM unlinkability advantage: the bias of
+  `romUnlinkExp`.
+* `PqStealth.Erc8441.offsetOfDigest`: the offset of a 256-bit digest, valid iff the digest is in
+  `(0, n)`.
+* `PqStealth.Erc8441.romFalsePositiveRate`: the ROM false-positive rate.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete MeasureTheory

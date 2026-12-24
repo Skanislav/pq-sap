@@ -43,6 +43,41 @@ byte-to-game equivalence.
 The concrete SHA3-256 function is deterministic. Witnesses here use fixed-width byte vectors for
 points and ECDH values; compressed-point packers are in `Scheme3Secp256k1Concrete`. Neither the
 membership of all queries in the size-correct domain nor a byte-to-tuple game equivalence is proved.
+
+## Main definitions
+
+* `PqStealth.Erc8441.CombinerPackers.InjOn`: the packers are injective where the protocol needs
+  them
+* `PqStealth.Erc8441.vecToByteArray`: a fixed-width byte vector as a `ByteArray`
+* `PqStealth.Erc8441.concreteCombine`: the ERC-8441 combiner at the type of the abstract `combine`
+* `PqStealth.Erc8441.combineInput`: the byte string `hybridCombine` hashes, for the six abstract
+  inputs
+* `PqStealth.Erc8441.mlkem1024EkPacker`: pack an ML-KEM-1024 key as `t̂ ‖ ρ`
+* `PqStealth.Erc8441.mlkem1024CtPacker`: pack an ML-KEM-1024 ciphertext as `u ‖ v`
+
+## Main statements
+
+* `PqStealth.Erc8441.encapsInternal_mlkem1024_mem`: honest 1024 internal encapsulation produces a
+  size-correct combiner ciphertext
+* `PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding`:
+  conditional active 1024 scheme-3 bound for the ERC-8441 address shape, given honest spending keys
+* `PqStealth.Erc8441.combinerPackers_injOn_witness`: legacy ML-KEM-768 packers on 768 widths are
+  injective on their size-correct domain
+* `PqStealth.Erc8441.combinerPackers1024_injOn_witness`: the active ML-KEM-1024 fixed-width packers
+  are injective on size-correct keys and ciphertexts
+* `PqStealth.Erc8441.keygenInternal_mlkem1024_mem`: honest 1024 internal key generation produces a
+  size-correct combiner key
+* `PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le`: conditional passive
+  scheme-3 unlinkability for the active ML-KEM-1024 parallel hybrid
+* `PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited`: the
+  hypotheses of `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le` are jointly satisfiable,
+  given the SEC 2 facts
+* `PqStealth.Erc8441.concreteCombine_eq`: `concreteCombine` is SHA3-256 of the byte preimage
+  `combineInput`
+
+## References
+
+* [SEC2]: the secp256k1 parameters `p` and `n`; the SEC 2 facts are hypotheses
 -/
 
 namespace PqStealth.Erc8441

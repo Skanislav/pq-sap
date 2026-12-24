@@ -38,8 +38,34 @@ only through the ciphertext `(epk, ct)`:
   the named ciphertext-only adversary `romCipherAdv`, which simulates the address oracle itself;
   `anonAdvantage_parallel_mlkem1024_le_mlwe` bounds it by the two ML-KEM-1024 SPR bounds.
 
-The coefficient of `offsetBadRate` is `6`, not the `4` of the plan: H3 is charged through the
+The coefficient of `offsetBadRate` is `6`: H3 is charged through the
 cast of the digest, which costs `offsetBadRate` twice per branch.
+
+## Main definitions
+
+* `PqStealth.Erc8441.romOwReduction`: the combiner-hit reduction: it places the ML-KEM challenge
+  key as recipient `b`'s encapsulation key.
+* `PqStealth.Erc8441.romReducedAdv`: the ML-KEM-1024 reduction adversary of the random-oracle
+  capstone.
+
+## Main statements
+
+* `PqStealth.Erc8441.erc8441_scheme3_rom_unlinkAdvantage_le`: the random-oracle unlinkability
+  bound for ERC-8441 scheme 3; the ML-KEM-1024 terms stay open.
+* `PqStealth.Erc8441.erc8441_scheme3_rom_hypotheses_inhabited`: the capstone's hypotheses are
+  simultaneously satisfiable.
+* `PqStealth.Erc8441.erc8441_scheme3_rom_unlinkAdvantage_le_sec2`: the random-oracle
+  unlinkability bound with the SEC 2 facts discharged.
+* `PqStealth.Erc8441.prEvent_romAttempt_offsetBad`: the first offset digest of the sender is
+  unusable with probability exactly `offsetBadRate`.
+* `PqStealth.Erc8441.prEvent_romG1Exp_le`: hop H2: a uniform tag/offset answer changes each
+  outcome by at most the `romH2HitExp` probability.
+* `PqStealth.Erc8441.measureETVDist_romG2Exp_le`: hop H3: the offset of a uniform digest is
+  within `2 * offsetBadRate` of a uniform scalar.
+* `PqStealth.Erc8441.romG3Exp_evalDistEq_romG4Exp`: hop H4: with honest spending keys, `romG3Exp`
+  and `romG4Exp` have the same distribution.
+* `PqStealth.Erc8441.prEvent_romH1HitExp_le`: the cost of hop H1 is at most the IND-CPA advantage
+  of `romOwReduction` plus `qC / 2 ^ 256`.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete MeasureTheory
@@ -602,8 +628,8 @@ private theorem toReal_le_div_of_le_mul_inv {x : ℝ≥0∞} {q : Nat}
     ENNReal.toReal_ofNat, div_eq_mul_inv]
 
 /-- The run whose final cache hop H1 inspects, after both encapsulations: a fresh uniform shared
-secret, the tag/offset query at it and the sender's tail, reporting whether the combiner ended up
-cached at the input built from the ML-KEM ciphertext `ct` and key `k`. -/
+secret, the tag/offset query at it and the sender's tail, reporting whether the final combiner cache
+holds the input built from the ML-KEM ciphertext `ct` and key `k`. -/
 private noncomputable def romH1HitRun (adv : ROMUnlinkAdv) (m0 m1 m : RomMetaAddr)
     (ck₁ : Secp256k1Point × Vector UInt8 32) (ct : Ct1024) (k : SharedSecret) : ProbComp Bool :=
   ($ᵗ SharedSecret) >>= fun ss =>
@@ -1012,7 +1038,7 @@ end Hops
 
 /-- **The random-oracle unlinkability bound with the SEC 2 facts discharged.**
 `erc8441_scheme3_rom_unlinkAdvantage_le` at the proved primality and point-order facts of
-secp256k1, so `hp`, `hord` and `hn` are no longer parameters. -/
+secp256k1, so `hp`, `hord` and `hn` are not parameters. -/
 theorem erc8441_scheme3_rom_unlinkAdvantage_le_sec2
     (spendingPubGen : ProbComp Secp256k1Point)
     (hspend : HonestSpendingKeys Secp256k1.p_prime secp256k1_pointOrderDividesN spendingPubGen)

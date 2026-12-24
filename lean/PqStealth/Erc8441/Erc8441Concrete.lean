@@ -28,6 +28,37 @@ diff vs ERC-5564); view tag = first byte of SHA-256 under its own domain
 active repository target (§2.2, ek = 1568 B per ML-KEM-1024); announcement
 payload `epk ‖ ct` = 1601 B (§2.3); seed envelope 128 B. These match ERC-8441 as updated in ethereum/ERCs `c5fab622` (2026-12-22); this
 module does not prove wire conformance.
+
+## Main definitions
+
+* `PqStealth.Erc8441.offsetScalar`: `SHA256("pq-stealth/offset/v1" ‖ ss)` read big-endian; `none`
+  unless `0 < t < n`
+* `PqStealth.Erc8441.viewTag`: the first byte of `SHA256("pq-stealth/view-tag/v1" ‖ ss)`
+* `PqStealth.Erc8441.hybridCombine`: `SHA3-256(ds ‖ ssEc ‖ ssPq ‖ epk ‖ ct ‖ viewingPkEc ‖ ek)`
+* `PqStealth.Erc8441.domainSeparator`: combiner domain separator, §2.4: 28 ASCII bytes
+* `PqStealth.Erc8441.offsetDomain`: offset domain string, §1.3
+* `PqStealth.Erc8441.viewTagDomain`: view-tag domain string, §1.3
+* `PqStealth.Erc8441.asciiBytes`: ASCII bytes of a string
+* `PqStealth.Erc8441.bytesBE`: big-endian rendering of `x` in `w` bytes
+
+## Main statements
+
+* `PqStealth.Erc8441.domainSeparator_bytes_length`: the DS constant encodes to exactly 28 bytes
+* `PqStealth.Erc8441.natOfBE_bytesBE_32`: `natOfBE (bytesBE x 32) = x` when `x < 2²⁵⁶`
+* `PqStealth.Erc8441.sha3_256_length`: the `sha3_256` digest of every `ByteArray` has size 32
+* `PqStealth.Erc8441.sha256_length`: the `sha256` digest of every `ByteArray` has size 32
+* `PqStealth.Erc8441.hybridCombine_length`: combiner output is 32 bytes
+* `PqStealth.Erc8441.viewTag_length`: the view tag is one byte
+* `PqStealth.Erc8441.meta_length`: active repository-target meta-address length: 33 + 33 + 1568 =
+  1634 B
+* `PqStealth.Erc8441.announcement_payload_length`: active repository-target announcement payload:
+  33 + 1568 = 1601 B
+
+## References
+
+* [FIPS180]: SHA-256, for the offset and the view tag
+* [FIPS202]: SHA3-256, for the combiner
+* [ERC5564]: the `schemeId` 1 derivations from which §1.3 differs
 -/
 
 open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak
@@ -388,6 +419,7 @@ theorem squeeze_eq_pushLoop (s : Array UInt64) (outLen : Nat) :
         out := out.push (((s[i / 8]! >>> ((i % 8) * 8).toUInt64) &&& 0xFF).toUInt8)
       return out) := rfl
 
+/-- The `sha3_256` digest of every `ByteArray` has size 32. -/
 theorem sha3_256_length (b : ByteArray) : (sha3_256 b).size = 32 := by
   show (PqStealth.Crypto.Keccak.squeeze (absorb b 136 0x06) 32).size = 32
   rw [squeeze_eq_pushLoop]
@@ -423,6 +455,7 @@ theorem app4_size : ∀ n : ℕ, ∀ (f : Nat → UInt32),
     rw [hstep]
     rfl
 
+/-- The `sha256` digest of every `ByteArray` has size 32. -/
 theorem sha256_length (b : ByteArray) : (sha256 b).size = 32 := by
   have hs : sha256 b = List.foldl (fun (o : ByteArray) (i : Nat) => o ++ PqStealth.Crypto.Sha256.u32be
       ((List.foldl (fun x2 a => PqStealth.Crypto.Sha256.compress x2 (PqStealth.Crypto.Sha256.pad b)

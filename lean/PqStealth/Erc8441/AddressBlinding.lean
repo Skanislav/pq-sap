@@ -43,6 +43,31 @@ would make the gap statistical; that model is not formalised here. No numeric bo
 The generic theorem takes the blinding-invariance hypothesis `hBlind` abstractly. The secp256k1
 instance discharges it from the additive form of the address and the honest spending keys
 `s • G`.
+
+## Main definitions
+
+* `PqStealth.blindingAdvantage`: distinguishing advantage between the real and the ideal blinding
+  sample
+* `PqStealth.blindReduction`: the reduction behind `blindingAdvantage`, given one blinding sample
+  `(v, x)`
+* `PqStealth.spendingPubOfScalar`: the honest generator, a nonzero scalar times `G`
+* `PqStealth.secp256k1StealthAddress`: a stealth address of the ERC-8441 §2.4 shape,
+  `addrOf (P + h(k) · G)`
+* `PqStealth.HonestSpendingKeys`: every public key the generator can output is `s • G` for a
+  scalar
+
+## Main statements
+
+* `PqStealth.secp256k1_blinding_hides_spendingKey`: with honest spending keys, the uniformly
+  blinded address has the same distribution for every recipient
+* `PqStealth.secp256k1_scheme3_auxKeyIndependence_le`: for honest spending keys,
+  `auxKeyIndependence` is at most the sum of the two `blindingAdvantage` terms
+* `PqStealth.honestSpendingKeys_spendingPubOfScalar`: given the SEC 2 facts `hp`, `hord` and `hn`,
+  the generator `spendingPubOfScalar` satisfies `HonestSpendingKeys`
+
+## References
+
+* [SEC2]: the secp256k1 parameters `p` and `n`; the SEC 2 facts are hypotheses
 -/
 
 open OracleComp OracleSpec MeasureTheory
@@ -281,6 +306,8 @@ noncomputable def spendingPubOfScalar (hp : Nat.Prime Secp256k1.p)
   letI := scalarModule hp hord
   (fun s => s • generator) <$> nonzeroScalar hn
 
+/-- Given the SEC 2 facts `hp`, `hord` and `hn`, the generator `spendingPubOfScalar` satisfies
+`HonestSpendingKeys`. -/
 theorem honestSpendingKeys_spendingPubOfScalar (hp : Nat.Prime Secp256k1.p)
     (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) :
     HonestSpendingKeys hp hord (spendingPubOfScalar hp hord hn) := by

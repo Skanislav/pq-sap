@@ -41,6 +41,23 @@ offset digest is valid and the stealth point is the identity with probability at
 one-attempt sender when the spending public key is not the identity.
 
 `hp`, `hord` and `hn` are the SEC 2 facts, kept as parameters as in `Scheme3ROM`.
+
+## Main statements
+
+* `PqStealth.Erc8441.erc8441_scheme3_rom_falsePositiveRate_le`: the ROM false-positive rate is
+  at most `keyCollisionProb` plus `2⁻²⁵⁶ + 2⁻⁸ · (2⁻²⁵⁶ + 2⁻¹⁶⁰)`, at every fuel.
+* `PqStealth.Erc8441.romStealthPoint_eq_zero_prob_le`: one sender attempt has a valid digest and
+  the identity stealth point with probability at most `2⁻²⁵⁶`.
+* `PqStealth.Erc8441.RomDetection.uniformSample_auxRange`: a fresh tag/offset answer is an
+  independent uniform tag and a uniform 256-bit digest.
+* `PqStealth.Erc8441.RomDetection.prEvent_tag_eq`: a uniform view tag equals a fixed one with
+  probability `2⁻⁸`.
+* `PqStealth.Erc8441.RomDetection.prEvent_romScan_le`: given the sender invariant and a key
+  mismatch, the scanner accepts with probability at most `2⁻²⁵⁶ + 2⁻⁸ · (2⁻²⁵⁶ + 2⁻¹⁶⁰)`.
+
+## References
+
+* [SEC2]: the secp256k1 facts `hp`, `hord` and `hn`, taken as parameters.
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete MeasureTheory

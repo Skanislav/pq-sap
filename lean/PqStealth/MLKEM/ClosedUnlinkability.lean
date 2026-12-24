@@ -19,6 +19,13 @@ These are ML-KEM-only results (`StealthScheme.ofKEMFull` with an arbitrary
 `auxGen`), not the ECDH + ML-KEM scheme-3 hybrid. The two shared-secret-hiding
 terms (the ML-KEM IND-CPA advantages) and `auxKeyIndependence` remain unreduced
 raw advantages.
+
+## Main statements
+
+* `PqStealth.mlkem768_unlinkAdvantage_le_three_mlwe_compressed`: legacy ML-KEM-768 unlinkability
+  bound: named MLWE reductions plus primitive and key-generation idealization epsilons
+* `PqStealth.mlkem1024_unlinkAdvantage_le_three_mlwe_compressed`: active ML-KEM-1024 passive
+  unlinkability bound; primitive and key idealization residuals remain explicit
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete

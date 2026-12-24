@@ -72,8 +72,8 @@ has to read. This module imports the whole development and the root imports it,
 so `lake build` fails the moment a headline theorem gains a `sorry` or an axiom.
 
 The expected lists are the ones actually observed, not a uniform aspiration:
-the pure-algebra facts need only `propext`, the DKSAP key-recovery pair needs
-`propext` and `Quot.sound`. Freezing each theorem's own list is what makes a
+the pure-algebra facts need only `propext`, and theorems such as
+`PqStealth.KEM.simulateQ_toANO_CCA` need `propext` and `Quot.sound`. Freezing each theorem's own list is what makes a
 newly classical proof visible. `whitespace := lax` is required because
 `#print axioms` line-wraps for long names.
 -/
@@ -512,9 +512,8 @@ newly classical proof visible. `whitespace := lax` is required because
 /-! ## The concrete ERC-8441 constant layer (`Erc8441Concrete`)
 
 **Six** lemmas from that module are guarded here — the numeral and byte-length
-identities. They were `native_decide`, which adds a per-theorem
-`_native.native_decide.ax` axiom, invisible to this audit because the module was
-not imported here; they are now kernel `decide`, hence the empty lists.
+identities. They are kernel `decide` proofs, hence the empty lists; a `native_decide` proof
+would add a per-theorem `_native.native_decide.ax` axiom.
 
 This is **not** an audit of the whole module. `Erc8441Concrete` carries ~50
 declarations, including SHA-3/SHA-256 constructions and their round-trip and

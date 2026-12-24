@@ -18,6 +18,18 @@ premises for the concrete ECDH/ML-KEM scheme 3 construction.
 The byte encoding of `epk || ct` is intentionally outside this model. Its
 fixed-width parsing and point/key validation are syntax obligations of the ERC;
 here `Scheme3Ciphertext` is the corresponding typed value.
+
+## Main definitions
+
+* `PqStealth.Scheme3TrackingKey`: the scanner-delegable private state: the ECDH viewing secret
+  and ML-KEM tracking/decapsulation state
+* `PqStealth.scheme3HybridKEM`: lifts a hybrid KEM on `(viewing_pk_ec, ek)` into the registered
+  scheme-3 meta-address
+
+## Main statements
+
+* `PqStealth.scheme3_completeWithin`: scheme-3 detection is `δ`-complete if the supplied hybrid
+  KEM has decapsulation failure at most `δ`
 -/
 
 open OracleComp OracleSpec ENNReal

@@ -21,6 +21,11 @@ schemeId 3 does not import this module; the byte-splitting helpers live in `Byte
 Assumed: the two inner packers (`pack23` of full-precision `t`, the ML-KEM
 encapsulation key) are parameters with roundtrip hypotheses — VCVio has no
 fixed-length byte encoder with a proven law.
+
+## Main statements
+
+* `PqStealth.ownership_iff_signing`: the ownership relation together with the coefficient bound
+  is possession of an ML-DSA signing key
 -/
 
 open LatticeCrypto Matrix
@@ -130,8 +135,8 @@ whenever every coefficient fits the pack width `simpleWidth (2^10 - 1) = 10`
 `< 2^10` (`q − 1 < 2^23 = 1024 · 2^13`, and the `+1` round-up path needs the
 coefficient in the top `2^13` window, where the residue stays ≤ `2048 < 4096`).
 
-Upstream's concrete ML-DSA carriers are the unbounded `Rq`, so the abstract
-`Encoding.Laws` bundle no longer exists; the vector-level `pkEncode`/`pkDecode`
+VCVio's concrete ML-DSA carriers are the unbounded `Rq`, and VCVio has no abstract
+`Encoding.Laws` bundle; the vector-level `pkEncode`/`pkDecode`
 assembly lemmas are `private` upstream (`LatticeCrypto/MLDSA/Concrete/Encoding`),
 keeping only the per-polynomial codec roundtrip — the mathematical core — outside.
 This theorem states exactly that public core. -/

@@ -26,6 +26,17 @@ The computation-level definitions are declared in `PFunctor.FreeM` — the head
 namespace of `ProbComp` — so that generalized field notation
 `p.boolBiasAdvantage` resolves; the measure-level definitions live in
 `MeasureTheory.Measure` for the same reason.
+
+## Main definitions
+
+* `PFunctor.FreeM.boolBiasAdvantage`: bias advantage of a Boolean-valued computation
+* `PFunctor.FreeM.boolDistAdvantage`: distinguishing advantage between two computations
+* `MeasureTheory.Measure.boolBiasAdvantage`: bias advantage of a Boolean-valued measure
+* `MeasureTheory.Measure.boolDistAdvantage`: distinguishing advantage between two measures
+
+## Main statements
+
+* `PqStealth.evalDist_bind_congr'`: output measures agree under a common continuation, unrestricted
 -/
 
 open MeasureTheory OracleComp
@@ -114,7 +125,7 @@ sample over a two-element type has reciprocal-cardinality singleton masses. -/
 theorem evalDist_uniformBool_apply (x : Bool) :
     𝒟[($ᵗ Bool : ProbComp Bool)] {x} = 1 / 2 := by
   rw [SampleableType.evalDist_uniformSample_singleton]
-  simp [Fintype.card_bool]
+  simp only [Fintype.card_bool, Nat.cast_ofNat, one_div]
 
 end FairCoin
 

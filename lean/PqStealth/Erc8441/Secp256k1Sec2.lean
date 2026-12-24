@@ -25,6 +25,29 @@ group order `n` is prime (`hn`). This module proves all three.
 
 No `native_decide` is used: every evaluation is a kernel reduction (`decide +kernel`, or the
 `lucasCheck` reflection inside `primality`).
+
+## Main definitions
+
+* `PqStealth.Erc8441.xParity`: a point as its `x` coordinate and the parity of its `y`
+  coordinate; `none` for the identity.
+
+## Main statements
+
+* `PqStealth.Erc8441.Secp256k1.n_prime`: the secp256k1 group order `n` is prime (Lucas
+  certificate).
+* `PqStealth.Erc8441.Secp256k1.p_prime`: the secp256k1 field modulus `p = 2²⁵⁶ − 2³² − 977` is
+  prime (Lucas certificate).
+* `PqStealth.Erc8441.secp256k1_pointOrderDividesN`: the SEC 2 order fact: every point is killed
+  by `n`.
+* `PqStealth.Erc8441.secp256k1_natCard_points`: secp256k1 has exactly `n` points (cofactor 1).
+* `PqStealth.Erc8441.addOrderOf_generator`: the generator has order `n`.
+* `PqStealth.Erc8441.secp256k1_finite_points`: there are finitely many points.
+* `PqStealth.Erc8441.xParity_injective`: a point is determined by `x` and the parity of `y`.
+* `PqStealth.Erc8441.secp256k1_natCard_le`: there are at most `2p + 1` points.
+
+## References
+
+* [SEC2]: the secp256k1 constants `p` and `n` and the generator `G`.
 -/
 
 namespace PqStealth.Erc8441

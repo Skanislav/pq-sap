@@ -37,7 +37,7 @@ the hybrid hedges**.
 - Standards status: **not an RFC** and never adopted as a CFRG WG item, but
   the construction is being standardized bit-identically as
   **MLKEM768-X25519** in draft-irtf-cfrg-concrete-hybrid-kems and in the
-  HPKE PQ draft (IANA HPKE KEM codepoint 0x647a). Don't confuse it with
+  HPKE PQ draft (IANA HPKE KEM codepoint 0x647a). Do not confuse it with
   TLS's X25519MLKEM768 (RFC 10024) — that is a handshake-level
   concatenation into HKDF, not a standalone IND-CCA KEM.
 - Deployment: Apple CryptoKit ships it (iOS 26 / macOS 26 PQ HPKE);
@@ -172,7 +172,7 @@ no deployed spec — noted as the research-grade option, not proposed.
 - **Client story is easy.** js-client can compose X-Wing from
   @noble/post-quantum (ML-KEM-768) + @noble/curves (x25519) + SHA3 — ~30
   lines against the official vectors; no new vendored crypto. Python side
-  as in `xwing_bench.py`. liboqs absence doesn't block us.
+  as in `xwing_bench.py`. liboqs absence does not block us.
 - **ERC integration**, if adopted: a sibling parameter set / scheme-ID row
   (meta-address 1 + 32 + 1216 = 1,249 B under ZK-spend; ct 1,120 B;
   announce ~68,890 gas at the EIP-7623 floor), with two normative MUSTs

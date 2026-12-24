@@ -16,6 +16,15 @@ all an advantage sees. Hence `unlinkAdvantage_ofKEMFull_le_indCpa`.
 
 Assumed: nothing. Bounding `KEMScheme.IND_CPA_Advantage` for ML-KEM by MLWE is
 the missing upstream lemma recorded in `MLKEM/MLKEM.lean`. See `docs/proofs/spr-two-hop.md`.
+
+## Main statements
+
+* `PqStealth.sharedSecretHiding_eq_indCpaAdvantage`: each shared-secret-hiding term is exactly
+  the VCVio KEM IND-CPA advantage of the reduction adversary `indCpaAdv`
+* `PqStealth.evalDist_bind_pull_front`: an independent draw may be pulled to the front of a
+  two-step prefix
+* `PqStealth.evalDist_rorGame_eq_normalForm`: the real-or-random game has the normal form's
+  output distribution
 -/
 
 open OracleComp OracleSpec
@@ -161,8 +170,8 @@ noncomputable def rorGame (b : Bool) : ProbComp Bool := do
   pure (hb == z)
 
 set_option maxHeartbeats 1000000 in
-/-- **Sorry-free.** Each shared-secret-hiding term equals the bias of its
-real-or-random guessing game -- i.e. it is a KEM IND-CPA advantage. -/
+/-- Each shared-secret-hiding term equals the bias of its real-or-random guessing game, so it is a
+KEM IND-CPA advantage. -/
 theorem sharedSecretHiding_eq_rorBias (b : Bool) :
     sharedSecretHiding kem auxGen adv b = (rorGame kem auxGen adv b).boolBiasAdvantage := by
   unfold sharedSecretHiding rorGame

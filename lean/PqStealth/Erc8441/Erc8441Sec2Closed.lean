@@ -8,12 +8,24 @@ import PqStealth.Erc8441.Secp256k1Sec2
 facts as hypotheses: `hp : Nat.Prime p`, `hord : PointOrderDividesN hp` and
 `hn : Nat.Prime n`. `Secp256k1Sec2` proves all three (`Secp256k1.p_prime`,
 `secp256k1_pointOrderDividesN`, `Secp256k1.n_prime`). This module restates both theorems with
-those proofs plugged in, so the SEC 2 facts are no longer premises.
+those proofs plugged in, so the SEC 2 facts are not premises.
 
 Every other binder is kept: honest spending keys, the two ML-KEM idealization hypotheses, the
 retry bound `hbad`, and the residual terms on the right (shared-secret hiding, blinding, the
 ML-KEM-1024 SPR bound and `2 * pBad`). Nothing here makes a residual small. The parameterised
 theorems stay; they are the general statements.
+
+## Main statements
+
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2`:
+  `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` at `Secp256k1.p_prime`,
+  `secp256k1_pointOrderDividesN` and `Secp256k1.n_prime`
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2`: the remaining
+  hypotheses of `erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2` are jointly satisfiable
+
+## References
+
+* [SEC2]: the secp256k1 parameters `p` and `n` whose facts `Secp256k1Sec2` proves
 -/
 
 namespace PqStealth.Erc8441
@@ -91,7 +103,7 @@ theorem erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2
 /-- **The remaining hypotheses of `erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2` are jointly
 satisfiable**, at the honest spending-key generator;
   `erc8441_scheme3_mlkem1024_hypotheses_inhabited`
-with the SEC 2 facts proved. Non-vacuity now holds outright, not modulo `hp`, `hord`, `hn`. It
+with the SEC 2 facts proved. Non-vacuity holds outright, not modulo `hp`, `hord`, `hn`. It
 does not make any residual small. -/
 theorem erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2
     (viewingPublicOfSecret : ZMod Secp256k1.n → Secp256k1Point)

@@ -32,7 +32,7 @@
 - **D1 (ℝ vs ℝ≥0∞): keep the ℝ-valued advantage interface.** Consumers pin ℝ down:
   `ANOAssumption.epsilonANO : ℝ`, `SPRTwoHop`, `ConstructionA/S`, `MLKEM`, `Multi*`,
   `Controls` (`1 - keyCollisionProb`), ERC statements. New defs measure-native:
-  `Measure.boolBiasAdvantage μ = (μ.boolBias).toReal` etc. — semantics unchanged
+  `Measure.boolBiasAdvantage μ = (μ.boolBias).toReal` and the analogous lemmas — semantics unchanged
   (same abs-diff values).
 - **D2 (runtime generality for the SPR bounds): the old heval bundle's bind law has no
   successor on `ProbCompRuntime`.** Options weighed: (a) carry a new measure-form
@@ -81,5 +81,5 @@ AnonymityFromSPR, ConstructionA, Controls, MultiRecipient, SharedSecretHiding.
 
 Every `X.boolDistAdvantage Y` / `.boolBiasAdvantage` site keeps working via dot
 notation against `Measure.boolDistAdvantage`/`.boolBiasAdvantage` defined in
-`PqStealth/Foundations/Advantage.lean`. `Measure.boolDist_comm` etc. come from upstream
+`PqStealth/Foundations/Advantage.lean`. `Measure.boolDist_comm` and the analogous lemmas come from upstream
 directly (`ToMathlib.MeasureTheory.Measure.Bool`), drop our `ProbComp.` dupes.

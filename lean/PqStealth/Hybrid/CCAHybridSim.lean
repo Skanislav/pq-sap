@@ -14,6 +14,19 @@ import VCVio.OracleComp.SimSemantics.StateT.BundledSemantics
 This module provides the common machinery for the random-oracle hybrid's simulator-form games:
 the oracle world, the stateful `simImpl` answering uniform-sampling, combiner, and decapsulation
 queries over a lazily sampled combiner table, and the events used to bound the game hops.
+
+## Main definitions
+
+* `PqStealth.KEM.keyCollisionProb`: the probability that two independent key generations of both
+  legs agree on both public keys
+* `PqStealth.KEM.hybridRO`: the random-oracle hybrid with a `ProbComp` second leg
+* `PqStealth.KEM.CorrectnessError`: the probability that decapsulation fails to recover the
+  encapsulated key is at most `δ`
+* `PqStealth.KEM.hybridRuntime`: the runtime of the hybrid: the combiner is a lazily sampled
+  random oracle, starting empty
+* `PqStealth.KEM.DecapsFn`: the decapsulation of a KEM is a deterministic function `d`
+* `PqStealth.KEM.CtSpread`: every ciphertext has probability at most `γ` under encapsulation to
+  an honest key
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

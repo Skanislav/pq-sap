@@ -34,12 +34,21 @@ functions (`erc8441Hybrid1024` with the fuel sender, `erc8441ViewTag`, `erc8441S
   alone would do is not settled here: informally, conditioning on a valid secret can concentrate
   the decapsulation failures, and `δ` bounds them only on average over all secrets. No
   declaration states that `δ` fails.
-* `deltaCorrect_rejectBound_inhabited`: the two hypotheses of the completeness statements hold
-  jointly at `δ = pBad = 1`, where the conclusion is trivial.
 
 `valid : K → Bool` reads the shared secret only. The reference scanner also skips an
 announcement whose stealth point `P + offset(ss) · G` is the identity; that test reads the
 spending key as well, so `valid` cannot express it and it is not modelled.
+
+## Main statements
+
+* `PqStealth.deltaCorrect_rejectBound_inhabited`: the completeness hypotheses hold jointly at
+  `δ = pBad = 1`, where the conclusions are trivial.
+* `PqStealth.scheme3Erc_completeWithin_withRetry`: δ-completeness of ERC scheme 3 with the fuel
+  sender: `δ + pBad`.
+* `PqStealth.Erc8441.falsePositiveRate_erc8441Scheme3Erc_le`: the ERC-8441 scanner's false
+  positives are at most the model scanner's on the same scheme.
+* `PqStealth.Erc8441.erc8441Scheme3Erc_completeWithin`: δ-completeness of the ERC-8441 scanner
+  with the fuel sender: `δ + pBad`, for every fuel.
 -/
 
 open OracleComp OracleSpec MeasureTheory ProbabilityTheory

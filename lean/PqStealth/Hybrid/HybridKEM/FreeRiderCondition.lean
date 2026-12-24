@@ -4,6 +4,15 @@ import PqStealth.KEM.KEMAnonymity.Basic
 # The classical free-rider condition
 
 `CiphertextFreeRider` (Bao–Pan Lemma 4), with an inhabitant (`dhShapeKEM`) and a negative control (`pkEmbeddingKEM`) showing the predicate is neither vacuous nor trivial.
+
+## Main definitions
+
+* `PqStealth.CiphertextFreeRider`: the leg's ciphertext marginal does not depend on the
+  recipient's public key
+
+## References
+
+* [BP26]: the free-rider property of the classical leg (Lemma 4)
 -/
 
 open OracleComp OracleSpec
@@ -32,9 +41,9 @@ Two formulation traps this avoids:
   different key gives a different line, so joint equality fails for every real
   DH leg. Worse, a correct KEM (*some* decapsulation returns the encapsulated
   key) with key-independent pairs would let any honestly generated secret key
-  open every ciphertext, which is trivially insecure.
+  open every ciphertext.
 * Requiring `[MeasurableSpace EphemeralPub]` as a *parameter* makes the
-  predicate trivially true: under the bottom σ-algebra all probability measures
+  predicate hold for every KEM: under the bottom σ-algebra all probability measures
   coincide, so a caller could discharge it for free.
 
 So the instance is quantified **inside** (`∀ [MeasurableSpace _]`), which is

@@ -16,6 +16,16 @@ packing facts. Its decoder is total only on values of the fixed-length vector
 type; rejecting wrong-length bytes is a surrounding parse/type boundary, not a
 rejection proved by this decoder. These are structural byte-layout facts, not
 claims about KEM correctness or security.
+
+## Main definitions
+
+* `PqStealth.scheme3EphemeralPubKeyEncode`: packs the fixed-width ephemeral public key followed by
+  the KEM ciphertext
+
+## Main statements
+
+* `PqStealth.mlkem768_decaps_total`: legacy ML-KEM-768 decapsulation returns `pure (some k)` for
+  every key `dk` and ciphertext `c`
 -/
 
 open OracleComp OracleSpec
@@ -72,6 +82,8 @@ theorem scheme3_mlkem1024_sizes :
 /-! The following concrete decapsulation facts are retained only as
 ML-KEM-768 legacy/reference facts; they are not the active schemeId-3 profile. -/
 
+/-- Legacy ML-KEM-768 decapsulation returns `pure (some k)` for every key `dk` and ciphertext `c`,
+where `k` is `MLKEM.decapsInternal` on `dk` and `c`. -/
 theorem mlkem768_decaps_total (dk : DecapsulationKey mlkem768 mlkem768Encoding)
     (c : Ciphertext mlkem768 mlkem768Encoding) :
     mlkem768KEM.decaps dk c = pure (some

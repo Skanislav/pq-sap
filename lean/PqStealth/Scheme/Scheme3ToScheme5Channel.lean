@@ -4,6 +4,15 @@ import PqStealth.Scheme.Scheme3Observation
 # Scheme 3 to Scheme 5 channel derivation
 
 Typed schemeId 5 channel derivation from matched schemeId 3 payments. Serialization and SHA3 are injected.
+
+## Main definitions
+
+* `PqStealth.MatchedChannelPayment`: a schemeId 3 payment fully recognized by its view tag and
+  address
+* `PqStealth.recognizeChannelPayment`: records a payment; derives its schemeId 5 channel key only
+  after full schemeId 3 recognition
+* `PqStealth.openMatchedChannel`: reports a recognized payment once; installs a channel only with
+  CHANNEL opt-in
 -/
 
 namespace PqStealth
@@ -24,10 +33,10 @@ structure HybridExchangeInputs (Input : Type) where
   kemPublicKey : Input
 
 /-- SchemeId 3 payment-secret domain separator. -/
-def SCHEME3_PAYMENT_DOMAIN : String := "pq-stealth/hybrid-payment/v1"
+def scheme3PaymentDomain : String := "pq-stealth/hybrid-payment/v1"
 
 /-- SchemeId 5 pairwise-channel domain separator. -/
-def SCHEME5_CHANNEL_DOMAIN : String := "pq-stealth/pairwise/v1"
+def scheme5ChannelDomain : String := "pq-stealth/pairwise/v1"
 
 /-- Injected hybrid combiner with the domain separator prepended to the six inputs. -/
 structure ChannelOpeningDerivation (Input Digest : Type) where
@@ -37,12 +46,12 @@ structure ChannelOpeningDerivation (Input Digest : Type) where
 /-- SchemeId 3 payment secret derived from an opening's six hybrid inputs. -/
 def openingPaymentSecret {Input Digest : Type} (d : ChannelOpeningDerivation Input Digest)
     (inputs : HybridExchangeInputs Input) : Digest :=
-  d.hybridCombine SCHEME3_PAYMENT_DOMAIN inputs
+  d.hybridCombine scheme3PaymentDomain inputs
 
 /-- SchemeId 5 channel key, independently domain-separated from the payment secret. -/
 def openingChannelKey {Input Digest : Type} (d : ChannelOpeningDerivation Input Digest)
     (inputs : HybridExchangeInputs Input) : Digest :=
-  d.hybridCombine SCHEME5_CHANNEL_DOMAIN inputs
+  d.hybridCombine scheme5ChannelDomain inputs
 
 /-- A schemeId 3 payment fully recognized by its view tag and address. -/
 structure MatchedChannelPayment (Digest : Type) where

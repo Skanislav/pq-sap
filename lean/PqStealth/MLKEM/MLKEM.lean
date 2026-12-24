@@ -23,6 +23,19 @@ capstones for both parameter sets live in `ClosedUnlinkability.lean`.
 
 Unproved: the KEM-level IND-CPA-to-MLWE bridge and any concrete 1024 security
 or failure bound. See `docs/proofs/spr-two-hop.md`.
+
+## Main definitions
+
+* `PqStealth.mlkem1024KEM`: the concrete FIPS 203 ML-KEM-1024 KEM adapter for the active
+  schemeId-3 repository target
+* `PqStealth.mlkem768KEM`: legacy ML-KEM-768 `KEM`, at the FIPS 203 parameter set
+* `PqStealth.mlkem768CompressedUniformCiphertext`: the exact legacy ML-KEM-768
+  compressed-ciphertext distribution of the final idealized MLWE game
+
+## Main statements
+
+* `PqStealth.mlkem1024_decaps_total`: the ML-KEM-1024 decapsulation interface is total: implicit
+  rejection returns a shared secret for every ciphertext
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete
