@@ -31,7 +31,9 @@ not claim full ERC wire conformance or prescribe a data carrier for Scheme 3.
 
 Scope: passive unlinkability, detection, scanner behaviour and active (ANO-CCA) anonymity for
 schemeId 3 (secp256k1 ECDH ‖ ML-KEM-1024). Everything in the **Done** table is on `main` and
-checked by `lake build`. Everything in **Remaining** is open. The bounds are conditional theorems.
+checked by `lake build`. Everything in **Remaining** is open. Except the key-collision bound and
+the random-oracle false-positive bound, whose every term is a number, the bounds are conditional
+theorems.
 The ML-KEM-1024 terms (ANO-CCA, IND-CCA, IND-CPA, MLWE, unintended-key, failure probability,
 ciphertext spread) stay named terms or hypotheses, and no statement here claims wire conformance.
 The SEC 2 facts (`Nat.Prime p`, `Nat.Prime n`, annihilation by `n`) are proved, and `_sec2`
@@ -51,24 +53,38 @@ artifact. `python3 lean/scripts/build_spec_page.py` builds it locally. The rows 
 links to its entry under [Existing proof results](#existing-proof-results), and each Remaining row
 to its entry under [Not proved](#not-proved).
 
+The Strength column of the Done table says what a result gives as it stands:
+
+- **structural**: a statement about functions, encodings or games, with no open term.
+- **numeric**: every term of the bound is a number.
+- **ML-KEM terms open**: the open terms are ML-KEM-1024 quantities (advantages of named
+  reductions, `γ`, `δ₂`), so the bound is small when they are. No value is proved here.
+- **hash terms open**: a standard-model bound that also leaves `sharedSecretHiding`,
+  `blindingAdvantage` or `pBad` open. A small value for any of them needs a hash model, and the
+  only proved value of `pBad` is `1`, where the bound is trivial.
+- **evidence**: a replay on pinned vectors.
+
+"(random-oracle model)" and "(random-oracle combiner)" mark a result that holds only with those
+hashes as random oracles.
+
 **Done**
 
-| Piece | Result | Modules |
-| --- | --- | --- |
-| [Ciphertext anonymity](#ciphertext-anonymity) | Reduced to the ML-KEM-1024 SPR bound: MLWE advantages of named reductions plus primitive/key-idealization terms; the ECDH leg is a free rider | `HybridMLKEM`, `HybridCombineLink` |
-| [Auxiliary data (tag, address)](#auxiliary-data-tag-address) | `auxKeyIndependence` reduced to two `blindingAdvantage` terms; the spending key drops out exactly | `AddressBlinding` |
-| [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
-| [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
-| [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by Pratt certificates; the curve has exactly `n` points, so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
-| [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | `Scheme3Bytes`, `Scheme3BytesGame` |
-| [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | `ScannerErc`, `ScannerTiming` |
-| [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | `CCAHybridBound`, `CCAHybridMLKEM1024` |
-| [Fixtures](#fixtures) | Selected V1 and V3 rows replayed, scanner rows with the fixture's `ss_pq` as decapsulation output, V3-08a as metadata invariance only; CI checks every Lean fixture literal against the pinned JSON | `Secp256k1CodecVectors`, `Erc8441WireVectors`, `lean/scripts/check_fixture_sync.py` |
-| [Sizes and packing](#sizes-and-packing) | Honest 1024 key/ciphertext sizes; packer injectivity on size-correct inputs | `MLKEM`, `HybridCombineLink` |
-| [Completeness and detection](#completeness-and-detection) | δ-composition and scheme-3 completeness; conditional false-positive bounds; a bound, with every ERC hash a random oracle, on accepting an honest announcement made for another honest recipient, at every retry budget | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness`, `Scheme3ROM`, `Scheme3ROMDetection` |
-| [Key collision](#key-collision) | Two honest secp256k1 key generations give the same public key with probability at most `1/(n-1)`, which bounds `keyCollisionProb` of the hybrid for every second leg | `Secp256k1KeyCollision` |
-| [ERC-5564 methods (§2.8)](#erc-5564-methods-28) | `generateStealthAddress`, `checkStealthAddress` and `computeStealthKey` at the ERC's byte interface: the check agrees with the scanner, and the recipient matches the sender's own announcement under witnessed hypotheses | `Erc8441Methods` |
-| [Passive unlinkability (random-oracle hashes)](#passive-unlinkability-random-oracle-hashes) | With every ERC hash a random oracle, the retrying sender's unlinkability advantage is at most named ML-KEM-1024 SPR and IND-CPA terms, `2·qC/2²⁵⁶ + 2·qA/2²⁵⁶` (at most `qC` combiner and `qA` view-tag/offset queries) and `6·offsetBadRate`, at every retry budget | `Scheme3ROM`, `Scheme3ROMUnlink` |
+| Piece | Result | Strength | Modules |
+| --- | --- | --- | --- |
+| [Ciphertext anonymity](#ciphertext-anonymity) | Reduced to the ML-KEM-1024 SPR bound: MLWE advantages of named reductions plus primitive/key-idealization terms; the ECDH leg is a free rider | ML-KEM terms open | `HybridMLKEM`, `HybridCombineLink` |
+| [Auxiliary data (tag, address)](#auxiliary-data-tag-address) | `auxKeyIndependence` reduced to two `blindingAdvantage` terms; the spending key drops out exactly | hash terms open | `AddressBlinding` |
+| [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | hash terms open (`pBad`); the uniform-digest rate is numeric | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
+| [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | structural; the capstone: hash and ML-KEM terms open | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
+| [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by Pratt certificates; the curve has exactly `n` points, so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
+| [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
+| [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
+| [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridBound`, `CCAHybridMLKEM1024` |
+| [Fixtures](#fixtures) | Selected V1 and V3 rows replayed, scanner rows with the fixture's `ss_pq` as decapsulation output, V3-08a as metadata invariance only; CI checks every Lean fixture literal against the pinned JSON | evidence | `Secp256k1CodecVectors`, `Erc8441WireVectors`, `lean/scripts/check_fixture_sync.py` |
+| [Sizes and packing](#sizes-and-packing) | Honest 1024 key/ciphertext sizes; packer injectivity on size-correct inputs | structural | `MLKEM`, `HybridCombineLink` |
+| [Completeness and detection](#completeness-and-detection) | δ-composition and scheme-3 completeness; conditional false-positive bounds; a bound, with every ERC hash a random oracle, on accepting an honest announcement made for another honest recipient, at every retry budget | completeness: `δ₂` open; standard-model detection: SPR-CCA, SSMT-CCA and collision terms open; honest announcements: numeric (random-oracle model) | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness`, `Scheme3ROM`, `Scheme3ROMDetection` |
+| [Key collision](#key-collision) | Two honest secp256k1 key generations give the same public key with probability at most `1/(n-1)`, which bounds `keyCollisionProb` of the hybrid for every second leg | numeric | `Secp256k1KeyCollision` |
+| [ERC-5564 methods (§2.8)](#erc-5564-methods-28) | `generateStealthAddress`, `checkStealthAddress` and `computeStealthKey` at the ERC's byte interface: the check agrees with the scanner, and the recipient matches the sender's own announcement under witnessed hypotheses | structural, under the witnessed `KemOps` hypotheses | `Erc8441Methods` |
+| [Passive unlinkability (random-oracle hashes)](#passive-unlinkability-random-oracle-hashes) | With every ERC hash a random oracle, the retrying sender's unlinkability advantage is at most named ML-KEM-1024 SPR and IND-CPA terms, `2·qC/2²⁵⁶ + 2·qA/2²⁵⁶` (at most `qC` combiner and `qA` view-tag/offset queries) and `6·offsetBadRate`, at every retry budget | ML-KEM terms open (random-oracle model) | `Scheme3ROM`, `Scheme3ROMUnlink` |
 
 **Remaining**
 
@@ -78,7 +94,7 @@ to its entry under [Not proved](#not-proved).
 | [Standard-model hash terms](#standard-model-hash-terms) | With the ERC's concrete hashes, the passive capstone leaves the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms and `pBad` unbounded. The random-oracle capstone is a different game in a different model, and nothing relates the oracles to the concrete hashes |
 | [Active detection](#active-detection) | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
 | [Offset model](#offset-model) | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender |
-| [Wire and scanner](#wire-and-scanner) | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed. The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size, and the byte sender does not apply `ekCheck` |
+| [Wire and scanner](#wire-and-scanner) | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed. The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size. The byte sender of the passive-game bridge does not apply `ekCheck`; only `generateStealthAddress` does |
 | [Spec surface with no Lean counterpart](#spec-surface-with-no-lean-counterpart) | ERC §2.3 (registry and scheme selection) exists only as the ERC's text, and so do the wallet's SHOULD-level checks of §2.5; see the Gaps tab of the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) |
 | [Evidence limits](#evidence-limits) | 16 replay rows rest on `native_decide` and are not axiom-guarded. The fixture-sync check does not tie a value to the vector its theorem names |
 | [Side channels](#side-channels) | Primitive-level timing is not modelled. Every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the scan-stage bound. The hybrid stage bound is not instantiated at the ERC address check, which also needs the spending key |
@@ -102,7 +118,7 @@ two-hop and three-MLWE SPR decompositions, plus a conditional passive parallel-h
 | --- | --- |
 | `mlkem1024_unlinkAdvantage_le_three_mlwe_compressed` (`ClosedUnlinkability`) | Conditional passive unlinkability bound for the ML-KEM-only scheme `StealthScheme.ofKEMFull mlkem1024KEM auxGen`, with both shared-secret-hiding terms, auxiliary-key independence, six seeded-MLWE advantages, and explicit primitive/key-idealization residuals; the compressed-uniform ciphertext makes encoding regularity zero |
 | `HybridCombineLink` | A typed secp256k1/ML-KEM-1024 scheme-3 bound that reduces only the ciphertext-anonymity term; the secp256k1 leg enters solely as a ciphertext free rider |
-| `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited` | The hypotheses of the `HybridCombineLink` bound are jointly satisfiable at the `secp256k1KEM` instance with the honest spending-key generator `spendingPubOfScalar`, given the SEC 2 facts |
+| `secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_inhabited` | The hypotheses of the `HybridCombineLink` bound are jointly satisfiable at the `secp256k1KEM` instance with the honest spending-key generator `spendingPubOfScalar`, given the SEC 2 facts. Each idealization residual is witnessed at its maximum over the two branches, which says nothing about its size |
 | `KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO` | The anonymity term of the unlinkability adversary needs only ciphertext-only ANO-CPA |
 
 **Assumptions.** Primitive idealizations and simulator residuals remain assumptions. In the
@@ -205,9 +221,9 @@ encapsulation sample nonzero scalars, and decapsulation rejects identity ciphert
 | `toXY_nsmul` | Double-and-add on coordinates equals Mathlib's `•` for `k < 2^256` |
 | `secp256k1Packers1024_injOn` | Gives the compressed-point combiner packers |
 | `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` | The retry capstone with every byte function fixed to the ERC's; its residual terms and hypotheses are those of the retry capstone |
-| `erc8441_scheme3_mlkem1024_hypotheses_inhabited` | Those hypotheses are jointly satisfiable given the SEC 2 facts |
+| `erc8441_scheme3_mlkem1024_hypotheses_inhabited` | Those hypotheses are jointly satisfiable given the SEC 2 facts, at `pBad = 1`, where the bound is trivial |
 | `erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2` | `Erc8441Sec2Closed` restates the capstone with the SEC 2 facts discharged |
-| `erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2` | The remaining hypotheses of the `_sec2` capstone are jointly satisfiable |
+| `erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2` | The remaining hypotheses of the `_sec2` capstone are jointly satisfiable, at the same values |
 
 **Limits.** The capstone leaves two groups of terms unbounded. The first is the two
 `sharedSecretHiding` terms, the two `blindingAdvantage` terms and `pBad`
@@ -297,7 +313,10 @@ combiner is a classical random oracle on typed tuples.
 **Assumptions.** The bound is conditional. The ML-KEM-1024 ANO-CCA, IND-CCA and unintended-key
 advantages of `reductionB`, `reductionC` and `reductionD`, the correctness error `δ₂` and the
 ciphertext spread `γ` (hypotheses `CorrectnessError`, `CtSpread`) are not bounded here
-([ML-KEM-1024 terms](#ml-kem-1024-terms)).
+([ML-KEM-1024 terms](#ml-kem-1024-terms)). `mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited` witnesses
+the hypotheses with the query-free adversary at `γ = δ₂ = 1`, where the right-hand side is at least
+2. The bound is small only if `γ` and `δ₂` are. `γ` is about `2⁻²⁵⁶` if encapsulation is injective
+in the message, and FIPS 203 estimates `δ₂` at `2^(-174.8)`; neither value is proved here.
 
 **Limits.** A PCA-specific reduction (dropping `qDpre · γ`) is not formalised. The match-oracle
 and scan-stage bounds go through the CCA embedding, and their query bound is a hypothesis on the
@@ -347,10 +366,12 @@ validation that no Lean game enforces.
 
 ### Completeness and detection
 
-The completeness results are δ-composition and scheme-3 completeness. The detection results are
-formal conditional false-positive bounds, not vacuous ones. With every ERC hash a random oracle, a
-further bound covers an honest announcement made for another honest recipient, at every retry
-budget.
+The completeness results are δ-composition and scheme-3 completeness. The only proved value of the
+ML-KEM-1024 failure probability `δ` is `1` (`KEM.deltaCorrect_one`), where completeness is trivial.
+The standard-model detection bound takes no hypotheses, but its SPR-CCA, SSMT-CCA and
+auxiliary-collision terms are unbounded, and its simulator is a free parameter. With every ERC hash
+a random oracle, a further bound, whose every term is a number, covers an honest announcement made
+for another honest recipient, at every retry budget.
 
 | Statement | Guarantee |
 | --- | --- |
@@ -507,9 +528,10 @@ within one attempt is not modelled.
 No full wire conformance and no live concrete-to-ROM bridge are proved. Fixture parts that need
 ML-KEM execution are not replayed: keygen, encaps and decaps in V3-06/V3-20, V3-09's `ek`, `ss_pq`
 generation, and V3-08a's outcome, whose decapsulation the fixture does not give. The combiner-ROM
-bridge does not cover a typed query with a key or ciphertext of another size. The byte sender does
-not apply `ekCheck`, and bridge (a), the scanner bridge of `Scheme3BytesGame`, is stated for
-encoded typed announcements only.
+bridge does not cover a typed query with a key or ciphertext of another size. The byte sender of
+the passive-game bridge (c) does not apply `ekCheck`; `generateStealthAddress` applies it, and no
+game runs it. Bridge (a), the scanner bridge of `Scheme3BytesGame`, is stated for encoded typed
+announcements only.
 
 Packer injectivity holds only on size-correct domains
 ([Sizes and packing](#sizes-and-packing)). An implementation or an active game must therefore

@@ -18,9 +18,10 @@ not a row of the ERC table. For row 9 no theorem states that an accepted seed ha
 `spending_seed` different from the other three components. `seedSplit` only splits the seed: it
 does not run `ML-KEM.KeyGen_internal(d, z)`, and it tests equal components before scalar ranges,
 as the reference implementation does. `decodeMetaAddress` returns `none` without a cause and does
-not apply `ekCheck`; nothing else applies it either (the byte sender
-`Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes` decodes the meta-address and
-encapsulates), so row 11's error behaviour is absent. The ERC's "skip, not error" distinction is
+not apply `ekCheck`. `generateStealthAddress` applies it and returns `ekRejected`, so row 11's error
+exists for the §2.8 method by definition, with no theorem about it; the byte sender
+`Erc8441/Scheme3BytesGame.lean StealthScheme.onBytes` decodes the meta-address and encapsulates
+without the check. The ERC's "skip, not error" distinction is
 met only in the sense that `scanBytes` is a total function. The native rows (V3-11, V3-12, V3-14,
 V3-17, V3-19) are among the `native_decide` rows the README lists under "Evidence limits".
 '''
@@ -166,8 +167,8 @@ status = "fixture"
 [[row]]
 quotes = ["`ek` fails FIPS 203's encapsulation input check", "error, at encapsulation"]
 claim = "11, a failing `ek` is an error at encapsulation"
-lean = ""
-status = "not covered"
+lean = "`Erc8441/Erc8441Methods.lean generateStealthAddress`"
+status = "definitional"
 
 [[row]]
 quotes = ["`viewingKey`, `spendingPubKey` or `spendingKey` malformed (Section 2.8)"]

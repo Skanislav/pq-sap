@@ -36,7 +36,7 @@ package options.
    and compiles from source; a cold build is hours, not minutes.
 4. `lake build` — must be green with no `warning:` or `error:` from
    `PqStealth/`.
-5. **The axiom guard re-runs itself.** There is no separate command: the 159
+5. **The axiom guard re-runs itself.** There is no separate command: the
    `#guard_msgs (whitespace := lax) in #print axioms …` blocks in
    `PqStealth/Axioms.lean` are part of the build, and a changed axiom list or a
    `sorry` anywhere in a headline theorem's dependency cone is a compile error.
@@ -81,7 +81,7 @@ Ordered by how loudly it fails.
 - **Every `HasQuery.toQueryImpl + f` handler — `KEM/KEMAnonymity/`, `KEM/MatchOracle.lean`,
   `Hybrid/HybridRO.lean`.** The second summand must be a `QueryImpl` structure (see the bump log
   above). A bump that changes this again fails at these three definitions first.
-- **`PqStealth/Axioms.lean` — 122 frozen `#print axioms` guard blocks.** Failing
+- **`PqStealth/Axioms.lean` — frozen `#print axioms` guard blocks.** Failing
   loudly is the whole point, but note the *shape* is fragile too: the blocks use
   a 3-line form with `#print axioms` indented onto a continuation line. That is
   structurally incompatible with mathlib's `style.commandStart` linter — with

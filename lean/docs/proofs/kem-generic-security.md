@@ -85,8 +85,10 @@ the pre-challenge phase is `pure`, and the post-challenge `simulateQ` collapses 
 cryptographic loss enters the bridge.
 
 That equality is what lets `unlinkAdvantage_le_of_anoCca` state its anonymity term as an
-ANO-CCA advantage with no extra hypothesis. **So the "ANO-CCA" in our unlinkability and
-hybrid theorems is, numerically, the CPA advantage of an oracle-ignoring adversary.** The ERC
+ANO-CCA advantage with no extra hypothesis. **So the "ANO-CCA" in our passive unlinkability
+theorems is, numerically, the CPA advantage of an oracle-ignoring adversary.** The hybrid
+ANO-CCA bound `KEM.hybrid_ANO_CCA_Advantage_le` is different: its adversary has a real
+decapsulation oracle ([`cca-hybrid-statement.md`](../active-security/cca-hybrid-statement.md)). The ERC
 names ANO-CCA / IND-CCA as its stated assumption, which is stronger than what these proofs
 consume: a real decapsulation oracle is not available to an outsider who only sees
 announcements. The residual active threat, a match / no-match signal, is a weaker

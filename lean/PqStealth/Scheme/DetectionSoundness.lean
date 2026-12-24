@@ -18,9 +18,9 @@ A false positive is a non-recipient's scan accepting an announcement made for an
   key pairs give equal auxiliary data.
 
 `scheme3_falsePositiveRate_le` is the same bound at scheme 3's auxiliary data `scheme3Aux`. The
-simulator that the scheme-3 instance is meant for pairs a uniform point with
-`mlkem768CompressedUniformCiphertext`; the theorem takes the simulator as the parameter `sim`.
-No term is bounded here for the ML-KEM-768 hybrid.
+theorem takes the simulator as the parameter `sim`. For the ML-KEM-1024 hybrid of schemeId 3 the
+intended simulator pairs a uniform point with `mlkem1024CompressedUniformCiphertext`. No term is
+bounded here, for that hybrid or for the legacy ML-KEM-768 one.
 
 ## Main statements
 
@@ -260,9 +260,10 @@ theorem falsePositiveRate_ofKEMFull_le [DecidableEq C] [DecidableEq Aux] [Sample
 
 /-- **Detection soundness for scheme 3.** The false-positive rate of `StealthScheme.scheme3` is
 bounded by the three terms of `falsePositiveRate_ofKEMFull_le`, at the auxiliary data
-`scheme3Aux viewTag stealthAddress`. The admissible simulator for scheme 3 is a uniform
-point paired with `mlkem768CompressedUniformCiphertext`; `sim` is a parameter, so the bound
-holds for any simulator and the choice matters only for the named advantages. -/
+`scheme3Aux viewTag stealthAddress`. For the ML-KEM-1024 hybrid of schemeId 3 the intended
+simulator pairs a uniform point with `mlkem1024CompressedUniformCiphertext`. `sim` is a parameter,
+so the bound holds for any simulator, and the choice matters only for the named advantages, none
+of which is bounded here. -/
 theorem scheme3_falsePositiveRate_le {SpendingPub ViewingPub EncapsulationKey ViewingSecret
       DecapsulationKey EphemeralPub KemCiphertext HybridSecret ViewTag Address : Type}
     [DecidableEq (Scheme3Ciphertext EphemeralPub KemCiphertext)] [DecidableEq ViewTag]

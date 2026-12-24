@@ -5,9 +5,10 @@
 ## Claims
 
 <!-- For each new or changed headline declaration: its full name, the notion, the model, the
-hypotheses, the budgets, the bound, the named reductions, the inhabitance witness and the
-`Axioms.lean` guard. Compare it with its source (ERC clause or paper theorem). Write "None" when
-the change states no claim. -->
+hypotheses, the budgets, the bound, the named reductions, the inhabitance witness with its values
+(and whether the bound is trivial at them) and the `Axioms.lean` guard. Say which terms of the
+bound have a proved value. Compare it with its source (ERC clause or paper theorem). Write "None"
+when the change states no claim. -->
 
 ## Verification
 

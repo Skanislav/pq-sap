@@ -44,7 +44,7 @@ Every public `def`, `structure` and `class` has a docstring, and `linter.missing
 - A game says what it samples, what the adversary receives and outputs, when it wins, and the advantage as the code computes it. The advantage `boolBias` is `|Pr[true] − Pr[false]|`, which is twice the textbook guessing advantage.
 - A bound says what it counts: `qC` combiner queries, `qA` view-tag and offset queries, or the fuel retries.
 - A theorem states its meaning with its hypotheses, its model and its open terms.
-- A `_sec2` corollary names the facts that it discharges, and an `_inhabited` theorem names its bundle.
+- A `_sec2` corollary names the facts that it discharges, and an `_inhabited` theorem names its bundle, the values it takes and whether the bound is trivial at them.
 - A legacy declaration starts with "Legacy ML-KEM-768".
 - A replay row names the fixture row and the value.
 - A bold lead label belongs only on a headline result.

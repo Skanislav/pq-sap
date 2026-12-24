@@ -23,11 +23,10 @@ to the current scheme-3 development.
    not expose these instances. Remove local copies only after a pin whose API
    supplies them has been checked.
 
-2. **Public `byteEncode_size`.** The local ML-KEM byte-layout argument still
-   takes the `v`-component byte count from FIPS 203 because the pin's
-   `byteEncode_size` is private. The downstream note identifies this as the
-   remaining non-cryptographic assumption in `MLKEM/MLKEM.lean`. Upstream action:
-   export this theorem or a public corollary.
+2. **Public `byteEncode_size`: resolved at the pin.** The pin exports
+   `byteEncode_size` and `concreteEncoding_byteEncodeDV_size`, and
+   `MLKEM/MLKEM.lean` proves the 160-byte `v` component from the latter
+   (`size_byteEncodeDV_mlkem1024`). No byte count is taken from FIPS 203.
 
 3. **Concrete polynomial-ring sampling instances.** `MLKEM/SPRTwoHop/` carries
    `SampleableType` instances for the ML-KEM `Rq` and `Tq` rings and the

@@ -79,7 +79,11 @@ stated plainly:
 Counting oracle queries alone does not bound internal computation. Cite
 the per-adversary reductions rather than a blanket small bound. The scoped
 active simulator equivalence in `CCAHybridReal` and the conditional `UKG`
-reduction do not establish hybrid ANO-CCA. The active target is ERC-8441
+reduction do not establish hybrid ANO-CCA by themselves.
+`KEM.hybrid_ANO_CCA_Advantage_le` bounds it with a random-oracle combiner by named
+ML-KEM-leg reductions, `γ` and `δ₂`, all open for ML-KEM-1024, and its witness takes
+`γ = δ₂ = 1`, where the bound is trivial (see
+[`cca-hybrid-statement.md`](../../lean/docs/active-security/cca-hybrid-statement.md)). The active target is ERC-8441
 schemeId 3 → ML-KEM-1024, as updated in ethereum/ERCs `c5fab622` (2026-12-22);
 this checkout does not claim wire conformance or deployed 1024 behavior. No concrete 1024 security/failure bound or KEM
 reduction follows from parameter selection or vector replay. See the [Lean

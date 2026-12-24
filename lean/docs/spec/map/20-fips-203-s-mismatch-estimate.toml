@@ -3,8 +3,8 @@ group = "The security claims of the Abstract, Motivation and Rationale"
 note = '''
 The FIPS figure appears nowhere in Lean. ML-KEM-1024's failure probability is a hypothesis
 (`DeltaCorrect δ`, `CorrectnessError δ₂`) of every theorem that needs it, and the only value at
-which those hypotheses are shown to hold is `1`, where each conclusion is trivial. The README row
-"ML-KEM-1024 failure" states the same: no concrete decapsulation-failure value.
+which those hypotheses are shown to hold is `1`, where each conclusion is trivial. The README
+section "ML-KEM-1024 terms" states the same: no concrete decapsulation-failure value.
 '''
 
 [[row]]

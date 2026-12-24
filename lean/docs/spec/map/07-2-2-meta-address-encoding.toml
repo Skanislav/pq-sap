@@ -3,11 +3,12 @@ group = "§2.2 Meta-address encoding"
 within = "2.2 Meta-address encoding"
 note = '''
 `decodeMetaAddress_eq_some_iff` gives the accepted set exactly, and its condition on `ek` is a
-size only (`t̂` of 1536 bytes). The decoder does not run `ekCheck`, and nothing else in Lean
-applies it before use: not `decodeMetaAddress`, not the `onBytes` sender, not the model's
-ML-KEM encapsulation. A decoded key can fail the check (V3-19's first key decodes and fails it),
-so "MUST pass before its first use" is not enforced anywhere; this is the README's
-"the byte sender does not apply `ekCheck`". `ekCheck` is VCVio's canonical-encoding test on
+size only (`t̂` of 1536 bytes). The decoder does not run `ekCheck`. Only the §2.8 method
+`generateStealthAddress` applies it before use, returning the error `ekRejected`, and no theorem
+states that behaviour; the `onBytes` sender and the model's ML-KEM encapsulation do not apply it.
+A decoded key can fail the check (V3-19's first key decodes and fails it), so "MUST pass before
+its first use" holds for that method by definition and is not enforced in any game; this is the
+README's "the byte sender of the passive-game bridge does not apply `ekCheck`". `ekCheck` is VCVio's canonical-encoding test on
 `t̂`; that it is the §7.2 modulus check rests on reading it and on V3-19's two values, and the
 fixture's stated reason for the failure is not replayed. "Tag `0x02` or `0x03`" is a consequence
 of the acceptance set, not a separately worded theorem. The typed meta-address can hold the
@@ -102,6 +103,6 @@ status = "fixture"
 
 [[row]]
 quotes = ["`ek` MUST pass FIPS 203's encapsulation input check (§7.2) before its first use."]
-claim = "`ek` MUST pass the check before its first use"
-lean = ""
-status = "not covered"
+claim = "`ek` passes the check before its first use in `generateStealthAddress`, which returns `ekRejected` otherwise; the `onBytes` sender and the model's encapsulation do not run the check"
+lean = "`Erc8441/Erc8441Methods.lean generateStealthAddress`"
+status = "definitional"

@@ -69,7 +69,7 @@ A code change updates the reference text in the same commit. A record is correct
 - **C6.** Give a reason instead of "trivially".
 - **C7.** Do not repeat a statement. A summary table together with its detailed entry is not repetition.
 - **C8.** Cite a paper or a standard by its `REFERENCES.md` key, and cite ERC-8441 by section of `c5fab622`.
-- **C9.** A security claim states the notion, the model, the hypotheses, the query budgets, the bound and the named reductions.
+- **C9.** A security claim states the notion, the model, the hypotheses, the query budgets, the bound and the named reductions. It also says which terms have a proved value and which stay open, and for an inhabitance witness, the values it takes and whether the bound is trivial at them.
 - **C10.** Proof-boundary words carry their vocabulary meanings. Call nothing conditional, replayed or typed "secure", "closed" or "wire-conformant".
 - **C11.** SchemeId 3 is ML-KEM-1024, and ML-KEM-768 results are "legacy ML-KEM-768". No text implies length-based dispatch or a fallback to ML-KEM-768.
 - **C12.** A replay row names the vector that it checks and says whether the kernel checks it or `native_decide` does.

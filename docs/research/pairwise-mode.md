@@ -48,7 +48,8 @@ scheme family whose repeat-announcement unlinkability term is PRF security of
 `H(r ‖ ·)` under **public, attacker-influenced nonce inputs** (anyone may
 post arbitrary nonces; the recipient derives garbage — harmless, but the
 proof object is a chosen-input PRF game, not ML-KEM IND-CPA). None of the
-existing `ofKEMFull` / `MultiRecipient` / `MultiUnlink` theorems transfer.
+existing `ofKEMFull` / `MultiRecipient` / `MultiUnlink` theorems transfer
+(`MultiRecipient` and `MultiUnlink` were removed in `835b0d0`).
 
 **Recipient scan cost and state.** The nonce does not say which channel it
 belongs to. The recipient must try every stored `r`:
@@ -73,9 +74,10 @@ per-channel.
 ## 4. Conclusion
 
 Do not adopt for this ERC. Fresh encapsulation per announcement is what makes
-the deployed-announcer compatibility, the `ofKEMFull`
-reduction, the O(1)-storage scan, and the per-payment compromise bound hold
-at once; the pairwise trade buys ~3.2× L1 announce gas (≈nothing on L2)
-against regressions on all four. If the community wants pairwise repeat
+four things hold at once: the deployed-announcer compatibility, the `ofKEMFull`
+reduction, the O(1)-storage scan, and the per-payment compromise bound. The
+reduction leaves its hiding, aux and anonymity terms unbounded, and the compromise
+bound is an informal argument, not a Lean statement. The pairwise trade buys ~3.2×
+L1 announce gas (≈nothing on L2) against regressions on all four. If the community wants pairwise repeat
 payments, the right container is a **separate scheme ID with its own
 security statement**; the list above is its pre-admission checklist.
