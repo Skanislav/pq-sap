@@ -15,9 +15,9 @@ disclose both" rule is out of scope, and `masterOfStealthKey` is the reason for 
 
 [[row]]
 quotes = ["stealth_sk = (spending_sk + H(ss)) mod n"]
-claim = "`computeStealthKey` returns `(spending_sk + H(ss)) mod n` for the recipient's keys and the announcement; a key it returns, minus `H(ss)`, is the spending key"
-lean = "`Erc8441/Erc8441Methods.lean computeStealthKey`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
-status = "proved"
+claim = "`computeStealthKey` computes `(spending_sk + H(ss)) mod n`, with `ss` the scanner's secret for the announcement"
+lean = "`Erc8441/Erc8441Methods.lean computeStealthKey`"
+status = "definitional"
 
 [[row]]
 quotes = ["stealth_sk = (spending_sk + H(ss)) mod n"]
@@ -48,13 +48,13 @@ status = "fixture"
 
 [[row]]
 quotes = ["Before using or returning the key, the recipient MUST check that `address(stealth_sk·G)` equals the announced `stealthAddress`."]
-claim = "`computeStealthKey` returns a key only when the key's address is the announced `stealthAddress`, and exactly when `checkStealthAddress` returns `true`"
+claim = "`computeStealthKey` returns a key only when the key's address is the announced `stealthAddress`; for a caller whose `spendingPubKey` encodes its `spendingKey`, it returns one exactly when `checkStealthAddress` returns `true`"
 lean = "`Erc8441/Erc8441Methods.lean computeStealthKey_address_eq`; `Erc8441/Erc8441Methods.lean computeStealthKey_isOk_iff_checkStealthAddress`"
 status = "proved"
 
 [[row]]
 quotes = ["`spending_sk = (stealth_sk - H(ss)) mod n`"]
-claim = "`masterOfStealthKey` computes `(stealth_sk - H(ss)) mod n`; on a key `computeStealthKey` returns, with that payment's `ss`, it gives the master spending key"
+claim = "`masterOfStealthKey` computes `(stealth_sk - H(ss)) mod n`; for a key `computeStealthKey` returns, some `ss` makes it the master spending key (the theorem does not name the payment's `ss`)"
 lean = "`Erc8441/Erc8441Methods.lean masterOfStealthKey`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
 status = "proved"
 
