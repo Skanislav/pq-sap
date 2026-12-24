@@ -3,7 +3,7 @@
 > The earlier decision log, removed from the tree, is in git history at `c8aa14f`.
 
 *2026-08-27. Companion artifacts: `python/benchmarks/xwing_bench.py` (+
-`xwing_20260827.json`), validated against the official draft test vectors.
+`xwing_20260827.json`, both removed in `835b0d0` and kept in git history), validated against the official draft test vectors.
 Extends the discovery-KEM design space and the "lattice is
 load-bearing" finding.*
 
@@ -102,7 +102,9 @@ theorems (eprint 2024/039): IND-CCA classically from strong-DH on Curve25519
 PRF (standard model). Either leg keeps ss pseudorandom. For us that means
 **view tags and derived stealth addresses stay hiding even if Module-LWE
 falls classically** — the scan-side detection privacy genuinely becomes
-"MLWE OR strong-DH".
+"MLWE OR strong-DH". That follows from eprint 2024/039, not from a Lean
+theorem: in Lean both `sharedSecretHiding` terms and `auxKeyIndependence` stay
+unbounded, and no term reduces to ECDH hardness.
 
 **NOT hedged (AND of assumptions): the anon term.** Bao–Pan, "Anonymity of
 X-Wing and its Variants" (PKC 2026, eprint 2026/396 — the first anonymity
@@ -189,7 +191,7 @@ X-Wing is the **best-value second-assumption play in the whole measured
 design space**: cheaper on scan than any non-MLWE family including NTRU,
 +32 B / +1.8% gas footprint, 32-B viewing-key backup, real deployments and
 a near-RFC spec, and formal analysis (IND-CCA proofs, PKC 2026 anonymity
-proofs, EasyCrypt WIP) that plugs directly into our Lean decomposition.
+proofs, EasyCrypt WIP) whose results map onto the terms of our Lean decomposition; none of them is formalised here.
 Its limit must be stated honestly: **it hedges detection privacy and
 confidentiality, not ciphertext anonymity** — unlinkability keeps a
 single point of failure in ML-KEM's SPR either way.

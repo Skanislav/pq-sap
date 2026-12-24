@@ -34,10 +34,10 @@ is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
   `Erc8441/Scheme3Bytes.lean:339 decodeMetaAddress_size` need no hypothesis.
 * **Key check (FIPS 203 §7.2).** `Erc8441/Scheme3Bytes.lean:381 ekCheck` is VCVio's FFI-free `encapsulationKeyCheck`
   at ML-KEM-1024; `Erc8441/Scheme3Bytes.lean:384 ekCheck_keygenInternal`: honest keys pass. The check is
-  defined and replayed (V3-19) but applied by nothing else: `decodeMetaAddress` accepts a
-  size-correct key that fails it, and so does the byte sender of bridge (c), whereas the
-  reference sender rejects such a key (`_encaps_internal` raises). This does not affect bridge
-  (c), whose keys are honest.
+  defined and replayed (V3-19). Only the §2.8 method `generateStealthAddress` applies it:
+  `decodeMetaAddress` accepts a size-correct key that fails it, and so does the byte sender of
+  bridge (c), whereas the reference sender rejects such a key (`_encaps_internal` raises). This
+  does not affect bridge (c), whose keys are honest.
 * **Seed envelope (§2.1).** `Erc8441/Scheme3Bytes.lean:440 seedSplit` rejects lengths other than 128, then a
   `spending_seed` equal to `viewing_ec_seed`, `d` or `z`, then secrets outside `[1, n − 1]`, in
   the reference implementation's order; `Erc8441/Scheme3Bytes.lean:458 seedSplit_eq_ok`.

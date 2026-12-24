@@ -71,7 +71,8 @@ ERC-8441 needs two things from the Lean side:
 Dependencies: G7 before adopting G1/G2 results; G3 and G6 are buildable now
 (G3 against upstream interfaces at current pin shape, G6 on the pinned tree); G8
 last. The unlinkability reduction and DKSAP-style address work (`DKSAP.lean`,
-`DKSAPOracle.lean`) transfer to schemeId 3's derivation already.
+`DKSAPOracle.lean`, both removed in `835b0d0`) transfer to schemeId 3's derivation already;
+the scheme-3 counterpart in the tree is `AddressBlinding`.
 
 ## Notes
 

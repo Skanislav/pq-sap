@@ -79,13 +79,16 @@ Instantiation means discharging these. The Lean column says where.
 | # | Obligation | Plain-English statement | Lean status |
 |---|---|---|---|
 | 1 | **KEM interface** | provide `keygen`/`encaps`/`decaps` | `KEMScheme`; nothing to prove |
-| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | Generic composition proves `δ = δ₁ + δ₂`; `scheme3_completeWithin` gives conditional scheme completeness. The concrete ML-KEM-768 failure bound remains a hypothesis; see the [README](../../README.md#not-proved). |
+| 2 | **Correctness** | honest decapsulation returns the encapsulated secret — **or fails with probability ≤ δ** | Generic composition proves `δ = δ₁ + δ₂`; `scheme3_completeWithin` gives conditional scheme completeness. The ML-KEM-1024 failure probability `δ₂` remains a hypothesis, and the only proved value of `δ` is `1` (`KEM.deltaCorrect_one`), where completeness is trivial; see the [README](../../README.md#not-proved). |
 | 3 | **Shared-secret hiding** | distinguish the shared secret from uniform | Two named IND-CPA reductions (`SharedSecretHiding`) |
 | 4 | **Ciphertext anonymity** | distinguish which recipient the ciphertext is for | Passive ANO-CPA; the CCA notation is an exact equality for the oracle-ignoring reduction (`KEMProfile`) |
 | 5 | **Free-riding** (hybrids only) | a component whose ciphertext does not depend on the recipient contributes *zero* anonymity | `CiphertextFreeRider`, **proved** it holds for a DH-shaped leg and **proved** it fails for a recipient-embedding one |
 
 The decomposition does not discharge the two hiding terms, anonymity, or the
-separate `auxKeyIndependence` term for a concrete instantiation.
+separate `auxKeyIndependence` term for a concrete instantiation. For the ERC-8441
+address, `AddressBlinding` reduces `auxKeyIndependence` to two `blindingAdvantage`
+terms, and in the standard model no statistical distance bounds them usefully
+([README, Auxiliary data](../../README.md#auxiliary-data-tag-address)).
 
 ## 4. Why hybrids behave differently from plain KEMs
 
@@ -129,8 +132,8 @@ that remains the ERC's own stated assumption; for Frodo it would be Frodo's.
 
 Obligations 3 and 4 cannot be stated as "every adversary's advantage ≤ ε". The
 Lean runtime has **no notion of computational cost** — an "adversary" is any
-function. Under that reading an unbounded adversary wins, so no useful ε
-satisfies the predicate, and any theorem concluding in ε is vacuously true. An earlier
+function. Under that reading an unbounded adversary wins, so the predicate holds
+only at a trivial ε, and a theorem concluding in ε says nothing. An earlier
 version of this development had such wrappers (`indCcaAssumed`, `anoCcaAssumed`); they
 were removed.
 
