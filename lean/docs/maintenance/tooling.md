@@ -10,5 +10,6 @@ path, start with the [top-level README](../../../README.md).
 | [VCVio pin](vcvio-pin.md) | Dependency upgrade procedure and historical validation records |
 | [Upstream notes](vcvio-upstream.md) | Framework gaps and proposed contributions |
 | `scripts/check_citations.py` | Resolves supported source-range citations |
+| `scripts/check_writing.py` | Advisory wording suggestions from PolyFun's pinned writing checker; see the [writing guide](../../../docs/contributing/writing.md#the-checker) |
 | `scripts/spec_map.py` | Validates the ERC-8441 clause map: pinned ERC hash, every quote found once, every cited declaration present |
 | `scripts/build_spec_page.py` | Validates the map and writes the annotated ERC page (`docs/spec/erc8441.html`, git-ignored); CI publishes it from `main` to GitHub Pages and attaches it to every run as an artifact. See [updating the page](spec-page.md) |

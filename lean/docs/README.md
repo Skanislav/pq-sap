@@ -38,3 +38,8 @@ These documents state the active-security results and their remaining ML-KEM-102
 - [`maintenance/vcvio-pin.md`](maintenance/vcvio-pin.md) — pinned VCVio revision and reviewed upgrade procedure.
 - [`maintenance/vcvio-upstream.md`](maintenance/vcvio-upstream.md) — upstream gap/status notes scoped to the pinned revision.
 - [`maintenance/migration-notes-vcvio-1f43ff5.md`](maintenance/migration-notes-vcvio-1f43ff5.md) — dated migration record; historical context, not current guidance.
+
+## Contributing
+
+- [`CONTRIBUTING.md`](../../CONTRIBUTING.md) — contribution requirements.
+- [`docs/contributing/docstrings.md`](../../docs/contributing/docstrings.md) — Lean docstring layout.

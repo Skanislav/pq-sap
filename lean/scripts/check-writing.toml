@@ -1,0 +1,17 @@
+# Settings for PolyFun's writing checker, which `lean/scripts/check_writing.py` runs. PolyFun's
+# `scripts/check-writing.py` explains each key. Paths are relative to the repository root, except
+# `vocabulary`, which is relative to `lean/`.
+
+vocabulary = "../docs/contributing/vocabulary.md"
+
+# Not maintained prose: scratch, dependency checkouts, the agent skill notes condensed from VCVio,
+# and the pinned ERC text, which is a quotation.
+excluded_prefixes = [".tmp/", "lean/.lake/", ".claude/"]
+excluded_files = ["lean/docs/spec/erc-8441.md"]
+
+# Reference text, where history words count: mirror of the table in docs/contributing/writing.md.
+history_scope = '^(?:README\.md|AGENTS\.md|CONTRIBUTING\.md|REFERENCES\.md|lean/README\.md|lean/docs/README\.md|docs/README\.md|lean/docs/proofs/|lean/docs/composable-scheme-models\.md|lean/docs/active-security/cca-hybrid-statement\.md|lean/docs/handoff/|lean/docs/maintenance/(?:tooling|spec-page)\.md|docs/contributing/|python/erc8441_ref/README\.md|\.github/)|\.lean$'
+
+descriptive_limit = 30
+procedural_ordered_items = true
+procedural_checkbox_items = true

@@ -6,3 +6,4 @@
 #
 #   python3 lean/scripts/check_citations.py
 #   python3 lean/scripts/build_spec_page.py   # also runs spec_map.py
+#   python3 lean/scripts/check_writing.py --base origin/main   # advisory; needs PolyFun
