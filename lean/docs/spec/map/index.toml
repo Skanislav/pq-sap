@@ -14,8 +14,9 @@ secp256k1 ECDH ‖ ML-KEM-1024; ML-KEM-768 material is legacy evidence and is no
 Every row quotes the ERC text it covers and maps it to the Lean declarations that bear on it. The
 point of the page is to make the gap visible: most clauses are implemented and some are
 proved, several hold only in the typed probabilistic model, a few are checked on the pinned test
-vectors alone, and a number have no Lean counterpart at all. **Nothing here claims wire
-conformance.**
+vectors alone, and a number have no Lean counterpart at all. Passages that are not statements a
+Lean proof could address are marked out of scope, so that they are not read as gaps. **Nothing
+here claims wire conformance.**
 
 How to read the rows:
 
@@ -26,14 +27,23 @@ How to read the rows:
   says more. **modelled**: a definition or theorem of the typed probabilistic model
   (`ProbComp` programs over Mathlib points and VCVio's ML-KEM types), not of the bytes.
   **fixture**: a theorem evaluates the Lean function on one pinned vector of
-  `python/erc8441_ref/data/1024/`. **not covered**: no Lean statement.
+  `python/erc8441_ref/data/1024/`. **not covered**: no Lean statement, although one could be
+  written. **out of scope**: the passage is not a statement Lean could check about the scheme's
+  functions or games, and the row cites nothing. Its `reason` says why: `rationale` (motivation,
+  comparisons with other specifications, designs not taken), `ecosystem policy` (the ERC-6538
+  registry and the choice between schemes), `implementation` (randomness sources, key storage,
+  caching, optional fields, display forms, how the vectors were made) or `external assumption`
+  (a figure or property that comes from an outside analysis, such as FIPS 203's failure
+  estimate). An out-of-scope row colours a passage only when no other row is on it, and the Gaps
+  tab does not list it.
 - A fixture row marked "native" is closed by `native_decide`: compiled evaluation with a
   per-theorem axiom that `Axioms.lean` does not guard. Rows marked "kernel", or unmarked, are
   `decide +kernel`. A fixture replay is not a conformance proof.
 - ML-KEM-1024 key generation, encapsulation and decapsulation are not executable in Lean (the
-  pinned hashes are FFI `opaque`). Every row that needs one of them is **modelled** or
-  **not covered**, never proved and never a fixture; every scanner fixture row supplies the
-  vector's `ss_pq` in place of decapsulation.
+  pinned hashes are FFI `opaque`). Every row that needs one of them is **modelled**, **not
+  covered**, or proved over the `KemOps` parameter of `Erc8441Methods`, which stands in for
+  them; none is a fixture, and every scanner fixture row supplies the vector's `ss_pq` in place
+  of decapsulation.
 - Several theorems take `hp : Nat.Prime Secp256k1.p`, `hord : PointOrderDividesN hp` or
   `hn : Nat.Prime Secp256k1.n` as binders. These are not open assumptions: all three are proved
   (`Erc8441/Secp256k1Sec2.lean Secp256k1.p_prime`,
@@ -60,11 +70,15 @@ terms are the README sections "Remaining" and "Not proved",
 `lean/docs/proofs/rom-passive-closure.md` and `lean/docs/active-security/cca-hybrid-statement.md`.
 '''
 unmapped = '''
-- Section 2.5's "MAY reuse" permission, the dedup recommendation and the cost lower bound are
-  operational or complexity statements with no Lean object.
-- Section 2.6 and Section 2.8 beyond the V3-16 arithmetic: no recipient function, no ERC-5564
-  method wrapper, no 96-byte tracking-key decoder, no fail-versus-`false` distinction.
-- Section 2.7 row 12 and the "error, at encapsulation" half of row 11.
-- The Motivation's ECDH hedge, the "harder of the two" sentence of "Why a hybrid", "Why ML-KEM-1024"
-  and "Why these hash functions": no Lean statement.
+- The hybrid hedge: §1.1's "IND-CCA if either component KEM is", the Motivation's ECDH hedge and
+  the "harder of the two" sentence of "Why a hybrid". No Lean statement reduces to secp256k1
+  hardness.
+- A quantum adversary or a quantum random oracle: VCVio has no quantum random-oracle model.
+- The ML-KEM parts of the vectors (V3-06, V3-09's `ek`, V3-20): ML-KEM is not executable in Lean.
+- That the sender cannot compute `stealth_sk` (§2.4), and that key generation maps a seed to its
+  three outputs (§2.1).
+- Smaller items: `offsetBadRate` against the ERC's "below 2^-127" (§1c), `dk` from the full
+  `(d, z)` and the scanner returning `ss` (§2.5), and the 65-byte uncompressed form (§1a).
+
+Rows marked out of scope are not gaps and are not listed here.
 '''

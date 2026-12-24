@@ -24,9 +24,15 @@ status = "definitional"
 
 [[row]]
 quotes = ["Key generation takes a 128-byte seed and MUST be deterministic: i.e., the same seed MUST produce the same three outputs."]
-claim = "key generation is deterministic (the seed split is a function; the map from a seed to the three outputs is not defined)"
+claim = "the seed split is a function of the seed: the same seed gives the same four components"
 lean = "`Erc8441/Scheme3Bytes.lean seedSplit`"
 status = "definitional"
+
+[[row]]
+quotes = ["Key generation takes a 128-byte seed and MUST be deterministic: i.e., the same seed MUST produce the same three outputs."]
+claim = "the same seed gives the same three outputs: no Lean function maps a seed to the master key, the tracking key and the meta-address"
+lean = ""
+status = "not covered"
 
 [[row]]
 quotes = [
@@ -86,7 +92,8 @@ status = "modelled"
 quotes = ["Each MUST be either drawn from a cryptographically secure random number generator (CSPRNG) or derived from a master secret by a pseudorandom function (PRF) in a way that gives each component an independent output."]
 claim = "each component comes from a CSPRNG or from a PRF with independent outputs"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = [
@@ -162,4 +169,5 @@ quotes = [
 ]
 claim = "dispositions (published via ERC-6538; never leaves the owner; MAY be delegated)"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"

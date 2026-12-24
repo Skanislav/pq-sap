@@ -52,7 +52,7 @@ status = "proved"
 
 [[row]]
 quotes = ["`computeStealthKey(stealthAddress, ephemeralPubKey, viewingKey, spendingKey)` implements Section 2.6."]
-claim = "`computeStealthKey` implements Section 2.6: it returns a key exactly when the check returns `true`, that key's address is the announced one, and the key with its `ss` gives the master spending key back"
+claim = "`computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey`, it returns one exactly when the check returns `true`; and the key minus `H(ss)`, for the secret `ss` the method derives from the announcement, is the master spending key"
 lean = "`Erc8441/Erc8441Methods.lean computeStealthKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_isOk_iff_checkStealthAddress`; `Erc8441/Erc8441Methods.lean computeStealthKey_address_eq`; `Erc8441/Erc8441Methods.lean masterOfStealthKey_computeStealthKey`"
 status = "proved"
 
@@ -84,4 +84,5 @@ status = "proved"
 quotes = ["the wallet SHOULD perform the comparison in Section 2.5 before scanning and whenever the tracking key or meta-address changes."]
 claim = "the wallet SHOULD compare the recomputed `viewing_pk_ec` and `ek` with the registered values before scanning"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"

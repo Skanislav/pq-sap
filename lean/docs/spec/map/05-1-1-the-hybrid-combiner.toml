@@ -130,7 +130,8 @@ quotes = [
 ]
 claim = "the SP 800-227 `KeyCombineCCA_H` mapping and the three departures from it"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"
 
 [[row]]
 quotes = ["with the hash modelled as a random oracle, hashing both shared secrets together with both ciphertexts yields a KEM that is indistinguishable under adaptive chosen-ciphertext attack (IND-CCA) if either component KEM is IND-CCA."]

@@ -547,19 +547,52 @@ theorem computeStealthKey_address_eq {stealthAddress ephemeralPubKey viewingKey 
   obtain ⟨_, _, _, Q, -, -, -, hQ, haddr⟩ := computeStealthKey_eq_ok ops h
   exact ⟨Q, hQ, haddr⟩
 
-/-- **The returned key is the spending key plus the offset**, so the master key is recovered
-from the pair (§2.6). -/
+/-- **The returned key minus the payment's offset is the master key** (§2.6). For the secret `ss`
+that `computeStealthKey` derives from the announcement, the expression `checkStealthAddress` and
+`scanBytes` also hash, `masterOfStealthKey sk ss` is the spending scalar:
+`spending_sk = (stealth_sk − H(ss)) mod n`. The hypotheses name the decoded tracking key, spending
+point, meta-address and `epk`; a call that returns a key determines all four. -/
 theorem masterOfStealthKey_computeStealthKey {stealthAddress ephemeralPubKey viewingKey
-    spendingKey : ByteArray} {sk : ZMod Secp256k1.n} {s : Scalar}
-    (hs : offsetOfBase spendingKey = some s)
+    spendingKey : ByteArray} {sk : ZMod Secp256k1.n} {tk : TrackingKey} {s : Scalar}
+    {S E : Secp256k1Point} {m : Erc8441MetaAddress}
+    (htk : decodeTrackingKey viewingKey = .ok tk) (hs : offsetOfBase spendingKey = some s)
+    (hSs : pointOfScalar s = some S) (hm : metaOfKeys ops tk S = some m)
+    (hE : decodePoint (ephemeralPubKey.extract 0 33) = some E)
     (h : computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey = .ok sk) :
-    ∃ ss, masterOfStealthKey sk ss = some (s.val : ZMod Secp256k1.n) := by
-  obtain ⟨s', t, ss, _, hs', ht, hsk, -, -⟩ := computeStealthKey_eq_ok ops h
-  rw [hs] at hs'
-  cases hs'
-  refine ⟨ss, ?_⟩
+    masterOfStealthKey sk (scanSecret ops.decaps (tk.viewingSk.val : ZMod Secp256k1.n)
+      (ops.expand tk.d tk.z).2 m E (ephemeralPubKey.extract 0 33)
+      (ephemeralPubKey.extract 33 1601)) = some (s.val : ZMod Secp256k1.n) := by
+  unfold computeStealthKey at h
   unfold masterOfStealthKey
-  rw [ht, Option.map_some, hsk, add_sub_cancel_right]
+  obtain ⟨g, hg⟩ : ∃ g : ByteArray → Option Scalar, offsetScalar = g := ⟨_, rfl⟩
+  rw [hg]
+  rw [hg, htk] at h
+  dsimp only at h
+  rw [hs] at h
+  dsimp only at h
+  rw [hSs] at h
+  dsimp only at h
+  rw [hm] at h
+  dsimp only at h
+  by_cases hsz : ephemeralPubKey.size = 1601 ∧ stealthAddress.size = 20
+  swap
+  · rw [ite_eq_right hsz] at h
+    cases h
+  rw [ite_eq_left hsz, hE] at h
+  dsimp only at h
+  split at h
+  · cases h
+  rename_i t ht
+  split at h
+  · cases h
+  rename_i Q _
+  by_cases haddr : ethAddressC (some Q) = stealthAddress
+  swap
+  · rw [ite_eq_right haddr] at h
+    cases h
+  rw [ite_eq_left haddr] at h
+  cases h
+  rw [ht, Option.map_some, add_sub_cancel_right]
 
 /-- **The one-time key's point is the blinded spending key, on coordinates.** For a spending
 scalar `s` whose point decodes to `S`, `((s + t) mod n) · G = S + t · G`. The two inputs are the

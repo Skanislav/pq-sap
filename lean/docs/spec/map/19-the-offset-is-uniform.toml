@@ -71,4 +71,5 @@ status = "modelled"
 quotes = ["base = SHA256(\"pq-stealth/offset/v1\" || ss)"]
 claim = "uniformity of `H(ss)` for SHA-256 on honest secrets"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "external assumption"

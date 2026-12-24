@@ -9,7 +9,8 @@ Lean declarations. This script checks that
   compare equal; `within` narrows the search to one heading's section);
 - every citation `Path.lean name` (path relative to lean/PqStealth/) names a
   declaration of that file;
-- a row is "not covered" exactly when it cites nothing.
+- a row is "not covered" or "out of scope" exactly when it cites nothing;
+- a row gives a `reason`, one of REASONS, exactly when it is "out of scope".
 
 Citations carry no line numbers: the line is looked up by name on every run,
 so it cannot drift. build_spec_page.py renders the validated map.
@@ -37,7 +38,10 @@ SPEC = SPEC_DIR / "erc-8441.md"
 MAP_DIR = SPEC_DIR / "map"
 INDEX = MAP_DIR / "index.toml"
 
-STATUSES = ("proved", "modelled", "definitional", "fixture", "not covered")
+STATUSES = ("proved", "modelled", "definitional", "fixture", "not covered", "out of scope")
+OUT_OF_SCOPE = "out of scope"
+# Why a passage is not a statement Lean could check: see `about` in map/index.toml.
+REASONS = ("rationale", "ecosystem policy", "implementation", "external assumption")
 CITE = re.compile(r"`(?P<path>[\w./-]+\.lean) (?P<name>[A-Za-z_][\w.']*)`")
 HEADING = re.compile(r"^(#{2,6}) (.+)$", re.M)
 FENCE = re.compile(r"^```.*?^```$", re.M | re.S)
@@ -56,6 +60,7 @@ class Row:
     claim: str
     lean: str
     status: str
+    reason: str    # one of REASONS for an "out of scope" row, else ""
     spans: list[tuple[int, int]]   # [start, end) offsets into the ERC text
     decls: list[Decl]
 
@@ -186,11 +191,17 @@ def load(files: list[Path] | None = None) -> SpecMap:
         for k, r in enumerate(data.get("row", []), 1):
             where = f"{f.name} row {k} ({r.get('claim', '')[:40]!r})"
             status, lean = r.get("status"), r.get("lean", "")
+            reason = r.get("reason", "")
             if status not in STATUSES:
                 problems.append(f"{where}: status {status!r} is not one of {STATUSES}")
             decls = res.cited(lean, where, problems)
-            if (status == "not covered") != (not CITE.search(lean)):
-                problems.append(f"{where}: a row is 'not covered' exactly when `lean` cites nothing")
+            if (status in ("not covered", OUT_OF_SCOPE)) != (not CITE.search(lean)):
+                problems.append(f"{where}: a row is 'not covered' or 'out of scope' exactly when "
+                                "`lean` cites nothing")
+            if (status == OUT_OF_SCOPE) != bool(reason):
+                problems.append(f"{where}: a row gives a `reason` exactly when it is 'out of scope'")
+            elif reason and reason not in REASONS:
+                problems.append(f"{where}: reason {reason!r} is not one of {REASONS}")
             spans = []
             quotes = r.get("quotes", [])
             if not quotes:
@@ -201,7 +212,7 @@ def load(files: list[Path] | None = None) -> SpecMap:
                     problems.append(f"{where}: {hit}: {' '.join(q.split())[:70]!r}")
                 else:
                     spans.append(hit)
-            sec.rows.append(Row(f"{key}.{k}", r.get("claim", ""), lean, status, spans, decls))
+            sec.rows.append(Row(f"{key}.{k}", r.get("claim", ""), lean, status, reason, spans, decls))
         sections.append(sec)
     return SpecMap(spec.text, index, sections, res.decls, problems)
 

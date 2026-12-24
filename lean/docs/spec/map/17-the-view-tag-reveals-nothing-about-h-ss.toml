@@ -37,4 +37,5 @@ status = "modelled"
 quotes = ["unlike `schemeId` 1 it does not shorten the offset digest.", "The offset and the view tag use domain-separated SHA-256, which every wallet stack provides."]
 claim = "the tag as a statement about SHA-256"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "rationale"

@@ -42,7 +42,9 @@ corollaries discharge them.
 For a clause-by-clause reading of the ERC against the Lean declarations, open the
 **[annotated ERC-8441](https://skanislav.github.io/pq-sap/erc8441.html)**. The page shows what is
 proved, what holds only in the typed model, what is checked on the pinned vectors, and what has no
-Lean counterpart. It renders the pinned ERC text with every mapped passage highlighted by status.
+Lean counterpart. It marks out of scope the passages that are not statements a Lean proof could
+address: rationale, registry policy, implementation practice and figures from outside analyses.
+It renders the pinned ERC text with every mapped passage highlighted by status.
 Clicking a passage lists the map rows and the Lean statements they cite, linked to the source at
 the commit the page was built from.
 
@@ -95,7 +97,7 @@ hashes as random oracles.
 | [Active detection](#active-detection) | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
 | [Offset model](#offset-model) | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender |
 | [Wire and scanner](#wire-and-scanner) | No full wire conformance. Fixture parts that need ML-KEM execution are not replayed. The combiner-ROM bridge does not cover a typed query with a key or ciphertext of another size. The byte sender of the passive-game bridge does not apply `ekCheck`; only `generateStealthAddress` does |
-| [Spec surface with no Lean counterpart](#spec-surface-with-no-lean-counterpart) | ERC §2.3 (registry and scheme selection) exists only as the ERC's text, and so do the wallet's SHOULD-level checks of §2.5; see the Gaps tab of the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) |
+| [Spec surface outside the model](#spec-surface-outside-the-model) | ERC §2.3 (registry and scheme selection) and the wallet's SHOULD-level checks of §2.5 concern the ERC-6538 registry, which the model does not contain; the [annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) marks them out of scope |
 | [Evidence limits](#evidence-limits) | 16 replay rows rest on `native_decide` and are not axiom-guarded. The fixture-sync check does not tie a value to the vector its theorem names |
 | [Side channels](#side-channels) | Primitive-level timing is not modelled. Every scan of an announcement carrying the challenge's `ephemeralPubKey` is outside the scan-stage bound. The hybrid stage bound is not instantiated at the ERC address check, which also needs the spending key |
 
@@ -399,9 +401,10 @@ This probability bounds `keyCollisionProb` of the hybrid for every second leg.
 
 `Erc8441Methods` gives `generateStealthAddress`, `checkStealthAddress` and `computeStealthKey` at
 the ERC's byte interface. A malformed caller key is an error and a malformed announcement field a
-`false`. The check agrees with the scanner. `computeStealthKey` returns a key exactly when the
-check says `true`, that key's address is the announced one, and the key with its `ss` gives the
-master key back. The recipient matches the sender's own announcement, with the ECDH agreement
+`false`. The check agrees with the scanner. A key that `computeStealthKey` returns has the
+announced address, and for a caller whose spending public key encodes its spending key it returns
+one exactly when the check says `true`. The key minus `H(ss)`, for the secret `ss` the method
+derives from the announcement, is the master key. The recipient matches the sender's own announcement, with the ECDH agreement
 proved and the hypotheses witnessed.
 
 | Statement | Guarantee |
@@ -411,7 +414,7 @@ proved and the hypotheses witnessed.
 | `encodeEphemeralPubKey`, `encodeEphemeralPubKey_size`, `extract_ephemeralPubKey` | `ct` is carried in `ephemeralPubKey` |
 | `checkStealthAddress`, `scanBytes_eq_matched_iff_checkStealthAddress` | `checkStealthAddress` as a method: no `schemeId`, no `metadata`, no view-tag test; on an announcement whose `metadata[0]` is the derived view tag it agrees with the scanner |
 | `checkStealthAddress_isOk`, `checkStealthAddress_eq_ok_false_of_size_ne` | With well-formed caller keys the method answers for every announcement field, and a malformed `ephemeralPubKey` is `false`, not an error |
-| `computeStealthKey`, `computeStealthKey_isOk_iff_checkStealthAddress`, `computeStealthKey_address_eq`, `masterOfStealthKey_computeStealthKey` | `computeStealthKey` implements Section 2.6: it returns a key exactly when the check returns `true`, that key's address is the announced one, and the key with its `ss` gives the master spending key back |
+| `computeStealthKey`, `computeStealthKey_isOk_iff_checkStealthAddress`, `computeStealthKey_address_eq`, `masterOfStealthKey_computeStealthKey` | `computeStealthKey` implements Section 2.6: a key it returns has the announced address; for a caller whose `spendingPubKey` encodes its `spendingKey` it returns one exactly when the check returns `true`; and the key minus `H(ss)`, for the secret `ss` the method derives from the announcement, is the master spending key |
 | `decodeTrackingKey_eq_error_of_size_ne`, `decodeTrackingKey_eq_error_of_scalar`, `checkStealthAddress_eq_error_of_viewingKey`, `checkStealthAddress_eq_error_of_spendingPubKey`, `computeStealthKey_eq_error_spendingScalar` | The two methods fail, rather than return `false`, on a malformed `viewingKey`, `spendingPubKey` or `spendingKey` |
 | `computeStealthKey_eq_error_of_size_ne`, `computeStealthKey_address_eq` | `computeStealthKey` MUST fail on a malformed `ephemeralPubKey`, and a key it does return has the announced address |
 
@@ -423,7 +426,7 @@ key determines (`hm`, `hdecode`). `scanBytes_generateStealthAddress_hypotheses_i
 witnesses the hypotheses other than `hgen`, the success of `generateStealthAddress`.
 
 **Limits.** The wallet's SHOULD-level checks have no Lean counterpart
-([Spec surface with no Lean counterpart](#spec-surface-with-no-lean-counterpart)).
+([Spec surface outside the model](#spec-surface-outside-the-model)).
 
 ### Passive unlinkability (random-oracle hashes)
 
@@ -537,11 +540,13 @@ Packer injectivity holds only on size-correct domains
 ([Sizes and packing](#sizes-and-packing)). An implementation or an active game must therefore
 validate sizes (the FIPS 203 encapsulation-key check); no Lean game here enforces it.
 
-### Spec surface with no Lean counterpart
+### Spec surface outside the model
 
-ERC §2.3 (registry and scheme selection) exists only as the ERC's text, and so do the wallet's
-SHOULD-level checks of §2.5. See the Gaps tab of the
-[annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html).
+ERC §2.3 (registry and scheme selection) and the wallet's SHOULD-level checks of §2.5 concern the
+ERC-6538 registry, which the model does not contain. The
+[annotated ERC](https://skanislav.github.io/pq-sap/erc8441.html) marks these passages out of scope,
+together with rationale, implementation practice and figures from outside analyses. Its Gaps tab
+lists only the clauses that a Lean statement could address and does not.
 
 ### Evidence limits
 

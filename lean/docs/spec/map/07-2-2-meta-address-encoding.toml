@@ -41,13 +41,15 @@ status = "fixture"
 quotes = ["In ERC-5564's text form, a meta-address is `st:eth:0x` followed by the 3268 hex digits of `meta`."]
 claim = "the text form `st:eth:0x` followed by 3268 hex digits"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["a parser MUST NOT read it as two `schemeId` 1 keys; its length tells the two forms apart."]
 claim = "a parser MUST NOT read the string as two `schemeId` 1 keys; the length tells the forms apart"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "implementation"
 
 [[row]]
 quotes = ["the decoder MUST check that both 33-byte fields carry tag `0x02` or `0x03` and decode to points on secp256k1. It MUST NOT accept other SEC1 forms."]

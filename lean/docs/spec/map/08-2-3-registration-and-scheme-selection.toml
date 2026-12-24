@@ -17,13 +17,15 @@ statement.
 quotes = ["A recipient MUST register the encoded meta-address with ERC-6538 `registerKeys(3, meta)`."]
 claim = "a recipient MUST register with ERC-6538 `registerKeys(3, meta)`"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
 
 [[row]]
 quotes = ["A recipient MAY register under several `schemeId`s."]
 claim = "a recipient MAY register under several `schemeId`s"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
 
 [[row]]
 quotes = ["A scanner MUST process each announcement only under the rules of the `schemeId` it carries"]
@@ -47,13 +49,15 @@ status = "definitional"
 quotes = ["A recipient who clears a `schemeId` (below) SHOULD keep scanning it for payments made before the change."]
 claim = "a recipient who clears a `schemeId` SHOULD keep scanning it"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
 
 [[row]]
 quotes = ["A sender that implements `schemeId` 3 and finds the recipient registered under it MUST use `schemeId` 3, even if the recipient is also registered under another scheme such as `schemeId` 1."]
 claim = "a sender that finds the recipient registered under `schemeId` 3 MUST use it"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
 
 [[row]]
 quotes = [
@@ -62,10 +66,12 @@ quotes = [
 ]
 claim = "SHOULD register only `schemeId` 3; SHOULD clear a `schemeId` 1 entry with an empty value"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
 
 [[row]]
 quotes = ["a sender MUST treat an empty entry as unregistered."]
 claim = "a sender MUST treat an empty entry as unregistered"
 lean = ""
-status = "not covered"
+status = "out of scope"
+reason = "ecosystem policy"
