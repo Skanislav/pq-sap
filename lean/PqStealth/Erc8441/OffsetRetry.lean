@@ -47,7 +47,7 @@ hypothesis bundle holds at `pBad = 1`, but every `pBad ≥ 1/2` makes the unlink
 trivial, since an advantage is at most `1`. `2^256 − n + 1` of the `2^256` digests fail, so a
 uniform digest is unusable with probability exactly `offsetBadRate` (`OffsetDigest`); the ERC's
 "below 2^-127" is a heuristic for a uniformly random digest. A small `pBad` for SHA-256 on honest
-shared secrets, for every honest key, would need a model of the hash (e.g. a random oracle) that
+shared secrets, for every honest key, would need a model of the hash (such as a random oracle) that
 this repository does not provide.
 
 When every attempt fails, the model publishes the last one with offset `0` (`offsetTotal`), whose
@@ -57,6 +57,37 @@ also gets offset `0`, and accepts that announcement; an ERC scanner skips any an
 offset derivation fails (ERC-8441 §2.5, listed as a skip in §2.7). The bounds here absorb the
 event, but the model and the ERC scanner differ on it; `ScannerErc` defines the scanner with the
 skip.
+
+## Main definitions
+
+* `PqStealth.KEM.withRetry`: the KEM whose encapsulation retries on invalid shared secrets
+* `PqStealth.Erc8441.offsetTotal`: the offset as a total scalar: the ERC's offset when valid, and
+  `0` otherwise
+* `PqStealth.Erc8441.offsetValid`: a shared secret is usable when the ERC's offset derivation
+  succeeds
+* `PqStealth.retryEncaps`: encapsulate, and retry up to `fuel` more times while the shared secret
+  fails `valid`
+* `PqStealth.rejectProb`: the probability that one encapsulation to `pk` yields an invalid shared
+  secret
+
+## Main statements
+
+* `PqStealth.rejectBound_one`: `pBad = 1` satisfies the per-key rejection bound for every KEM and
+  validity test
+* `PqStealth.unlinkAdvantage_withRetry_le`: under the rejection bound `pBad`, retry costs at most
+  `2 · pBad` in unlinkability advantage
+* `PqStealth.KEM.withRetry_correctOnSupport`: support-level correctness transfers to the retrying
+  KEM unchanged
+* `PqStealth.KEM.withRetry_deltaCorrect`: a `δ`-correct KEM with rejection bound `pBad` gives a
+  `(δ + pBad)`-correct retrying KEM
+* `PqStealth.falsePositiveRate_ofKEMFull_withRetry_le`: the retrying scheme's false-positive rate
+  is at most the plain scheme's plus `pBad`
+* `PqStealth.Erc8441.offsetTotal_of_offsetScalar_eq_some`: when `offsetScalar (ssBytes ss)` returns
+  `some t`, `offsetTotal ssBytes ss` is `t.val` in `ZMod Secp256k1.n`
+* `PqStealth.Erc8441.offsetValid_iff`: `offsetValid ssBytes ss` is `true` exactly when
+  `offsetScalar (ssBytes ss)` returns a scalar
+* `PqStealth.Erc8441.secp256k1_concrete_scheme3_mlkem1024_unlinkAdvantage_le_blinding_retry`: the
+  active 1024 scheme-3 `_blinding` bound plus `2 * pBad`, with the retrying announcement
 -/
 
 open OracleComp OracleSpec MeasureTheory
@@ -329,11 +360,15 @@ def offsetTotal {K : Type} (ssBytes : K → ByteArray) (ss : K) : ZMod Secp256k1
   | some t => (t.val : ZMod Secp256k1.n)
   | none => 0
 
+/-- When `offsetScalar (ssBytes ss)` returns `some t`, `offsetTotal ssBytes ss` is `t.val` in
+`ZMod Secp256k1.n`. -/
 theorem offsetTotal_of_offsetScalar_eq_some {K : Type} (ssBytes : K → ByteArray) {ss : K}
     {t : Scalar} (h : offsetScalar (ssBytes ss) = some t) :
     offsetTotal ssBytes ss = (t.val : ZMod Secp256k1.n) := by
   simp only [offsetTotal, h]
 
+/-- `offsetValid ssBytes ss` is `true` exactly when `offsetScalar (ssBytes ss)` returns a
+scalar. -/
 theorem offsetValid_iff {K : Type} (ssBytes : K → ByteArray) (ss : K) :
     offsetValid ssBytes ss = true ↔ ∃ t, offsetScalar (ssBytes ss) = some t := by
   simp only [offsetValid, Option.isSome_iff_exists]

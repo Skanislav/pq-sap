@@ -39,7 +39,7 @@ a 32 B nonce reverts `UnsupportedCiphertextLength(32)`. Pairwise mode needs
 a new scheme ID or an announcer bypass — a protocol fork, not a parameter.
 
 **The Lean unlinkability reduction.** `StealthScheme.ofKEMFull`
-(`lean/PqStealth/KEM/KEMAnonymity/StealthScheme.lean:57`) types each announcement as a
+(`lean/PqStealth/KEM/KEMAnonymity/StealthScheme.lean:75`) types each announcement as a
 *ciphertext* from `kem.encaps`; the decomposition
 `unlinkAdvantage_ofKEMFull_le` rests on shared-secret hiding, aux
 independence, and ciphertext anonymity — objects that cease to exist when
@@ -56,7 +56,7 @@ belongs to. The recipient must try every stored `r`:
 Scan cost per announcement becomes **O(S)** SHA-256s (S = correspondent count)
 instead of one decapsulation — unbounded, never garbage-collected, and
 dropping an `r` silently makes later payments invisible (no error, just no
-detection). Alternatively a per-pair hint (e.g. `H(r)` prefix) restores O(1)
+detection). Alternatively a per-pair hint (for example, an `H(r)` prefix) restores O(1)
 scan but is a stable **channel pseudonym**: an observer can count repeat
 payments per pair and build frequency/timing graphs — an observable fresh
 encapsulation does not have. There is no cheap option: O(S) scan or a channel

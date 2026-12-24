@@ -6,8 +6,6 @@ import PqStealth.KEM.KEMAnonymity.StealthScheme
 import PqStealth.MLKEM.SPRTwoHop.Assumptions
 import PqStealth.MLKEM.SPRTwoHop.Decomposition
 
-open OracleComp
-
 /-!
 # Concrete secp256k1 instantiation of the scheme-3 combiner packers
 
@@ -31,7 +29,31 @@ the SEC 2 hypotheses, honest spending keys, the two shared-secret-hiding terms, 
 `blindingAdvantage` terms, the two ML-KEM idealization hypotheses, and `pBad`. No byte-to-game
 equivalence is claimed: the game still samples ML-KEM values from the model, and the packers
 are injective only on size-correct ML-KEM data.
+
+## Main definitions
+
+* `PqStealth.Erc8441.xCoordBytes`: the ECDH shared secret `ss_ec`: the 32-byte big-endian `x`
+  coordinate.
+* `PqStealth.Erc8441.erc8441StealthAddress`: the ERC-8441 stealth address (§2.4):
+  `ethAddress (P + offset(ss) · G)`, with the offset made total.
+* `PqStealth.Erc8441.erc8441ViewTag`: the ERC-8441 view tag of a shared secret (§1.3).
+
+## Main statements
+
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_unlinkAdvantage_le`: the active scheme-3 bound at
+  the ERC-8441 byte functions; no residual term is estimated.
+* `PqStealth.Erc8441.secp256k1Packers1024_injOn`: the concrete packers are injective on every
+  point (under `Nat.Prime p`) and on size-correct ML-KEM-1024 keys and ciphertexts.
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_hypotheses_inhabited`: given the SEC 2 facts, the
+  remaining hypotheses of the bound are jointly satisfiable.
+
+## References
+
+* [SEC1]: the compressed point encoding of `viewing_pk_ec` and `epk`.
+* [SEC2]: the secp256k1 facts `hp`, `hord` and `hn`, taken as hypotheses.
 -/
+
+open OracleComp
 
 namespace PqStealth.Erc8441
 

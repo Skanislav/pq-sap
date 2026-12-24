@@ -10,24 +10,40 @@ until the offset derivation succeeds, so the published announcement is one encap
 **conditioned** on a valid shared secret. This module formalises that sampler and the observable
 the retry model leaves out, the number of attempts.
 
-* `ercEncapsMeasure kem valid pk` is the ERC sender's output law: `𝒟[kem.encaps pk]` conditioned
-  on `{ck | valid ck.2}` (Mathlib's `ProbabilityTheory.cond`, every measurable space `⊤`). It puts
-  no mass on invalid secrets (`ercEncapsMeasure_invalid`), is a probability measure when the
-  rejection probability is below one (`isProbabilityMeasure_ercEncapsMeasure`), and is within
-  `rejectProb` of one plain encapsulation on every set (`abs_ercEncapsMeasure_sub_le`).
-* `abs_retryEncaps_sub_ercEncapsMeasure_le`: the fuel-truncated sender is within
-  `rejectProb ^ (fuel + 1)` of the sampler on every set, hence converges to it
-  (`retry_tendsto_erc`).
-* `ercUnlinkBranch`/`ercUnlinkAdvantage` are the unlinkability branches and advantage with the
-  sampler as sender, as measures; `ercUnlinkAdvantage_le` bounds the advantage by the plain
-  scheme's plus `2 · pBad`, and `erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le`
-  instantiates it at the ERC-8441 scheme-3 types with the residuals of
-  `erc8441_scheme3_mlkem1024_unlinkAdvantage_le`.
-* `retryEncapsCount` returns the attempt count with the announcement;
-  `unlinkAdvantage_withRetryCount_le` shows that publishing the count costs at most `2 · pBad`
-  against the plain scheme, through the named adversary `UnlinkAdv.withCountOne`.
+The sampler's law is Mathlib's `ProbabilityTheory.cond` with every measurable space `⊤`. It is a
+probability measure when the rejection probability is below one
+(`isProbabilityMeasure_ercEncapsMeasure`), and it is within `rejectProb` of one plain
+encapsulation on every set (`abs_ercEncapsMeasure_sub_le`). The fuel-truncated sender is within
+`rejectProb ^ (fuel + 1)` of the sampler on every set
+(`abs_retryEncaps_sub_ercEncapsMeasure_le`). `ercUnlinkBranch` gives the unlinkability branches
+with the sampler as sender, as measures.
 
 `pBad` stays a hypothesis, as in `OffsetRetry`: no small value is proved here.
+
+## Main definitions
+
+* `PqStealth.ercEncapsMeasure`: the ERC sender's output law: `𝒟[kem.encaps pk]` conditioned on
+  `{ck | valid ck.2}`
+* `PqStealth.ercUnlinkAdvantage`: unlinkability advantage with the ERC sampler as sender
+* `PqStealth.retryEncapsCount`: the fuel-truncated retry, also returning the number of attempts
+  made
+* `PqStealth.StealthScheme.ofKEMFullRetryCount`: the retrying scheme whose announcement also
+  publishes the number of attempts
+* `PqStealth.StealthScheme.UnlinkAdv.withCountOne`: the plain-scheme adversary induced by one that
+  also sees the attempt count
+
+## Main statements
+
+* `PqStealth.Erc8441.erc8441_scheme3_mlkem1024_ercSampler_unlinkAdvantage_le`:
+  `erc8441_scheme3_mlkem1024_unlinkAdvantage_le` with the rejection sampler `ercEncapsMeasure` as
+  its sender
+* `PqStealth.ercEncapsMeasure_invalid`: the sampler never outputs an invalid shared secret
+* `PqStealth.retry_tendsto_erc`: when one encapsulation is valid with positive probability, the
+  fuel-truncated sender converges to `ercEncapsMeasure`
+* `PqStealth.ercUnlinkAdvantage_le`: under the rejection bound `pBad`, the ERC sampler costs at
+  most `2 · pBad`
+* `PqStealth.unlinkAdvantage_withRetryCount_le`: publishing the attempt count costs at most
+  `2 · pBad` against the plain scheme
 -/
 
 open OracleComp OracleSpec MeasureTheory ProbabilityTheory Topology

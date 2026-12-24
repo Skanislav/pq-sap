@@ -1,5 +1,11 @@
 
-/-! # Typed payment observations -/
+/-!
+# Typed payment observations
+
+## Main definitions
+
+* `PqStealth.PaymentObservation`: the public tag/address pair carried by a payment announcement
+-/
 
 namespace PqStealth
 

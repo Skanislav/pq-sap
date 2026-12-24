@@ -8,6 +8,13 @@ secrets with both public keys and both ciphertexts. Supplying the public-key
 reconstruction functions lets decapsulation feed the same bindings to the
 combiner without carrying public keys in the ciphertext.
 
+## Main definitions
+
+* `PqStealth.KEM.parallel`: parallel composition of two KEMs: the ciphertext is the pair of
+  component ciphertexts
+* `PqStealth.KEM.PublicKeyBound`: a component KEM's secret key reconstructs the public key it was
+  generated with
+
 ## Scope of the anonymity results
 
 Every anonymity statement here is about `anonAdvantage`, the ciphertext
@@ -41,7 +48,7 @@ namespace KEM
 variable {PK₁ SK₁ C₁ K₁ PK₂ SK₂ C₂ K₂ K : Type}
 
 /-- A component KEM's secret key reconstructs the public key it was generated
-with (e.g. an ECDH viewing secret to its public point, or an ML-KEM `(d, z)`
+with (for example an ECDH viewing secret to its public point, or an ML-KEM `(d, z)`
 seed to its encapsulation key). -/
 def PublicKeyBound (kem : KEM PK₁ SK₁ C₁ K₁) (publicOfSecret : SK₁ → PK₁) : Prop :=
   ∀ pk sk, (pk, sk) ∈ support kem.keygen → publicOfSecret sk = pk

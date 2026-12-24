@@ -8,6 +8,11 @@ The tuple-oracle model of the combiner (`combinerSpec`) is faithful only if that
 determines its fields. It does when the first six fields have fixed lengths: the seventh is then
 fixed by the total length. This module proves exactly that, for the preimage. It does not model
 SHA3-256 as a random oracle, which stays an assumption.
+
+## Main statements
+
+* `PqStealth.Erc8441.hybridCombine_preimage_injective`: the combiner preimage determines all seven
+  fields once the first six have fixed lengths
 -/
 
 namespace PqStealth.Erc8441

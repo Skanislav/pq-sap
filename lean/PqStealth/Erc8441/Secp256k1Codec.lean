@@ -10,6 +10,37 @@ kernel-evaluable modular exponentiation (`powMod`), and the SEC1 compressed poin
 injective and the decoder accepts exactly the canonical encodings of affine points
 (`decompressPoint_eq_some_iff`). The identity, which has no SEC1 encoding, maps to zero bytes in
 both `ethAddress` and `compressPoint`.
+
+## Main definitions
+
+* `PqStealth.Erc8441.ethAddress`: the Ethereum address of a point (ERC-8441 §2.4):
+  `keccak256(uncompressed(P)[1..65])[12..32]`.
+* `PqStealth.Erc8441.powMod`: square-and-multiply modular exponentiation, evaluable by the kernel
+  for exponents `< 2^256`.
+* `PqStealth.Erc8441.compressPoint`: the compressed encoding as a fixed-width vector.
+* `PqStealth.Erc8441.tagByte`: the SEC1 tag byte: `0x02` for even `y`, `0x03` for odd `y`.
+* `PqStealth.Erc8441.compressBytes`: the 33-byte compressed encoding.
+* `PqStealth.Erc8441.decompressPoint`: the decoder (ERC-8441 §2.2), which accepts exactly the
+  canonical 33-byte compressed encodings of affine curve points.
+
+## Main statements
+
+* `PqStealth.Erc8441.compressPoint_injective`: under `Nat.Prime p`, the compressed encoding is
+  injective on all points, the identity included.
+* `PqStealth.Erc8441.decompressPoint_eq_some_iff`: under `Nat.Prime p`, the decoder accepts
+  exactly the canonical encodings of affine points.
+* `PqStealth.Erc8441.ethAddress_size`: `ethAddress P` has 20 bytes for every point `P`.
+* `PqStealth.Erc8441.bytesBE_size`: big-endian rendering of a natural number into `w` bytes has
+  `w` bytes.
+* `PqStealth.Erc8441.keccak256_length`: `keccak256` has a 32-byte digest.
+* `PqStealth.Erc8441.tagByte_toNat`: the tag byte of `y` has value `2 + y.val % 2`.
+* `PqStealth.Erc8441.compressBytes_size`: `compressBytes P` has 33 bytes for every point `P`.
+* `PqStealth.Erc8441.eq_of_sq_eq_of_val_mod_two`: under `Nat.Prime p`, elements of `Fp` with
+  equal squares and equal parity of `val` are equal.
+
+## References
+
+* [SEC1]: the compressed point encoding and its tag byte.
 -/
 
 open PqStealth.Erc8441 PqStealth.Crypto.Keccak
@@ -49,12 +80,13 @@ theorem keccak256_length (b : ByteArray) : (keccak256 b).size = 32 := by
     (fun i => (((absorb b 136 0x01)[i / 8]! >>> ((i % 8) * 8).toUInt64) &&& 0xFF).toUInt8) 32
 
 /-- The Ethereum address of a point (ERC-8441 §2.4):
-`keccak256(uncompressed(P)[1..65])[12..32]`, i.e. the last 20 bytes of the hash of `x ‖ y`.
+`keccak256(uncompressed(P)[1..65])[12..32]`: the last 20 bytes of the hash of `x ‖ y`.
 The identity has no encoding; it maps to 20 zero bytes, which the ERC never uses. -/
 def ethAddress : Secp256k1Point → ByteArray
   | .zero => ByteArray.mk (Array.replicate 20 0)
   | .some x y _ => (keccak256 (fpBytes x ++ fpBytes y)).extract 12 32
 
+/-- `ethAddress P` has 20 bytes for every point `P`. -/
 theorem ethAddress_size (P : Secp256k1Point) : (ethAddress P).size = 20 := by
   cases P with
   | zero => rfl
@@ -140,6 +172,7 @@ theorem sq_eq_of_point {x y : Fp} (h : secp256k1Curve.Nonsingular x y) : y ^ 2 =
 /-- The SEC1 tag byte: `0x02` for even `y`, `0x03` for odd `y`. -/
 def tagByte (y : Fp) : UInt8 := 2 + UInt8.ofNat (y.val % 2)
 
+/-- The tag byte of `y` has value `2 + y.val % 2`. -/
 theorem tagByte_toNat (y : Fp) : (tagByte y).toNat = 2 + y.val % 2 := by
   have h : y.val % 2 < 2 := Nat.mod_lt _ (by decide)
   have h2 : (2 : UInt8).toNat = 2 := rfl
@@ -156,6 +189,7 @@ def compressBytes : Secp256k1Point → ByteArray
   | .zero => ByteArray.mk (Array.replicate 33 0)
   | .some x y _ => ByteArray.mk (#[tagByte y] ++ (fpBytes x).data)
 
+/-- `compressBytes P` has 33 bytes for every point `P`. -/
 theorem compressBytes_size (P : Secp256k1Point) : (compressBytes P).size = 33 := by
   cases P with
   | zero => rfl
@@ -169,6 +203,8 @@ theorem compressBytes_size (P : Secp256k1Point) : (compressBytes P).size = 33 :=
 def compressPoint (P : Secp256k1Point) : Vector UInt8 33 :=
   ⟨(compressBytes P).data, compressBytes_size P⟩
 
+/-- Under `Nat.Prime p`, elements of `Fp` with equal squares and equal parity of `val` are
+equal. -/
 theorem eq_of_sq_eq_of_val_mod_two (hp : Nat.Prime Secp256k1.p) {y y' : Fp}
     (hs : y' ^ 2 = y ^ 2) (hpar : y'.val % 2 = y.val % 2) : y' = y := by
   have : Fact (Nat.Prime Secp256k1.p) := ⟨hp⟩

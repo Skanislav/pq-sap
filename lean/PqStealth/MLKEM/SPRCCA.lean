@@ -13,6 +13,19 @@ of a named adversary (Theorem 2.5: the two-hop step of `KEM.ANO_CCA_Advantage_le
 The reduction's keygen swap uses `OracleComp.evalDist_bind_bind_swap`, which is stated for
 the `𝒟` semantics. The equalities are therefore proved at `unifSpec` and
 `ProbCompRuntime.probComp`, the only runtime the ML-KEM-768 instance uses.
+
+## Main definitions
+
+* `PqStealth.KEM.SPR_CCA_Advantage`: distinguishing advantage of the real and ideal experiments
+
+## Main statements
+
+* `PqStealth.KEM.ANO_SPR_Term_eq_SPR_CCA_Advantage`: each per-branch term is an SPR-CCA advantage
+* `PqStealth.mlkem768_ANO_CCA_Advantage_le_SPR_CCA`: legacy ML-KEM-768 ANO-CCA bound via SPR-CCA
+
+## References
+
+* [Xag22]: the SPR-CCA game (Def. 2.9) and Theorem 2.5
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal
@@ -136,7 +149,9 @@ theorem simulateQ_sprLift [DecidableEq C] {α : Type}
     simp only [QueryImpl.compose, QueryImpl.id']
     change simulateQ (QueryImpl.id' spec + impl₂)
       (liftM (liftM (spec.query t) : OracleQuery (sprOracleSpec spec C K) _)) = _
-    simp [simulateQ_query]
+    simp only [OracleQuery.liftM_add_left_query, simulateQ_query, OracleQuery.input_query,
+      add_apply_inl, OracleQuery.cont_query, QueryImpl.add_apply_inl, QueryImpl.id'_apply, id_map,
+      QueryImpl.liftTarget_apply, QueryImpl.id_apply]
   rw [h, simulateQ_id']
 
 /-- Lifting an `spec`-computation through the SPR pre-challenge handler leaves it unchanged. -/

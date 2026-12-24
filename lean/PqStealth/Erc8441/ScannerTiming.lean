@@ -14,26 +14,22 @@ multiplication) runs in time independent of its data, so the observable cost of 
 function of the stage it stopped at: `scanCost cost = cost <$> stage`. Timing variation inside a
 primitive is outside this model.
 
-* `ScanStage` lists the five outcomes; `scheme3ScanStage` and `stageOfDecaps` compute the stage
-  from the decapsulation result and public data, and `scan_scheme3Erc_eq_stage` shows the ERC
-  scanner's verdict is "the stage is `matched`" (`Erc8441.scan_erc8441Scheme3Erc_eq_stage` at the
-  ERC-8441 byte functions).
+`stageOfDecaps` computes the stage from the decapsulation result and public data, and
+`scan_scheme3Erc_eq_stage` shows the ERC scanner's verdict is "the stage is `matched`".
+
 * `ANO_STAGE_Game` is the anonymity game of `MatchOracle` with a **stage oracle** in place of the
   match oracle. The game takes the stage function `stageFn` as a parameter: a query `(β, c, aux)`
   is answered `stageFn pk_β aux` of the decapsulation of `c` under `sk_β`, or `decapsReject`
   (`stoOfDecaps_real`). At `stageFn := scheme3ScanStage viewTag stealthAddress valid` that answer
-  is `scheme3ScanStageComp` of the queried recipient, the stage of recipient `β`'s scan of
-  `(c, aux)` (`stoOfDecaps_scheme3ScanStage`).
-* `ANO_STAGE_Advantage_eq_ANO_CCA` shows the stage game **is** the ANO-CCA game of the named
-  embedded adversary `ANO_STAGE_Adversary.toANO_CCA` (one decapsulation query per stage query,
-  the stage then computed from public data). Every ANO-CCA bound therefore bounds what the stage
-  oracle reveals.
+  is the stage of recipient `β`'s scan of `(c, aux)`. The stage game **is** the ANO-CCA game of
+  a named embedded adversary (one decapsulation query per stage query, the stage then computed
+  from public data). Every ANO-CCA bound therefore bounds what the stage oracle reveals.
 * `ANO_COST_Game` is the same game with a **cost oracle** `cost ∘ stage` (`costOfStage`; at
   scheme 3 its answer is `scanCost`, by `costOfStage_scheme3ScanStage`).
-  `ANO_COST_Advantage_eq_ANO_STAGE` shows it is the stage game of the named adversary
-  `ANO_COST_Adversary.toANO_STAGE cost`, which applies `cost` to each stage answer, and
-  `ANO_COST_Advantage_eq_ANO_CCA` composes the two embeddings. Under the modelling assumption an
-  ANO-CCA bound therefore bounds what the timing of the scans the oracle answers reveals.
+  `ANO_COST_Advantage_eq_ANO_STAGE` shows it is the stage game of a named adversary, which
+  applies `cost` to each stage answer, and composing the two embeddings gives an ANO-CCA game.
+  Under the modelling assumption an ANO-CCA bound therefore bounds what the timing of the scans
+  the oracle answers reveals.
 
 **What the game leaves out.**
 
@@ -58,6 +54,31 @@ bounds it, as ANO-CCA excludes decapsulation of the challenge. The mask used her
 that one scan, as described above.
 
 Nothing here bounds `ANO_CCA_Advantage` for a particular KEM.
+
+## Main definitions
+
+* `PqStealth.scheme3ScanStage`: the scheme-3 checks after decapsulation, in ERC-8441 §2.5 order:
+  view tag, offset validity, address.
+* `PqStealth.KEM.ANO_STAGE_Adversary.toANO_CCA`: the CCA adversary that answers each stage query
+  with one decapsulation query.
+* `PqStealth.ScanStage`: the stage at which an ERC-8441 scan (§2.5) of one announcement stops.
+* `PqStealth.scheme3ScanStageComp`: the stage of a scheme-3 scan: decapsulation under the
+  tracking key, then the checks.
+* `PqStealth.KEM.ANO_STAGE_Advantage`: the ANO-STAGE advantage.
+* `PqStealth.KEM.ANO_COST_Advantage`: the ANO-COST advantage.
+* `PqStealth.KEM.ANO_COST_Adversary.toANO_STAGE`: the stage adversary that answers each cost
+  query with one stage query.
+
+## Main statements
+
+* `PqStealth.KEM.ANO_STAGE_Advantage_eq_ANO_CCA`: the ANO-STAGE game is the ANO-CCA game of the
+  embedded adversary `adv.toANO_CCA stageFn`.
+* `PqStealth.KEM.ANO_COST_Advantage_eq_ANO_CCA`: under the cost model, the ANO-COST game is the
+  ANO-CCA game of `(adv.toANO_STAGE cost).toANO_CCA stageFn`.
+* `PqStealth.stoOfDecaps_scheme3ScanStage`: before the challenge, the stage oracle at
+  `scheme3ScanStage` answers with the stage of recipient `β`'s scan.
+* `PqStealth.Erc8441.scan_erc8441Scheme3Erc_eq_stage`: the ERC-8441 scanner's verdict is a
+  function of the stage, at the ERC's byte functions.
 -/
 
 open OracleComp OracleSpec

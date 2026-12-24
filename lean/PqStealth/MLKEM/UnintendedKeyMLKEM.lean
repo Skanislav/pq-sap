@@ -27,6 +27,17 @@ The accept probability is the wrong-key re-encryption event `uAcc`; it is left a
 probability and not bounded here. The two-key form is what keeps the reduction exact: the game
 samples `b` after the pre-phase, as `UKG_Game` does, so no independent-sample reorder across the
 adversary is needed and there is no factor-2 loss. See `docs/proofs/unintended-key-bound.md`.
+
+## Main definitions
+
+* `PqStealth.KEM.JPred_Advantage`: winning probability of the J-prediction game
+* `PqStealth.KEM.rejFn`: the implicit-rejection function `J(z ‖ c)` as a keyed function
+* `PqStealth.KEM.ukgToJPred`: the reduction from the unintended-key game to J-prediction
+
+## Main statements
+
+* `PqStealth.KEM.keygenInternal_fst_congr`: `keygenInternal`'s public key ignores `z`
+* `PqStealth.KEM.UKG_Advantage_le_jpred`: bound by J-prediction plus the accept probability
 -/
 
 open MeasureTheory OracleComp MLKEM
@@ -328,7 +339,7 @@ theorem sim_red_post (d₀ z₀ d₁ z₁ : Seed32) (cStar : Ciphertext params e
         apply hc
         cases c
         cases cStar
-        simp_all [toRej]
+        simp_all only [KPKE.Ciphertext.mk.injEq, not_and, toRej, Prod.mk.injEq]
       cases b <;>
       · simp only [locDecapsPost, hc, ite_false, locDecaps, simulateQ_bind,
           simulateQ_HasQuery_query, QueryImpl.add_apply_inr, pure_bind, simulateQ_pure,

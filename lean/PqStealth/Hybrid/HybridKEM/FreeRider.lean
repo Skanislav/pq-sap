@@ -5,6 +5,15 @@ import PqStealth.KEM.KEMAnonymity.Basic
 # A free-riding first leg
 
 A KEM whose ciphertext marginal ignores the recipient has zero anonymity advantage (`anonAdvantage_eq_zero_of_freeRider`); with such a first leg the sum bound collapses to the second leg's reduction (`anonAdvantage_parallel_le_of_freeRider₁`). Also `anonAdvantage_parallel_le_sum_uncond`, the sum bound with both branch relations discharged.
+
+## Main statements
+
+* `PqStealth.KEM.anonAdvantage_parallel_le_of_freeRider₁`: the sum bound
+  `anonAdvantage_parallel_le_sum` with its leg-1 term zero
+* `PqStealth.KEM.anonAdvantage_parallel_le_sum_uncond`: the hybrid's ANO-CPA advantage is at most
+  the sum of the two reductions' ANO-CPA advantages
+* `PqStealth.KEM.anonAdvantage_eq_zero_of_freeRider`: if a KEM's ciphertext marginal ignores the
+  recipient key, its anonymity advantage is exactly zero
 -/
 
 open OracleComp OracleSpec

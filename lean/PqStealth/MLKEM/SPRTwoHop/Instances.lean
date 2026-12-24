@@ -8,7 +8,13 @@ import VCVio.ProgramLogic.Tactics
 /-!
 # SPR two-hop bounds at ML-KEM-768 and ML-KEM-1024
 
-The generic bounds instantiated at the legacy 768 and active 1024 parameter sets, and the ANO-CCA bound `mlkem768_ANO_CCA_Advantage_le_sprTerms`.
+The generic bounds instantiated at the legacy 768 and active 1024 parameter sets, and the
+legacy ML-KEM-768 ANO-CCA bound.
+
+## Main statements
+
+* `PqStealth.mlkem768_ANO_CCA_Advantage_le_sprTerms`: legacy ML-KEM-768 ANO-CCA advantage is at
+  most SPR(true) + SPR(false) against the compressed-uniform simulator
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete ENNReal

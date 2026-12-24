@@ -23,6 +23,18 @@ and separate `primitiveIdealization` and `keyIdealization` residuals. Their
 upper bounds are explicit hypotheses, not claimed small. The named adversary
 `redAdv₂ kem₁ adv` may perform more work than `adv`; the `ProbComp` model has no
 cost measure.
+
+## Main definitions
+
+* `PqStealth.KEM.mlkem1024SprBound`: the active ML-KEM-1024 target's bound for one branch of the
+  hybrid theorem
+
+## Main statements
+
+* `PqStealth.KEM.anonAdvantage_parallel_mlkem1024_le_mlwe`: hybrid anonymity with a
+  ciphertext-free first leg reduces to two conditional ML-KEM-1024 SPR bounds
+* `PqStealth.KEM.anonAdvantage_parallel_mlkem768_le_mlwe`: a free-rider ⊕ legacy ML-KEM-768
+  hybrid's ANO-CPA advantage is at most two per-branch SPR bounds
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete
@@ -53,7 +65,7 @@ noncomputable def mlkem768SprBound
 
 /-- **A free-rider ⊕ ML-KEM-768 parallel hybrid is anonymous down to MLWE.**
 Let leg 1 be any KEM whose ciphertext is recipient-independent
-(`CiphertextFreeRider`, e.g. a DH ephemeral key) and leg 2 ML-KEM-768, combined
+(`CiphertextFreeRider`, for example a DH ephemeral key) and leg 2 ML-KEM-768, combined
 by an arbitrary `combine`. The hybrid's ANO-CPA advantage against any adversary
 `adv` is at most the two per-branch ML-KEM-768 SPR bounds, evaluated at the
 reduction adversary `redAdv₂ kem₁ adv`.

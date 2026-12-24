@@ -13,6 +13,15 @@ from one to recipient 0.
 
 Assumed: nothing. The hidden bit selects the RECIPIENT, not the message, so
 this is key privacy, not IND-CPA.
+
+## Main definitions
+
+* `PqStealth.StealthScheme`: a stealth address scheme: key generation, sender-side announcing and
+  recipient-side detection, all as probabilistic computations
+* `PqStealth.StealthScheme.unlinkAdvantage`: unlinkability advantage, the bias of the hidden-bit
+  guessing game
+* `PqStealth.StealthScheme.UnlinkAdv`: unlinkability adversary: given both public meta-addresses
+  and the challenge announcement, guess the recipient
 -/
 
 open OracleComp OracleSpec

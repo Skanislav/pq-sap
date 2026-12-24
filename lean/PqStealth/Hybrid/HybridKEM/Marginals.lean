@@ -5,6 +5,15 @@ import PqStealth.KEM.KEMAnonymity.Basic
 # Leg-2 marginals of a parallel hybrid
 
 The measure-level marginalization of `KEM.parallel` onto leg 2 (`discard_*`, `parallel_keygen_snd`, `branch₂_marginal`) and `anonAdvantage_parallel_eq₂`: a hybrid adversary that ignores leg 1's ciphertext has exactly leg 2's anonymity advantage.
+
+## Main definitions
+
+* `PqStealth.KEM.projAdv₂`: projects a hybrid unlinkability adversary onto leg 2
+
+## Main statements
+
+* `PqStealth.KEM.anonAdvantage_parallel_eq₂`: a hybrid adversary that ignores leg 1's ciphertext
+  has exactly the corresponding leg-2 adversary's advantage
 -/
 
 open OracleComp OracleSpec

@@ -12,10 +12,10 @@ namespace PqStealth
 abbrev Scheme5Counter := Nat
 
 /-- Number of counters searched on either side of the high-water mark. -/
-def SCAN_LOOKAHEAD : Scheme5Counter := 20
+def scanLookahead : Scheme5Counter := 20
 
 /-- Exclusive upper bound on valid memo counters. -/
-def SCHEME5_COUNTER_LIMIT : Scheme5Counter := 2 ^ 128 - 1
+def scheme5CounterLimit : Scheme5Counter := 2 ^ 128 - 1
 
 /-- Inputs to the injected Scheme 5 derivations. -/
 structure Scheme5Derivation (ChannelKey Secret Tag Address : Type) where
@@ -69,8 +69,8 @@ inductive Scheme5ScanResult (Secret : Type) where
 /-- Positive, representable, unmatched counters in `(h−20, h+20]`. -/
 def scheme5InCandidateWindow {ChannelKey SpendingKey : Type}
     (state : Scheme5ChannelState ChannelKey SpendingKey) (c : Scheme5Counter) : Bool :=
-  decide (1 ≤ c ∧ c < SCHEME5_COUNTER_LIMIT ∧ c ∉ state.matched ∧
-    state.highWater < c + SCAN_LOOKAHEAD ∧ c ≤ state.highWater + SCAN_LOOKAHEAD)
+  decide (1 ≤ c ∧ c < scheme5CounterLimit ∧ c ∉ state.matched ∧
+    state.highWater < c + scanLookahead ∧ c ≤ state.highWater + scanLookahead)
 
 /-- Test one candidate, checking the tag before fallible address derivation. -/
 def scheme5CandidateMatches {ChannelKey SpendingKey Secret Tag Address : Type}
@@ -92,7 +92,7 @@ def scheme5MatchingCandidates {ChannelKey SpendingKey Secret Tag Address : Type}
     (d : Scheme5Derivation ChannelKey Secret Tag Address)
     (state : Scheme5ChannelState ChannelKey SpendingKey)
     (o : Scheme5Observation Tag Address) : List (Scheme5Counter × Secret) :=
-  (List.range (state.highWater + SCAN_LOOKAHEAD + 1)).filterMap fun c =>
+  (List.range (state.highWater + scanLookahead + 1)).filterMap fun c =>
     if scheme5CandidateMatches d state o c then
       some (c, d.paymentSecret state.channelKey c)
     else none

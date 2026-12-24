@@ -17,6 +17,20 @@ vanishes by the compressed-uniform simulator. The ANO-CCA layer
 (`KEM.ANO_CCA_Advantage_le_of_spr_full`; `SPRCCA` for the SPR-CCA form) states the same
 two-hop bound for a decapsulation-querying adversary — Xagawa, ePrint 2021/1323, Theorem 2.5.
 Bounding the CCA-context terms at ML-KEM-768 is open. See `docs/proofs/spr-two-hop.md`.
+
+## Main definitions
+
+* `PqStealth.KEM.sprAdv`: SPR advantage on branch `b`, a real encapsulation to key `b` against a
+  simulated ciphertext
+
+## Main statements
+
+* `PqStealth.KEM.anonAdvantage_le_sprAdv`: anonymity is bounded by the two per-branch SPR
+  advantages, by hopping through the simulated game
+
+## References
+
+* [Xag22]: Theorem 2.5 (SPR-CCA implies ANON-CCA), the ANO-CCA layer's two-hop bound
 -/
 
 open OracleComp OracleSpec

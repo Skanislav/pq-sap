@@ -5,6 +5,11 @@ import PqStealth.Scheme.Scheme3Observation
 
 Typed transport refinement for schemeId 3 announcements. The carrier is
 abstract; carrier-specific availability/authenticity checks, parsing, chain access, and scheduling are external.
+
+## Main definitions
+
+* `PqStealth.reportScheme3MatchedTransport`: runs the Scheme 3 matcher on this outcome and
+  observation before reporting a payment
 -/
 
 namespace PqStealth

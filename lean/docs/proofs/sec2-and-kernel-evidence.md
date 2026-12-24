@@ -1,15 +1,15 @@
 # SEC 2 facts and kernel-checked replay evidence
 
-The secp256k1 development used to take three facts about the SEC 2 constants as hypotheses:
-`hp : Nat.Prime p`, `hord : PointOrderDividesN hp` (every point is killed by `n`) and
-`hn : Nat.Prime n`. They are now proved in `Secp256k1Sec2`. The byte-level replay rows that
-could be moved from `native_decide` to the kernel have been moved. This note records what is
-proved, how, and which rows still rest on `native_decide`.
+`Secp256k1Sec2` proves three facts about the SEC 2 constants that the secp256k1 development takes
+as hypotheses: `hp : Nat.Prime p`, `hord : PointOrderDividesN hp` (every point is killed by `n`)
+and `hn : Nat.Prime n`. Every byte-level replay row that the kernel can check is `decide +kernel`;
+the others rest on `native_decide`. This note records what is proved, how, and which rows rest on
+`native_decide`.
 
 ## Primality
 
-`Secp256k1.p_prime` (`Erc8441/Secp256k1Sec2.lean:35 p_prime`) and `Secp256k1.n_prime`
-(`Erc8441/Secp256k1Sec2.lean:62 n_prime`) are Lucas (Pratt) certificates checked by Mathlib's
+`Secp256k1.p_prime` (`Erc8441/Secp256k1Sec2.lean:58 p_prime`) and `Secp256k1.n_prime`
+(`Erc8441/Secp256k1Sec2.lean:85 n_prime`) are Lucas (Pratt) certificates checked by Mathlib's
 `primality` tactic. A certificate for `q` gives a primitive root `a` and the prime factors of
 `q - 1`. The kernel evaluates Mathlib's `lucasCheck`: `a^((q-1)/2) ≡ -1`, `a^((q-1)/f) ≢ 1 (mod q)`
 for each odd prime factor `f`, and the factors multiply to `q - 1`.
@@ -29,27 +29,27 @@ The witnesses were generated offline and are not trusted by the proof:
 
 All of the following are in `Erc8441/Secp256k1Sec2.lean`.
 
-- `secp256k1_finite_points` (`Erc8441/Secp256k1Sec2.lean:91`): the points inject into
+- `secp256k1_finite_points` (`Erc8441/Secp256k1Sec2.lean:114`): the points inject into
   `Option (𝔽_p × 𝔽_p)` by `toXY`.
-- `secp256k1_natCard_le` (`Erc8441/Secp256k1Sec2.lean:115`) shows `#E ≤ 2p + 1`. It uses the injection
-  `xParity` (`Erc8441/Secp256k1Sec2.lean:96`) into `Option (𝔽_p × Fin 2)`, which sends a point to `x` and
-  the parity of `y`. Injectivity (`xParity_injective`, `Erc8441/Secp256k1Sec2.lean:101`) is
+- `secp256k1_natCard_le` (`Erc8441/Secp256k1Sec2.lean:138`) shows `#E ≤ 2p + 1`. It uses the injection
+  `xParity` (`Erc8441/Secp256k1Sec2.lean:119`) into `Option (𝔽_p × Fin 2)`, which sends a point to `x` and
+  the parity of `y`. Injectivity (`xParity_injective`, `Erc8441/Secp256k1Sec2.lean:124`) is
   `eq_of_sq_eq_of_val_mod_two`: the two square roots of `x³ + 7` have opposite parities because
   `p` is odd.
-- `generator_nsmul_n` (`Erc8441/Secp256k1Sec2.lean:125`) proves `n • G = 0`. The kernel evaluates
-  `mulC_n_generator` (`Erc8441/Secp256k1Sec2.lean:121`), i.e. `mulC n (toXY G) = none`, on the coordinate
+- `generator_nsmul_n` (`Erc8441/Secp256k1Sec2.lean:148`) proves `n • G = 0`. The kernel evaluates
+  `mulC_n_generator` (`Erc8441/Secp256k1Sec2.lean:144`), that is, `mulC n (toXY G) = none`, on the coordinate
   arithmetic of `Secp256k1ScalarMul`. `toXY_nsmul` carries the result to Mathlib's `•`.
-- `addOrderOf_generator` (`Erc8441/Secp256k1Sec2.lean:134`): `G ≠ 0` and `n` is prime, so `G` has order
+- `addOrderOf_generator` (`Erc8441/Secp256k1Sec2.lean:157`): `G ≠ 0` and `n` is prime, so `G` has order
   `n`.
-- `secp256k1_natCard_points` (`Erc8441/Secp256k1Sec2.lean:207`) proves `#E = n`, i.e. cofactor 1.
+- `secp256k1_natCard_points` (`Erc8441/Secp256k1Sec2.lean:230`) proves `#E = n`, that is, cofactor 1.
   1. `n ∣ #E`, and `#E ≤ 2p + 1 < 3n`, so `#E` is `n` or `2n`.
-  2. Rule out `2n`: by Cauchy's theorem it would give a point of order 2. Such a point has
-     `P = -P`, so `y = -y` and `y = 0` (`addOrderOf_ne_two`, `Erc8441/Secp256k1Sec2.lean:172`).
+  2. Exclude `2n`: by Cauchy's theorem it would give a point of order 2. Such a point has
+     `P = -P`, so `y = -y` and `y = 0` (`addOrderOf_ne_two`, `Erc8441/Secp256k1Sec2.lean:195`).
   3. Then `x³ = -7`. That is impossible because `-7` is not a cube in `𝔽_p`
-     (`cube_ne_neg_seven`, `Erc8441/Secp256k1Sec2.lean:154`): `3 ∣ p - 1`, and
+     (`cube_ne_neg_seven`, `Erc8441/Secp256k1Sec2.lean:177`): `3 ∣ p - 1`, and
      `(-7)^((p-1)/3) ≠ 1` is kernel-evaluated by `powMod` in `powMod_neg_seven_ne_one`
-     (`Erc8441/Secp256k1Sec2.lean:142`).
-- `secp256k1_pointOrderDividesN` (`Erc8441/Secp256k1Sec2.lean:230`): `#E • P = 0` for every `P`
+     (`Erc8441/Secp256k1Sec2.lean:165`).
+- `secp256k1_pointOrderDividesN` (`Erc8441/Secp256k1Sec2.lean:253`): `#E • P = 0` for every `P`
   (`card_nsmul_eq_zero'`).
 
 None of these proofs uses `native_decide`.
@@ -57,11 +57,11 @@ None of these proofs uses `native_decide`.
 ## Closed statements
 
 - **Codec vectors.** The Mathlib-level rows of `Secp256k1CodecVectors` (`v316_stealth_pk`,
-  `v316_key_pairs`, `v304_ecdh`, `v316_erc8441StealthAddress`, `v304_xCoordBytes`) no longer take
+  `v316_key_pairs`, `v304_ecdh`, `v316_erc8441StealthAddress`, `v304_xCoordBytes`) do not take
   `hp`/`hord`; they use the proved facts.
 - **Capstone.** `Erc8441Sec2Closed` restates the capstone with `hp hord hn` instantiated:
-  - `erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2` (`Erc8441/Erc8441Sec2Closed.lean:27`);
-  - `erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2` (`Erc8441/Erc8441Sec2Closed.lean:96`).
+  - `erc8441_scheme3_mlkem1024_unlinkAdvantage_le_sec2` (`Erc8441/Erc8441Sec2Closed.lean:39`);
+  - `erc8441_scheme3_mlkem1024_hypotheses_inhabited_sec2` (`Erc8441/Erc8441Sec2Closed.lean:108`).
 
   All other binders and every residual term are unchanged. The parameterised originals in
   `Scheme3Secp256k1Concrete` stay as the general statements.

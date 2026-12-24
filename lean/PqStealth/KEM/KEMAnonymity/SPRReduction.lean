@@ -7,7 +7,15 @@ import VCVio.OracleComp.EvalDist.AnswerMeasure
 /-!
 # The SPR reduction for ANO-CCA
 
-`ANO_CCA_Advantage_le_of_spr` and `ANO_CCA_Advantage_le_of_spr_full`: the hidden-bit ANO-CCA advantage is at most the sum of the two per-branch SPR terms, for a general `ProbCompRuntime`.
+The hidden-bit ANO-CCA advantage is at most the sum of the two per-branch SPR terms, for a
+general `ProbCompRuntime`.
+
+## Main statements
+
+* `PqStealth.KEM.ANO_CCA_Advantage_le_of_spr_full`: the ANO-CCA SPR bound for the full CCA
+  adversary
+* `PqStealth.KEM.ANO_CCA_Advantage_le_of_spr`: the ANO-CCA SPR bound for the oracle-ignoring
+  lift `adv.toANO_CCA`
 -/
 
 open OracleComp OracleSpec MeasureTheory
@@ -25,7 +33,7 @@ advantage decomposes — via the fair-coin hidden-bit lemma — into the
 distinguishing advantage between the two fixed-branch CCA experiments, which is
 then bounded branch-by-branch by the SPR (simulated pseudo-randomness)
 advantage of replacing the challenge encapsulation with the key-independent
-simulator `sim`. All distribution-level steps are carried out for a general
+simulator `sim`. All distribution-level steps are proved for a general
 `ProbCompRuntime`, passing the required coherence of `runtime.evalDist` with
 `pure`/`>>=`, its agreement with `𝒟` on lifted `ProbComp` sampling, and its
 totality on `Bool`-valued computations as explicit hypotheses — exactly the

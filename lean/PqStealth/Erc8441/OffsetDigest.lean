@@ -17,6 +17,16 @@ fixed statistical number for the fixed SHA-256 and the hybrid's output distribut
 assumes it is at most `pBad`; choosing `pBad = offsetBadRate + slack` only names the assumption
 that it is close to the uniform value. Proving that needs a model of the hash that this
 repository does not have.
+
+## Main definitions
+
+* `PqStealth.Erc8441.offsetBadRate`: the probability that a uniform digest on `[0, 2^256)` is
+  unusable, as a real number
+
+## Main statements
+
+* `PqStealth.Erc8441.prEvent_uniform_offsetBad`: a uniform digest on `[0, 2^256)` is unusable with
+  probability `offsetBadRate`
 -/
 
 open OracleComp OracleSpec MeasureTheory

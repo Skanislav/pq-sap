@@ -12,6 +12,11 @@ samples in different orders are not equal on the nose; they are equal under
 `evalDist_bind_bind_swap` under `evalDist_bind_congr_of_support`. A game that
 differs from another by a permutation of independent draws is rewritten with a
 few of them.
+
+## Main statements
+
+* `PqStealth.evalDist_uniformSample_bind_const`: an unused uniform draw does not change the
+  output distribution
 -/
 
 open OracleComp OracleSpec

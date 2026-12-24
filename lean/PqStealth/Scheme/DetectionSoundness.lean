@@ -21,6 +21,15 @@ A false positive is a non-recipient's scan accepting an announcement made for an
 simulator that the scheme-3 instance is meant for pairs a uniform point with
 `mlkem768CompressedUniformCiphertext`; the theorem takes the simulator as the parameter `sim`.
 No term is bounded here for the ML-KEM-768 hybrid.
+
+## Main statements
+
+* `PqStealth.scheme3_falsePositiveRate_le`: the false-positive rate of `StealthScheme.scheme3` is
+  bounded by the three terms of `falsePositiveRate_ofKEMFull_le`
+
+## References
+
+* [Xag22]: the smoothness game SSMT-CCA (Def. 2.9), Theorem 3.2 and Theorem 4.3
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

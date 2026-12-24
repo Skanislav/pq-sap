@@ -12,6 +12,18 @@ gives Mathlib's group law its field).
 
 The coordinate functions are what the vector replay evaluates; the bridge theorems carry each
 replayed value back to a statement about Mathlib points.
+
+## Main definitions
+
+* `PqStealth.Erc8441.mulC`: scalar multiplication on coordinates, for scalars `< 2^256`.
+* `PqStealth.Erc8441.addC`: Mathlib's affine addition on coordinates.
+* `PqStealth.Erc8441.toXY`: the coordinates of a point.
+
+## Main statements
+
+* `PqStealth.Erc8441.toXY_nsmul`: under `Nat.Prime p`, `mulC` computes Mathlib's `k • P` for
+  `k < 2^256`.
+* `PqStealth.Erc8441.toXY_add`: under `Nat.Prime p`, `addC` computes Mathlib's `P + Q`.
 -/
 
 namespace PqStealth.Erc8441
@@ -78,6 +90,7 @@ def addC : XY → XY → XY
     else some (secp256k1Curve.addX x₁ x₂ (slopeC x₁ x₂ y₁ y₂),
       secp256k1Curve.addY x₁ x₂ y₁ (slopeC x₁ x₂ y₁ y₂))
 
+/-- Under `Nat.Prime p`, `addC` computes Mathlib's `P + Q`. -/
 theorem toXY_add (hp : Nat.Prime Secp256k1.p) (P Q : Secp256k1Point) :
     letI := pointGroup hp
     toXY (P + Q) = addC (toXY P) (toXY Q) := by

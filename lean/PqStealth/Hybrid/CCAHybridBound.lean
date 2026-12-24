@@ -22,7 +22,16 @@ ciphertext and the real hybrid shared secret; no secret key and no leg key is re
   at most `δ₂`; `hitKey` is at most the leg-2 IND-CCA advantage of `reductionC` plus
   `(qPre + qPost) / |K₂|`; `hitOther` is the unintended-key advantage of `reductionD`.
 
-The headline theorem is `hybrid_ANO_CCA_Advantage_le`.
+## Main definitions
+
+* `PqStealth.KEM.reductionB`: a ciphertext-only ANO-CCA adversary against leg 2
+* `PqStealth.KEM.reductionD`: an unintended-key adversary against leg 2
+* `PqStealth.KEM.reductionC`: an IND-CCA adversary against leg 2
+
+## Main statements
+
+* `PqStealth.KEM.hybrid_ANO_CCA_Advantage_le`: the key-revealing ANO-CCA advantage bound for the
+  parallel hybrid with a lazily sampled random-oracle combiner
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal

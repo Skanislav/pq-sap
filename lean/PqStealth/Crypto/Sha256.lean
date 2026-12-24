@@ -6,6 +6,7 @@ Adapted for PqStealth from Verified-zkEVM/VCVio at `a5f474fd`,
 file `HashSig/SLHDSA/Concrete/Sha2.lean` (the `import HashSig.SLHDSA.Params`
 line was removed; the module is self-contained Lean core as used here).
 -/
+
 /-!
 # Pure-Lean SHA-256 (FIPS 180-4)
 
@@ -15,7 +16,7 @@ Known-answer tests live in `PqStealth.Crypto.KAT`.
 
 ## References
 
-- FIPS 180-4 (SHA-256)
+* [FIPS180]: the SHA-256 padding, message schedule, compression function and constants
 -/
 
 

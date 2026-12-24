@@ -4,22 +4,51 @@ import PqStealth.Erc8441.Secp256k1Sec2
 /-!
 # The three ERC-5564 methods of ERC-8441 §2.8
 
-`generateStealthAddress`, `checkStealthAddress` and `computeStealthKey` at the ERC's byte
-interface: the caller's keys and the announcement fields are `ByteArray`s, and the methods keep
-the ERC's distinction between a skip-like `false` and an error.
-
-* `generateStealthAddress` takes the 1634-byte meta-address and the announcement's randomness
-  (the ephemeral scalar and an encapsulation), and returns the wire announcement of §3.
-* `checkStealthAddress` takes the announced address, `epk ‖ ct`, the 96-byte tracking key and the
-  caller's spending public key, recomputes `viewing_pk_ec` and `ek` from the tracking key, and
-  returns whether the announcement is the caller's.
-* `computeStealthKey` returns the one-time secret key of §2.6, and fails rather than returning a
-  key when the announcement is malformed or the derived address is not the announced one.
+The three methods of §2.8 at the ERC's byte interface: the caller's keys and the announcement
+fields are `ByteArray`s, and the methods keep the ERC's distinction between a skip-like `false`
+and an error.
 
 ML-KEM-1024 is not executable in Lean (the pinned hashes are FFI `opaque`), so the three ML-KEM
 operations the methods need are a parameter, `KemOps`: expanding `(d, z)` into `(ek, dk)`,
 decapsulation, and the encapsulation the sender's randomness fixes. Every theorem that relates
 the methods to each other states the agreement it needs of those three as a hypothesis.
+
+## Main definitions
+
+* `PqStealth.Erc8441.generateStealthAddress`: takes the 1634-byte meta-address and the
+  announcement's randomness, and returns the wire announcement of §3
+* `PqStealth.Erc8441.computeStealthKey`: returns the one-time secret key of §2.6; fails on a
+  malformed announcement or address mismatch
+* `PqStealth.Erc8441.KemOps`: the ML-KEM-1024 operations the methods need, as a parameter
+* `PqStealth.Erc8441.checkStealthAddress`: returns whether the announcement is the caller's, from
+  the tracking key and spending public key
+* `PqStealth.Erc8441.decodeTrackingKey`: the decoder of the 96-byte tracking key
+  `viewing_ec ‖ d ‖ z`
+* `PqStealth.Erc8441.metaOfKeys`: the meta-address a tracking key and a spending public key
+  determine
+
+## Main statements
+
+* `PqStealth.Erc8441.decodeTrackingKey_eq_error_of_size_ne`: a tracking key of any length other
+  than 96 bytes is an error
+* `PqStealth.Erc8441.decodeTrackingKey_eq_error_of_scalar`: a tracking key whose `viewing_ec` is
+  outside `[1, n − 1]` is an error
+* `PqStealth.Erc8441.checkStealthAddress_eq_error_of_viewingKey`: a malformed caller key is an
+  error, never a `false`
+* `PqStealth.Erc8441.checkStealthAddress_eq_error_of_spendingPubKey`: a `spendingPubKey` that is
+  not a valid compressed point is an error
+* `PqStealth.Erc8441.checkStealthAddress_isOk`: with well-formed caller keys the method answers,
+  for every announcement field
+* `PqStealth.Erc8441.checkStealthAddress_eq_ok_false_of_size_ne`: an `ephemeralPubKey` of the wrong
+  length is `false`, not an error
+* `PqStealth.Erc8441.scanBytes_eq_matched_iff_checkStealthAddress`: the scanner matches exactly
+  when `checkStealthAddress` returns `true`, on metadata carrying the derived view tag
+* `PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar`: a `spendingKey` that is not a
+  scalar in `[1, n − 1]` is an error
+
+## References
+
+* [ERC5564]: the three method signatures that §2.8 uses unchanged
 -/
 
 open MLKEM MLKEM.Concrete

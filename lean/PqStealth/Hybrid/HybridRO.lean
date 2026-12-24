@@ -18,6 +18,19 @@ is the case `spec₂ = unifSpec`), so a Fujisaki–Okamoto KEM over
 stated for the `ProbComp` second leg.
 
 Nothing here is a security statement. `parallel` and its theorems are untouched.
+
+## Main definitions
+
+* `PqStealth.KEM.combinerSpec`: the combiner's oracle: the six inputs `KEM.parallel`'s `combine`
+  receives, to the hybrid shared secret
+* `PqStealth.KEM.parallelRO`: the parallel hybrid with a random-oracle combiner
+* `PqStealth.KEM.fixedCombinerImpl`: answers the combiner oracle with a fixed function `h`,
+  forwarding uniform sampling
+
+## Main statements
+
+* `PqStealth.KEM.parallelROWith_perfectlyCorrect`: the random-oracle hybrid is perfectly correct
+  under every fixed oracle function, given the component hypotheses
 -/
 
 open OracleComp OracleSpec

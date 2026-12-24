@@ -6,7 +6,22 @@ import VCVio.ProgramLogic.Tactics
 /-!
 # SPR two-hop decomposition
 
-The real anonymity branch reordered into the idealized games' draw order, the four named terms `primitiveIdealization`, `simulatorGap`, `encodingRegularity`, `keyRestoration`, and `sprAdv_le_two_hop_decomposition`.
+The real anonymity branch reordered into the idealized games' draw order, the four named terms of
+the two-hop bound, and the bound itself.
+
+## Main definitions
+
+* `PqStealth.primitiveIdealization`: the gap between the reordered real ML-KEM anonymity branch
+  and its idealized form
+* `PqStealth.simulatorGap`: the gap between the last idealized game and the SPR simulator
+* `PqStealth.encodingRegularity`: the encoding half of `simulatorGap`, with the keys fixed
+* `PqStealth.keyRestoration`: the key half of `simulatorGap`: restoring the honest key
+  distribution
+
+## Main statements
+
+* `PqStealth.sprAdv_le_two_hop_decomposition`: per-branch SPR advantage is bounded by primitive
+  idealization, two decision-MLWE advantages and the simulator gap
 -/
 
 open OracleComp OracleSpec MLKEM MLKEM.Concrete ENNReal
@@ -87,7 +102,7 @@ noncomputable def primitiveIdealization (b : Bool) : ℝ :=
 
 /-- The gap between the last idealized game and the SPR simulator: compression
 and byte encoding of uniform ring elements against `sim`, and the honest key
-distribution the ciphertext no longer depends on. -/
+distribution, which the idealized ciphertext does not depend on. -/
 noncomputable def simulatorGap (b : Bool) : ℝ :=
   (idealBranch ring encoding prims adv (uniformKeygen encoding)
       (fun _ => randCt encoding) b).boolDistAdvantage

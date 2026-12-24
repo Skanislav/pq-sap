@@ -9,7 +9,6 @@ HashSig.SLHDSA.Params` line was removed; this module is
 self-contained Lean core as used here).
 -/
 
-
 /-!
 # Pure-Lean Keccak-f[1600] / keccak256 (and SHA3-256)
 
@@ -19,9 +18,15 @@ hash used by the C13 SLH-DSA variant (`keccak256` substituted for SHAKE-256, tru
 `n = 16` bytes); `SHA3-256` is provided for completeness. The permutation is adapted from the
 `sphincsminus` reference; absorb/squeeze are total `for`-loops here.
 
+## Main definitions
+
+* `PqStealth.Crypto.Keccak.keccak256`: EVM `keccak256` (rate 136, pad `0x01`), 32-byte digest
+* `PqStealth.Crypto.Keccak.sha3_256`: FIPS 202 `SHA3-256` (rate 136, pad `0x06`), 32-byte digest
+
 ## References
 
-- FIPS 202 (Keccak / SHA-3); Ethereum `KECCAK256` (original `0x01` padding)
+* [FIPS202]: the Keccak-f permutation, the sponge and the `SHA3-256` padding. Ethereum's
+  `KECCAK256` uses the original `0x01` padding.
 -/
 
 

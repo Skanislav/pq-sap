@@ -410,7 +410,7 @@ ML-KEM-only SPR arithmetic above and does not establish a scheme-3 SPR bound.
   key-hop content applied to a ciphertext-blind distinguisher; naming it
   separately keeps the encoding claim clean.
 
-`keyRestoration` is no longer an opaque epsilon in the strongest in-tree
+`keyRestoration` is not an opaque epsilon in the strongest in-tree
 statement. `keyRestorationAdv` is a third explicit seeded-MLWE adversary, and
 `keyRestoration_le_mlwe_add_keyIdealization` proves its bound by that advantage
 plus `keyIdealization`. Consequently `sprAdv_le_three_mlwe` and its

@@ -13,16 +13,12 @@ witness of these statements, not a re-derivation of them. This mirrors the struc
 Mikić–Srbakoski–Praška, *Post-Quantum Stealth Address Protocols* (ePrint 2025/112),
 where the LWE-, RLWE- and MLWE-SAPs differ only in the underlying KEM.
 
-## What is stated here
+## Main statements
 
-* **`anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`**: the CPA anonymity advantage of a
-  one-phase adversary *equals* the ANO-CCA advantage of its oracle-ignoring embedding
-  `unlinkToANO`. The equality is exact, so the CCA notion adds no loss at this step.
-* **`unlinkAdvantage_le_of_anoCca`**: for a stealth scheme built from a KEM by
-  `ofKEMFull`, unlinkability is bounded by the two shared-secret-hiding terms, the
-  auxiliary-data term, and the ANO-CCA advantage **of a named adversary**,
-  `(unlinkToANO (adv.cipherOf auxGen)).toANO_CCA`. The bound is
-  `Adv(namedReduction adv)`: nothing is quantified over all adversaries.
+* `PqStealth.KEM.anonAdvantage_eq_anoCcaAdvantage_unlinkToANO`: CPA anonymity advantage of a
+  one-phase adversary equals the ANO-CCA advantage of its oracle-ignoring embedding
+* `PqStealth.KEM.unlinkAdvantage_le_of_anoCca`: `ofKEMFull` unlinkability is at most two
+  shared-secret-hiding terms, `auxKeyIndependence` and a named adversary's ANO-CCA advantage
 
 ## What is deliberately not here
 
@@ -41,6 +37,10 @@ A concrete KEM's anonymity is therefore *cited* as the value
 a reduction to MLWE once that reduction exists (the Fujisaki–Okamoto lift,
 `docs/active-security/fo-anonymity-lift.md`). Query counting stays relevant for the decapsulation-query
 term of the CCA lift.
+
+## References
+
+* [MSP25]: stealth address protocols that differ only in the underlying KEM
 -/
 
 open OracleComp OracleSpec

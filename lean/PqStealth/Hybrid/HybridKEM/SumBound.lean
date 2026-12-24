@@ -4,7 +4,17 @@ import PqStealth.KEM.KEMAnonymity.Basic
 /-!
 # The parallel-hybrid sum bound
 
-The reduction adversaries `redAdv₁` and `redAdv₂`, their branch relations against the three hybrids H₀, H₁, H₂ (`b1_branch_false`, `b1_branch_true`, `b2_branch_true`), and `anonAdvantage_parallel_le_sum`.
+The reduction adversaries, their branch relations against the three hybrids H₀, H₁, H₂
+(`b1_branch_false`, `b1_branch_true`, `b2_branch_true`), and the sum bound that they give.
+
+## Main definitions
+
+* `PqStealth.KEM.redAdv₁`: leg-1 unlinkability adversary built from a hybrid one
+* `PqStealth.KEM.redAdv₂`: leg-2 unlinkability adversary built from a hybrid one
+
+## Main statements
+
+* `PqStealth.KEM.anonAdvantage_parallel_le_sum`: hybrid anonymity is at most the two reductions' sum
 -/
 
 open OracleComp OracleSpec
@@ -129,7 +139,7 @@ branch's — `kg₁; kg₁'; enc₁; kg₂; kg₂'; enc₂` against
 `kg₁; kg₂; kg₁'; kg₂'; enc₁; enc₂` — so the peel-and-slide proof transfers with
 `enc₁` retargeted from `x.1` to `x_1.1`.
 
-The right-hand side is the H₁ hybrid, i.e. `hybridBranch … true false`, written
+The right-hand side is the H₁ hybrid, `hybridBranch … true false`, written
 as an explicit computation to avoid a forward reference to `hybridBranch`. Note
 it is **not** `parallel.encaps a.2`, which encapsulates *both* legs to recipient
 1 (that is H₂, `redAdv₂`'s domain), whereas `redAdv₁`'s true branch varies only
@@ -239,7 +249,7 @@ theorem keygen_commute_encaps_block {α γ δ β : Type} [MeasurableSpace β]
 set_option maxHeartbeats 2400000 in
 /-- **Reduction B₂'s true branch** matches the hybrid H₂ measure.
 
-`redAdv₂` encapsulates leg 1 to `b.1` — its *second* keygen, i.e. recipient 1 —
+`redAdv₂` encapsulates leg 1 to `b.1` — its *second* keygen, that is, recipient 1 —
 so it is the `true` branch of `kem₂.anonBranch` that agrees with the hybrid's
 `encaps a.2` (uniform recipient 1). The `false` branch would encapsulate to
 recipient 0 (`a.1`) and is the H₁ relation, which is not the shape `redAdv₂`
@@ -368,11 +378,13 @@ theorem anonAdvantage_parallel_le_sum
   have hpar_true : (parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>=
         (parallel kem₁ kem₂ pub₁ pub₂ combine).anonBranch adv true
       = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv true true := by
-    simp [hybridBranch, parallel, KEM.anonSetup, KEM.anonBranch, bind_assoc]
+    simp only [anonSetup, parallel, bind_pure_comp, map_bind, Functor.map_map, bind_assoc,
+      bind_map_left, anonBranch, ↓reduceIte, hybridBranch]
   have hpar_false : (parallel kem₁ kem₂ pub₁ pub₂ combine).anonSetup >>=
         (parallel kem₁ kem₂ pub₁ pub₂ combine).anonBranch adv false
       = hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv false false := by
-    simp [hybridBranch, parallel, KEM.anonSetup, KEM.anonBranch, bind_assoc]
+    simp only [anonSetup, parallel, bind_pure_comp, map_bind, Functor.map_map, bind_assoc,
+      bind_map_left, anonBranch, Bool.false_eq_true, ↓reduceIte, hybridBranch]
   rw [hpar_true, hpar_false]
   calc (hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv true true).boolDistAdvantage
           (hybridBranch kem₁ kem₂ pub₁ pub₂ combine adv false false)

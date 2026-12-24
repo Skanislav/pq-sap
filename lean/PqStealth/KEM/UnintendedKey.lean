@@ -14,14 +14,14 @@ This module defines the game that isolates the value, with a *named* adversary a
 guess list, so the hybrid bound can cite `UKG_Advantage kem runtime q (reduction adv)` instead of
 a hypothesis over all adversaries (which holds only at a trivial `ε`).
 
-* `UKG_Adversary`: like an ANO-CCA adversary, with both decapsulation oracles, but its final move
-  is a list of guesses for the unintended key's decapsulation of the challenge ciphertext.
-* `UKG_Game`: the hidden bit picks the key that encapsulates; the adversary wins if its list has
-  at most `q` entries and contains the *other* key's decapsulation of the challenge ciphertext.
-* `UKG_Advantage`: the winning probability.
-
 This module defines the game only. The ML-KEM-768 bound is `UKG_Advantage_le_jpred` in
 `PqStealth/MLKEM/UnintendedKeyMLKEM.lean`.
+
+## Main definitions
+
+* `PqStealth.KEM.UKG_Adversary`: adversary for the unintended-key game
+* `PqStealth.KEM.UKG_Game`: the unintended-key game
+* `PqStealth.KEM.UKG_Advantage`: the winning probability of the unintended-key game
 -/
 
 open MeasureTheory OracleComp

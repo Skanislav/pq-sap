@@ -39,6 +39,9 @@ Modules live in [`PqStealth/`](PqStealth/), grouped by layer. A module imports o
 from its own directory or one listed above it; `Axioms.lean` sits outside the layers and
 imports the audited modules.
 
+Each module docstring lists its main definitions and statements and the sources it follows
+(`## References`, keys in [`REFERENCES.md`](../REFERENCES.md)).
+
 | Directory | Role |
 | --- | --- |
 | `Foundations/` | ℝ advantage interface, blinded-key identity, encoding round-trips, independent-draw reordering, byte splitting |

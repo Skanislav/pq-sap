@@ -33,6 +33,10 @@ scalar-multiplication row is evaluated on `Secp256k1ScalarMul`'s coordinate arit
 carried to Mathlib's `+` and `•` by its bridge theorems. The Mathlib-level rows use the proved
 SEC 2 facts of `Secp256k1Sec2` (`Secp256k1.p_prime`, `secp256k1_pointOrderDividesN`) and take no
 hypotheses.
+
+## References
+
+* [SEC2]: the secp256k1 facts that the Mathlib-level rows use, proved in `Secp256k1Sec2`.
 -/
 
 namespace PqStealth.Erc8441.CodecVectors
@@ -44,7 +48,7 @@ def vec33 (s : String) : Option (Vector UInt8 33) :=
   let b := hexBA s
   if h : b.data.size = 33 then some ⟨b.data, h⟩ else none
 
-/-- `uncompressed(P)[1..65]`, i.e. `x ‖ y` (test-vector transport only). -/
+/-- `uncompressed(P)[1..65]`, which is `x ‖ y` (test-vector transport only). -/
 def xyBytes : Secp256k1Point → ByteArray
   | .zero => .empty
   | .some x y _ => fpBytes x ++ fpBytes y

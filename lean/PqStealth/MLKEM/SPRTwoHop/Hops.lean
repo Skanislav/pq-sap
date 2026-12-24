@@ -23,6 +23,20 @@ seeded shape keeps `SampleNTT` concrete) and the simulator term
 (compress-and-encode regularity, plus the honest key distribution). Neither is
 an MLWE statement. See `docs/proofs/spr-two-hop.md`.
 
+## Main definitions
+
+* `PqStealth.keyHopProblem`: given `(rho, t̂)`, decide whether `t̂ = Â·ŝ + ê` or `t̂` is uniform
+* `PqStealth.ctHopProblem`: with `t̂` uniform, `(u, v)` is an MLWE sample with secret `ŷ` over
+  `[Âᵀ | t̂ᵀ]`
+* `PqStealth.keyHopAdv`: plant the MLWE challenge as recipient `b`'s encapsulation key
+* `PqStealth.ctHopAdv`: plant the MLWE challenge's public part as `b`'s key, its noisy part as
+  the ciphertext
+
+## Main statements
+
+* `PqStealth.LearningWithErrors.advantage_eq_boolDistAdvantage`: the decision-LWE advantage is
+  the distance between the two named games
+
 ## Layout
 
 * `SPRTwoHop.Hops` (this file): the MLWE problems, reduction adversaries and hop identities;

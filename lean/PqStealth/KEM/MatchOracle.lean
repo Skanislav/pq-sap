@@ -20,6 +20,20 @@ query). So every ANO-CCA bound for a KEM bounds its ANO-PCA advantage, and ANO-P
 target. The threat model is `lean/docs/active-security/match-oracle-threat-model.md`.
 
 Nothing here bounds either advantage for a particular KEM.
+
+## Main definitions
+
+* `PqStealth.KEM.ANO_PCA_Game`: the ANO-PCA game
+* `PqStealth.KEM.ANO_PCA_Advantage`: the ANO-PCA advantage
+* `PqStealth.KEM.ANO_PCA_Adversary.toANO_CCA`: the CCA adversary that answers each match query
+  with one decapsulation query
+* `PqStealth.KEM.pcoOfDecaps`: the match oracle answered from a decapsulation handler
+* `PqStealth.KEM.pcaToCcaImpl`: the embedding handler
+
+## Main statements
+
+* `PqStealth.KEM.ANO_PCA_Advantage_eq_ANO_CCA`: the match-oracle game is the CCA game of the
+  embedded adversary
 -/
 
 open OracleComp OracleSpec

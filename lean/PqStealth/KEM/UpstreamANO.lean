@@ -14,10 +14,7 @@ interchangeable and the local ones are deliberately not aliases of upstream's.
 
 This module is the bridge. A ciphertext-only adversary embeds as a key-revealing
 one that ignores the key argument, and the local advantage is then **equal** to
-upstream's advantage of the embedded adversary:
-
-* `ANO_CPA_Advantage_eq_upstream`
-* `ANO_CCA_Advantage_eq_upstream`
+upstream's advantage of the embedded adversary.
 
 Consequence: any bound that holds for upstream's `ANO_CCA_Advantage` against every
 key-revealing adversary (the form in which an ANO-CCA statement about ML-KEM would
@@ -26,6 +23,24 @@ adversary, by instantiating it at the embedding. The converse does not hold, sin
 the key-revealing class is larger.
 
 Nothing here is a security statement about a particular KEM.
+
+## Main definitions
+
+* `PqStealth.KEM.ANO_Adversary.toUpstream`: a ciphertext-only anonymity adversary as a
+  key-revealing one that ignores the encapsulated key
+* `PqStealth.KEM.ANO_CCA_Adversary.toUpstream`: a ciphertext-only ANO-CCA adversary as a
+  key-revealing one that ignores the encapsulated key
+
+## Main statements
+
+* `PqStealth.KEM.ANO_CPA_Advantage_eq_upstream`: local ANO-CPA advantage of a ciphertext-only
+  adversary equals upstream's ANO-CPA advantage of its key-ignoring embedding
+* `PqStealth.KEM.ANO_CCA_Advantage_eq_upstream`: local ANO-CCA advantage of a ciphertext-only
+  adversary equals upstream's ANO-CCA advantage of its key-ignoring embedding
+
+## References
+
+* [GMP22]: the key-revealing anonymity adversary of VCVio's ANO games
 -/
 
 open OracleComp OracleSpec MeasureTheory

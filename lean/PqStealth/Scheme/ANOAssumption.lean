@@ -67,6 +67,19 @@ What is proved vs open:
   wrapper is anonymity-neutral (`scheme3HybridKEM_anonAdvantage_reduce`), so the slot
   reduces to the hybrid collapse above. This is not an active ML-KEM-1024 closed
   unlinkability result.
+
+## Main statements
+
+* `PqStealth.hybrid768_anonAdvantage_le_anoCca`: legacy ML-KEM-768 hybrid collapse (CPA): a
+  free-riding ECDH leg adds no anonymity loss
+* `PqStealth.legacy768_scheme3_unlinkAdvantage_le_of_hybrid`: legacy ML-KEM-768: the four-term
+  capstone with its anonymity slot filled by a named ANO-CCA advantage
+
+## References
+
+* [FIPS203]: ML-KEM-768, for which the standard claims no anonymity
+* [MX23]: the shape of the open FO/ROM anonymity lift
+* [BP26]: parallel-hybrid anonymity (Remark 1) and the recipient-independent classical leg (Lemma 4)
 -/
 
 open OracleComp OracleSpec
