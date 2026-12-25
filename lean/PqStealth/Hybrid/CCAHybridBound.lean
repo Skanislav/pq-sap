@@ -4,12 +4,13 @@ import VCVio.ProgramLogic.Relational.SimulateQ.UntilBadCoupling
 import VCVio.OracleComp.SimSemantics.StateT.PreservesInv
 
 /-!
-# CCA anonymity of the random-oracle hybrid
+# Hops and bad events for CCA anonymity of the random-oracle hybrid
 
-This module bounds the key-revealing ANO-CCA advantage of the parallel hybrid with a lazily
-sampled random-oracle combiner (`hybridRO`) on the simulator-form games of `CCAHybridSim`.
-"Key-revealing" is VCVio's notion: after the challenge the adversary receives the challenge
-ciphertext and the real hybrid shared secret; no secret key and no leg key is revealed.
+This module proves the game hops and the bad-event bounds behind the key-revealing ANO-CCA bound
+of the parallel hybrid with a lazily sampled random-oracle combiner (`hybridRO`), on the
+simulator-form games of `CCAHybridSim`. "Key-revealing" is VCVio's notion: after the challenge
+the adversary receives the challenge ciphertext and the real hybrid shared secret; no secret key
+and no leg key is revealed. `CCAHybridTableBound` assembles the bound.
 
 * **Hop 1** (`boolDist_gameReal_gameFresh_le`): `gameReal` and `gameFresh` agree until the bad
   event `HybRun.bad`, by an until-bad coupling of the two simulators.
@@ -30,8 +31,12 @@ ciphertext and the real hybrid shared secret; no secret key and no leg key is re
 
 ## Main statements
 
-* `PqStealth.KEM.hybrid_ANO_CCA_Advantage_le`: the key-revealing ANO-CCA advantage bound for the
-  parallel hybrid with a lazily sampled random-oracle combiner
+* `PqStealth.KEM.boolDist_gameReal_gameFresh_le`: hop 1, up to the bad event
+* `PqStealth.KEM.gameFresh_eqd_gameSim`: hop 2, equality in law
+* `PqStealth.KEM.anoGame_reductionB`: the win bit of `gameSim` is the leg-2 game of `reductionB`
+* `PqStealth.KEM.prEvent_keyEq_eq`, `PqStealth.KEM.prEvent_preHit_le`,
+  `PqStealth.KEM.prEvent_decFail_le`, `PqStealth.KEM.prEvent_hitKey_le`,
+  `PqStealth.KEM.prEvent_hitOther_eq`: the bad-event bounds
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal
@@ -1883,101 +1888,6 @@ theorem prEvent_hitKey_le [Fintype K₂] {qPre qPost qDpre : ℕ}
       exact indBranch_false_le kem₁ kem₂ p₁ p₂ A hq
 
 end indCCAProbComp
-
-/-! ### The bound -/
-
-section bound
-
-variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
-  (p₂ : SK₂ → PK₂) (d₁ : SK₁ → C₁ → Option K₁) (d₂ : SK₂ → C₂ → K₂)
-  (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
-
-omit [DecidableEq PK₂] [DecidableEq K₂] in
-/-- Upstream's key-revealing ANO-CCA advantage of the key-ignoring embedding is the bias of the
-local ciphertext-only game. -/
-theorem upstream_ANO_CCA_Advantage_toUpstream (B : ANO_CCA_Adversary unifSpec PK₂ C₂ K₂) :
-    KEMScheme.ANO_CCA_Advantage (kem := kem₂) ProbCompRuntime.probComp (B.toUpstream kem₂) =
-      (ANO_CCA_Game kem₂ ProbCompRuntime.probComp B).boolBias := rfl
-
-/-- Hops 1 and 2 with step 3: the hybrid's ANO-CCA advantage is at most the bias of `B_A`'s game
-plus twice the bad event of the simulation game. -/
-theorem hybrid_ANO_CCA_Advantage_le_bias_add_bad (hd₁ : DecapsFn kem₁ d₁)
-    (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
-    (hpk₁ : kem₁.PublicKeyBound p₁) (hpk₂ : kem₂.PublicKeyBound p₂)
-    (hfr : CiphertextFreeRider kem₁) :
-    (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Advantage (hybridRuntime (K := K)) A ≤
-      (ANO_CCA_Game kem₂ ProbCompRuntime.probComp (reductionB kem₁ kem₂ p₁ p₂ A)).boolBias +
-        2 * Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.bad d₂] := by
-  have hEq := gameFresh_eqd_gameSim kem₁ kem₂ p₁ p₂ A hpk₁ hpk₂ hfr
-  have h1 : 𝒟[HybRun.win <$> gameFresh kem₁ kem₂ p₁ p₂ A] =
-      𝒟[HybRun.win <$> gameSim kem₁ kem₂ p₁ p₂ A] := (hEq.map HybRun.win).evalDist_eq
-  have h2 : Pr{let r ← gameFresh kem₁ kem₂ p₁ p₂ A}[r.bad d₂] =
-      Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.bad d₂] := hEq.prEvent_eq _
-  rw [KEMScheme.ANO_CCA_Advantage_eq_game_bias, hybrid_ANO_CCA_Game_eq_gameReal,
-    anoGame_reductionB, ← h1, ← h2]
-  refine (Measure.boolBias_le_add_two_mul_boolDist
-    𝒟[HybRun.win <$> gameReal kem₁ kem₂ p₁ p₂ A]
-    𝒟[HybRun.win <$> gameFresh kem₁ kem₂ p₁ p₂ A]).trans ?_
-  gcongr
-  exact boolDist_gameReal_gameFresh_le kem₁ kem₂ p₁ p₂ d₁ d₂ A hd₁ hd₂ hpk₁ hpk₂
-
-/-- **CCA anonymity of the random-oracle hybrid.** For a key-revealing ANO-CCA adversary `A`
-against the parallel hybrid with a lazily sampled random-oracle combiner, making at most
-`qPre`/`qPost` direct combiner queries before/after the challenge and `qDpre` decapsulation
-queries before it, the advantage is at most the ciphertext-only leg-2 ANO-CCA advantage of
-`B_A`, plus twice the sum of: the key-collision probability, `qDpre · γ` (pre-challenge hits on
-the challenge's leg-2 ciphertext), the leg-2 correctness error `δ₂`, the leg-2 IND-CCA advantage
-of `C_A` plus `(qPre + qPost) / |K₂|` (direct queries at the challenge key), and the
-unintended-key advantage of `D_A` at list length `qPre + qPost`. -/
-theorem hybrid_ANO_CCA_Advantage_le [SampleableType K₂] [Fintype K₂]
-    {qPre qPost qDpre : ℕ} {γ δ₂ : ℝ≥0∞}
-    (hq : MakesAtMostCombinerQueries kem₁ kem₂ p₁ p₂ A qPre qPost qDpre)
-    (hd₁ : DecapsFn kem₁ d₁) (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
-    (hpk₁ : kem₁.PublicKeyBound p₁) (hpk₂ : kem₂.PublicKeyBound p₂)
-    (hγ : CtSpread kem₂ γ) (hδ : CorrectnessError kem₂ δ₂) (hfr : CiphertextFreeRider kem₁) :
-    (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Advantage (hybridRuntime (K := K)) A ≤
-      KEMScheme.ANO_CCA_Advantage (kem := kem₂) ProbCompRuntime.probComp
-          ((reductionB kem₁ kem₂ p₁ p₂ A).toUpstream kem₂) +
-        2 * (keyCollisionProb kem₁ kem₂ + qDpre * γ + δ₂ +
-          (KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp
-              (reductionC kem₁ kem₂ p₁ p₂ A) +
-            ((qPre + qPost : ℕ) : ℝ≥0∞) / (Fintype.card K₂ : ℝ≥0∞)) +
-          ENNReal.ofReal (UKG_Advantage kem₂ ProbCompRuntime.probComp (qPre + qPost)
-            (reductionD kem₁ kem₂ p₁ p₂ A))) := by
-  rw [upstream_ANO_CCA_Advantage_toUpstream]
-  refine (hybrid_ANO_CCA_Advantage_le_bias_add_bad kem₁ kem₂ p₁ p₂ d₁ d₂ A hd₁ hd₂ hpk₁ hpk₂
-    hfr).trans ?_
-  gcongr
-  let G := gameSim kem₁ kem₂ p₁ p₂ A
-  calc Pr{let r ← G}[r.bad d₂]
-      ≤ Pr{let r ← G}[r.keyEq] +
-          Pr{let r ← G}[r.preHit ∨ r.decFail d₂ ∨ r.hitKey ∨ r.hitOther d₂] :=
-        prEvent_or_le _ _ _
-    _ ≤ Pr{let r ← G}[r.keyEq] + (Pr{let r ← G}[r.preHit] +
-          (Pr{let r ← G}[r.decFail d₂] + (Pr{let r ← G}[r.hitKey] +
-            Pr{let r ← G}[r.hitOther d₂]))) := by
-        gcongr
-        refine (prEvent_or_le _ _ _).trans ?_
-        gcongr
-        refine (prEvent_or_le _ _ _).trans ?_
-        gcongr
-        exact prEvent_or_le _ _ _
-    _ ≤ _ := by
-        rw [prEvent_keyEq_eq kem₁ kem₂ p₁ p₂ A,
-          prEvent_hitOther_eq kem₁ kem₂ p₁ p₂ d₂ A hq hd₂]
-        have h1 := prEvent_preHit_le kem₁ kem₂ p₁ p₂ A hq hγ
-        have h2 := prEvent_decFail_le kem₁ kem₂ p₁ p₂ d₂ A hd₂ hδ
-        have h3 := prEvent_hitKey_le kem₁ kem₂ p₁ p₂ A hq
-        calc _ ≤ keyCollisionProb kem₁ kem₂ + (qDpre * γ + (δ₂ +
-              ((KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp
-                (reductionC kem₁ kem₂ p₁ p₂ A) +
-                ((qPre + qPost : ℕ) : ℝ≥0∞) / (Fintype.card K₂ : ℝ≥0∞)) +
-              ENNReal.ofReal (UKG_Advantage kem₂ ProbCompRuntime.probComp (qPre + qPost)
-                (reductionD kem₁ kem₂ p₁ p₂ A))))) := by gcongr
-          _ = _ := by ring
-
-end bound
-
 
 end KEM
 end PqStealth

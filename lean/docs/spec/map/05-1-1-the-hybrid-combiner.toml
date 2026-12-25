@@ -11,7 +11,7 @@ and ciphertexts only: every combiner preimage is also the preimage of a size-cor
 query of another size collides with one. Injectivity of the preimage says nothing about
 collisions of SHA3-256, and nothing shows SHA3-256 is a random oracle. The IND-CCA sentence is
 not formalised; the active-security result that exists is hybrid ANO-CCA with a random-oracle
-combiner on typed tuples (`Hybrid/CCAHybridBound.lean hybrid_ANO_CCA_Advantage_le`,
+combiner on typed tuples (`Hybrid/CCAHybridTableBound.lean hybrid_ANO_CCA_Advantage_le`,
 `lean/docs/active-security/cca-hybrid-statement.md`), conditional on unbounded ML-KEM-1024
 terms. The standard-model unlinkability theorems hold for every `combine` and use no property
 of this one. All five combiner fixture rows are `native_decide`.

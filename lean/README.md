@@ -46,7 +46,7 @@ Each module docstring lists its main definitions and statements and the sources 
 | --- | --- |
 | `Foundations/` | ℝ advantage interface, blinded-key identity, encoding round-trips, independent-draw reordering, byte splitting |
 | `Crypto/` | Pure-Lean Keccak (keccak256, SHA3-256) with known-answer tests; SHA-256 comes from EthLib |
-| `KEM/` | Stealth-scheme game, KEM anonymity games and reductions, shared-secret hiding, match oracle, unintended-key game, KEM-generic ANO-CCA bridge |
+| `KEM/` | Stealth-scheme game, KEM anonymity games and reductions, shared-secret hiding, match oracle, unintended-key game, table-form oracles (`KEM/TableOracle`), KEM-generic ANO-CCA bridge |
 | `MLKEM/` | ML-KEM adapters (768 legacy, 1024 active), two-hop SPR decomposition and MLWE hops, SPR-CCA, unintended-key bound, closed unlinkability bounds |
 | `Hybrid/` | Parallel hybrid KEM, random-oracle combiner, CCA simulator and real games, collision bound, δ-completeness, hybrid ML-KEM bounds, textbook ECDH |
 | `Scheme/` | Scheme 3 model, wire invariants, observations and transport, Scheme 5, detection soundness, legacy 768 ANO-CCA assumption and ECDH hybrid |
@@ -87,7 +87,7 @@ A trailing `…` below marks a directory of part files.
 | Offset digest | `Erc8441/OffsetDigest` | Exact count `(2^256 − n + 1)/2^256` for an unusable uniform offset digest, and the link from `offsetValid` to that digest test; no bound on an honest secret's rejection probability |
 | ERC scanner and timing | `Erc8441/ScannerErc`, `Erc8441/ScannerTiming` | ERC scanner that skips invalid offsets (false positives at most the model's, unlinkability equal, completeness `δ + pBad`); scan stages under a data-independent-primitive cost model and the ANO-STAGE game, equal to ANO-CCA of a named embedding |
 | ANO-CCA bridge | `Scheme/ANOAssumption`, `KEM/KEMProfile`, `KEM/UpstreamANO` | Legacy 768 ANO-CCA theorem; bridge to VCVio's ANO-CCA advantage |
-| Hybrid ANO-CCA | `Hybrid/CCAHybridSim`, `Hybrid/CCAHybridReal`, `Hybrid/CCAHybridBound`, `Erc8441/CCAHybridMLKEM1024`, `Erc8441/Secp256k1KeyCollision` | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-leg ANO-CCA/IND-CCA/unintended-key reductions plus key collision, ciphertext spread and correctness error; secp256k1 ‖ ML-KEM-1024 instance, match-oracle and scan-stage corollaries; key-collision term at most `1/(n-1)`; the ML-KEM-1024 terms stay open |
+| Hybrid ANO-CCA | `KEM/TableOracle`, `Hybrid/CCAHybridSim`, `Hybrid/CCAHybridReal`, `Hybrid/CCAHybridBound`, `Hybrid/CCAHybridTable`, `Hybrid/CCAHybridTableBound`, `Erc8441/CCAHybridMLKEM1024`, `Erc8441/Secp256k1KeyCollision` | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-leg ANO-CCA/IND-CCA/unintended-key reductions plus key collision, ciphertext spread and correctness error; a generic form for a leg 2 with a table-form oracle, with no random-oracle ML-KEM instantiated in it; secp256k1 ‖ ML-KEM-1024 instance with the concrete leg, match-oracle and scan-stage corollaries; key-collision term at most `1/(n-1)`; the ML-KEM-1024 terms stay open |
 | Hash primitives | `Crypto/Keccak`, `Crypto/KAT` | Pure-Lean Keccak-f[1600] / keccak256 / SHA3-256; known-answer tests for these and for EthLib's SHA-256 |
 | Algebraic core | `Foundations/Blinding`, `Foundations/Invariants`, `Foundations/Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
 | Unintended key | `KEM/UnintendedKey`, `MLKEM/UnintendedKeyMLKEM` | Legacy ML-KEM-768 unintended-key bound: a reduction to a two-key prediction game |

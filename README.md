@@ -80,7 +80,7 @@ hashes as random oracles.
 | [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by EthLib's Pratt certificates; the curve has exactly `n` points (EthLib's `card_point`), so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
 | [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
 | [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
-| [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridBound`, `CCAHybridMLKEM1024` |
+| [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; a generic form for a leg 2 with a table-form oracle; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridTableBound`, `CCAHybridMLKEM1024` |
 | [Fixtures](#fixtures) | Selected V1 and V3 rows replayed, scanner rows with the fixture's `ss_pq` as decapsulation output, V3-08a as metadata invariance only; CI checks every Lean fixture literal against the pinned JSON | evidence | `Secp256k1CodecVectors`, `Erc8441WireVectors`, `lean/scripts/check_fixture_sync.py` |
 | [Sizes and packing](#sizes-and-packing) | Honest 1024 key/ciphertext sizes; packer injectivity on size-correct inputs | structural | `MLKEM`, `HybridCombineLink` |
 | [Completeness and detection](#completeness-and-detection) | δ-composition and scheme-3 completeness; conditional false-positive bounds; a bound, with every ERC hash a random oracle, on accepting an honest announcement made for another honest recipient, at every retry budget | completeness: `δ₂` open; standard-model detection: SPR-CCA, SSMT-CCA and collision terms open; honest announcements: numeric (random-oracle model) | `DeltaCompleteness`, `Scheme3`, `DetectionSoundness`, `Scheme3ROM`, `Scheme3ROMDetection` |
@@ -92,7 +92,7 @@ hashes as random oracles.
 
 | Gap | What is missing |
 | --- | --- |
-| [ML-KEM-1024 terms](#ml-kem-1024-terms) | Every ML-KEM-1024 quantity is a named term or hypothesis, never a number. There is no KEM IND-CPA-to-MLWE bridge, and a random-oracle proof for ML-KEM cannot be substituted into the active bound as it stands |
+| [ML-KEM-1024 terms](#ml-kem-1024-terms) | Every ML-KEM-1024 quantity is a named term or hypothesis, never a number. There is no KEM IND-CPA-to-MLWE bridge. The active bound has a random-oracle-leg form, but no random-oracle ML-KEM is instantiated in it, and the schemeId-3 instance uses the concrete leg |
 | [Standard-model hash terms](#standard-model-hash-terms) | With the ERC's concrete hashes, the passive capstone leaves the two `sharedSecretHiding` terms, the two `blindingAdvantage` terms and `pBad` unbounded. The random-oracle capstone is a different game in a different model, and nothing relates the oracles to the concrete hashes |
 | [Active detection](#active-detection) | False positives for announcements crafted by an active sender are bounded only by the SPR-CCA/SSMT-CCA terms; the random-oracle false-positive bound covers honest announcements only |
 | [Offset model](#offset-model) | In the standard model the offset range `[1, n-1]` against uniform `ZMod n` is not modelled and the sampler's law carries `pBad` as a hypothesis. The random-oracle capstone pays for both, but only for the fuel-truncated sender |
@@ -309,7 +309,8 @@ combiner is a classical random oracle on typed tuples.
 | Statement | Guarantee |
 | --- | --- |
 | `KEM.hybrid_ANO_CCA_Advantage_le` | The bound above, for the parallel hybrid with a lazily sampled random-oracle combiner |
-| `mlkem1024_hybrid_ANO_CCA_Advantage_le` | Instantiates it at secp256k1 ‖ ML-KEM-1024 (`_sec2` with the SEC 2 facts discharged) |
+| `KEM.hybrid_ANO_CCA_Advantage_le_of_realizes` | The same bound for a leg 2 over `OracleComp spec₂` whose oracle has a table form `L`: one table is drawn and answers every query. The hybrid's advantage is under the bespoke runtime `L.hybridRuntime` (one leg-2 table drawn up front, combiner sampled lazily), and the leg-2 terms are under any runtime `rt₂` that realizes the table (`L.Realizes rt₂`). `ProbCompRuntime.rom` realizes `TableOracle.uniform`, a random oracle with a finite domain |
+| `mlkem1024_hybrid_ANO_CCA_Advantage_le` | Instantiates `KEM.hybrid_ANO_CCA_Advantage_le` at secp256k1 ‖ ML-KEM-1024 (`_sec2` with the SEC 2 facts discharged) |
 | `mlkem1024_hybrid_ANO_PCA_Advantage_le` | Carries it to the match oracle (ANO-PCA) |
 | `mlkem1024_hybrid_ANO_STAGE_Advantage_le` | Carries it to the scan-stage oracle |
 
@@ -320,6 +321,14 @@ ciphertext spread `γ` (hypotheses `CorrectnessError`, `CtSpread`) are not bound
 the hypotheses with the query-free adversary at `γ = δ₂ = 1`, where the right-hand side is at least
 2. The bound is small only if `γ` and `δ₂` are. `γ` is about `2⁻²⁵⁶` if encapsulation is injective
 in the message, and FIPS 203 estimates `δ₂` at `2^(-174.8)`; neither value is proved here.
+
+`KEM.hybrid_ANO_CCA_Advantage_le_of_realizes` needs `DecapsFn`, `PublicKeyBound` and `CtSpread` of
+leg 2 at every table, so `γ` is a worst case over tables. Its `δ₂` bounds the correctness error under
+`rt₂`, which averages over the table. Its query bound covers `A`'s direct combiner queries and its
+pre-challenge decapsulation queries; it does not bound `A`'s leg-2 oracle queries.
+`mlkem1024_hybrid_ANO_CCA_table_hypotheses_inhabited` shows only that the hypotheses can hold
+together: its leg 2 is the concrete `mlkem1024KEM`, which ignores the table, and it takes the
+query-free adversary at `γ = δ₂ = 1`, where the bound is trivial.
 
 **Limits.** A PCA-specific reduction (dropping `qDpre · γ`) is not formalised. The match-oracle
 and scan-stage bounds go through the CCA embedding, and their query bound is a hypothesis on the
@@ -481,10 +490,11 @@ Every ML-KEM-1024 quantity is a named term or hypothesis, never a number:
 
 The hybrid ANO-CCA bound (`KEM.hybrid_ANO_CCA_Advantage_le`) is conditional: the advantages of
 `reductionB`, `reductionC` and `reductionD`, the correctness error `δ₂` and the ciphertext spread
-`γ` (hypotheses `CorrectnessError`, `CtSpread`) are not bounded here. The three leg-2 advantages
-are standard-model quantities, because leg 2 is a standard-model `ProbComp` KEM running its
-concrete hashes. So a random-oracle proof for ML-KEM cannot be substituted into the active bound
-as it stands. There is no KEM IND-CPA-to-MLWE bridge. The ML-KEM-1024 failure-probability value is
+`γ` (hypotheses `CorrectnessError`, `CtSpread`) are not bounded here. The bound has a
+random-oracle-leg form (`KEM.hybrid_ANO_CCA_Advantage_le_of_realizes`), but no random-oracle ML-KEM
+is instantiated in it. The schemeId-3 instance uses the concrete leg: a standard-model `ProbComp`
+KEM running its concrete hashes, so its three leg-2 advantages are standard-model quantities.
+There is no KEM IND-CPA-to-MLWE bridge. The ML-KEM-1024 failure-probability value is
 an independent hypothesis; no concrete value is asserted here.
 
 Treat correctness/failure probability and any unsupported reduction as hypotheses, not

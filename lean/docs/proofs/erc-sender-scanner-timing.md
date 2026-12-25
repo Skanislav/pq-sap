@@ -178,7 +178,7 @@ ANO_STAGE_Advantage kem stageFn runtime adv = ANO_CCA_Advantage kem runtime (adv
 (`ANO_STAGE_Advantage_eq_ANO_CCA` (`Erc8441/ScannerTiming.lean:359`)). So every ANO-CCA bound for a KEM
 bounds what the stage oracle of that KEM reveals. For the random-oracle hybrid of secp256k1 and
 ML-KEM-1024 the bound is `mlkem1024_hybrid_ANO_STAGE_Advantage_le`
-(`Erc8441/CCAHybridMLKEM1024.lean:303`), for every `stageFn`, with the ML-KEM-1024 terms of the hybrid
+(`Erc8441/CCAHybridMLKEM1024.lean:306`), for every `stageFn`, with the ML-KEM-1024 terms of the hybrid
 ANO-CCA statement left open.
 
 ### From stages to timing
