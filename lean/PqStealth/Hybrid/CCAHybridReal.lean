@@ -140,9 +140,10 @@ projected state, is the base handler applied to the ANO pre-challenge handler. -
 theorem pre_hproj
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
     (keys₁ : Bool → PK₁ × SK₁) (keys₂ : Bool → PK₂ × SK₂)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     Prod.map id SimState.comb <$>
-      ((simImpl (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false)) t).run s =
+      ((simImpl (spec₂ := unifSpec) (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false)) t).run s =
     (simulateQ (baseImpl (K := K) (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂)
         (K₁ := K₁) (K₂ := K₂))
       ((hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_preChallengeImpl
@@ -172,9 +173,11 @@ like the base handler applied to the ANO post-challenge handler. -/
 theorem post_hproj
     (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
     (keys₁ : Bool → PK₁ × SK₁) (keys₂ : Bool → PK₂ × SK₂) (cStar : C₁ × C₂)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     Prod.map id SimState.comb <$>
-      ((simImpl (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some cStar) false)) t).run s =
+      ((simImpl (spec₂ := unifSpec)
+        (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some cStar) false)) t).run s =
     (simulateQ (baseImpl (K := K) (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂)
         (K₁ := K₁) (K₂ := K₂))
       ((hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_postChallengeImpl
@@ -210,7 +213,7 @@ theorem pre_phase
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     Prod.map id SimState.comb <$>
       (simulateQ (simImpl (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false))
-        (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run s =
+        (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run s =
     (simulateQ (baseImpl (K := K) (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂)
         (K₁ := K₁) (K₂ := K₂))
       (simulateQ ((hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_preChallengeImpl
@@ -228,7 +231,7 @@ theorem post_phase
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     Prod.map id SimState.comb <$>
       (simulateQ (simImpl (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some cStar) false))
-        (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run s =
+        (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run s =
     (simulateQ (baseImpl (K := K) (PK₁ := PK₁) (PK₂ := PK₂) (C₁ := C₁) (C₂ := C₂)
         (K₁ := K₁) (K₂ := K₂))
       (simulateQ ((hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_postChallengeImpl
@@ -296,7 +299,7 @@ theorem pre_init
         ((keys₁ false).2, (keys₂ false).2) ((keys₁ true).2, (keys₂ true).2)) oa)).run ∅ =
     Prod.map id SimState.comb <$>
       (simulateQ (simImpl (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ none false))
-        (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run SimState.init :=
+        (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)).run SimState.init :=
   (pre_phase kem₁ kem₂ p₁ p₂ keys₁ keys₂ oa SimState.init).symm
 
 /-- The real ANO game of the hybrid, run under the base handler from an empty cache, equals the
