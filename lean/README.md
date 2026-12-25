@@ -51,6 +51,7 @@ Each module docstring lists its main definitions and statements and the sources 
 | `Hybrid/` | Parallel hybrid KEM, random-oracle combiner, CCA simulator and real games, collision bound, δ-completeness, hybrid ML-KEM bounds, textbook ECDH |
 | `Scheme/` | Scheme 3 model, wire invariants, observations and transport, Scheme 5, detection soundness, legacy 768 ANO-CCA assumption and ECDH hybrid |
 | `Erc8441/` | Concrete schemeId-3 byte layer, combiner injectivity and link, vector replay, secp256k1 DH leg and point codec, address blinding, offset retry, ML-KEM-1024 reference checks |
+| `Ffi/` | C exports of the schemeId-3 byte layer for `ffi/` and the Rust bindings |
 
 A trailing `…` below marks a directory of part files.
 

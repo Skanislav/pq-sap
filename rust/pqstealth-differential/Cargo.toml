@@ -1,0 +1,13 @@
+[package]
+name = "pqstealth-differential"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dev-dependencies]
+pqstealth-lean = { path = "../pqstealth-lean" }
+pqsa-core = { git = "https://github.com/namnc/pq-stealth-scheme3-public.git", rev = "8b28d49add7d9fc510ee67ad40272ef5448cdcea" }
+pqsa-per-payment = { git = "https://github.com/namnc/pq-stealth-scheme3-public.git", rev = "8b28d49add7d9fc510ee67ad40272ef5448cdcea" }
+pqsa-kem = { git = "https://github.com/namnc/pq-stealth-scheme3-public.git", rev = "8b28d49add7d9fc510ee67ad40272ef5448cdcea" }
+pqsa-ec = { git = "https://github.com/namnc/pq-stealth-scheme3-public.git", rev = "8b28d49add7d9fc510ee67ad40272ef5448cdcea" }
