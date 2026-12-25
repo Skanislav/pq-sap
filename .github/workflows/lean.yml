@@ -78,6 +78,58 @@ jobs:
       - name: Check Lean ↔ docs citations are in sync
         run: python3 scripts/check_citations.py
 
+  # The ERC-8441 byte layer as a C library, its Rust bindings, and the differential tests against
+  # the pqsa crates. Separate from `build`, so the axiom audit does not wait on it.
+  ffi:
+    name: FFI library + Rust bindings
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan
+        working-directory: .
+        run: |
+          set -euo pipefail
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # Restores what `build` saved, then keeps the compiled objects under its own key.
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake
+          key: lake-ffi-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+
+      - name: Fetch mathlib build cache
+        run: lake exe cache get
+
+      - name: Build libpqstealth_ffi.so and run the C smoke test
+        run: bash scripts/build_ffi.sh
+
+      - name: Rust bindings and differential tests
+        working-directory: rust
+        env:
+          PQSTEALTH_FFI_DIR: ${{ github.workspace }}/lean/.lake/build/ffi
+        run: cargo test --locked --workspace
+
+      - name: Bundle the library with Lean's shared libraries
+        run: |
+          set -euo pipefail
+          libdir=$(lean --print-libdir)
+          mkdir -p dist
+          cp .lake/build/ffi/libpqstealth_ffi.so ffi/pqstealth_ffi.h dist/
+          for l in leanshared leanshared_1 leanshared_2 Init_shared Lake_shared; do
+            cp "$libdir/lib$l.so" dist/
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pqstealth-ffi-linux-x86_64
+          path: lean/dist/
+          retention-days: 7
+
   reference-vectors:
     name: ERC-8441 reference vectors + Lean fixture sync
     runs-on: ubuntu-latest
