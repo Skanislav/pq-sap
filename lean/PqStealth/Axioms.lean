@@ -1118,6 +1118,12 @@ module docstring lists them. -/
 /-- info: 'PqStealth.Erc8441.offsetScalar_eq_offsetOfBase' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.offsetScalar_eq_offsetOfBase
 
+/-- info: 'PqStealth.Erc8441.decodeScalar_eq_none_of_size_ne' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeScalar_eq_none_of_size_ne
+
+/-- info: 'PqStealth.Erc8441.decodeScalar_bytesBE' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.decodeScalar_bytesBE
+
 /-- info: 'PqStealth.Erc8441.seedSplit_eq_ok' depends on axioms: [propext, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.seedSplit_eq_ok
 
@@ -1322,6 +1328,9 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar
+
+/-- info: 'PqStealth.Erc8441.computeStealthKey_eq_error_of_spendingKey_size_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_eq_error_of_spendingKey_size_ne
 
 /-- info: 'PqStealth.Erc8441.computeStealthKey_eq_error_of_size_ne' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.computeStealthKey_eq_error_of_size_ne

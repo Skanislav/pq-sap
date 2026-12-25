@@ -173,5 +173,5 @@ status = "definitional"
 [[row]]
 quotes = ["`viewingKey`, `spendingPubKey` or `spendingKey` malformed (Section 2.8)"]
 claim = "12. `viewingKey`, `spendingPubKey` or `spendingKey` malformed: the two methods fail rather than return `false`"
-lean = "`Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_size_ne`; `Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_scalar`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_viewingKey`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_spendingPubKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_spendingScalar`"
+lean = "`Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_size_ne`; `Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_scalar`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_viewingKey`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_spendingPubKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_spendingScalar`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_of_spendingKey_size_ne`"
 status = "proved"

@@ -80,6 +80,12 @@ lean = "`Erc8441/Erc8441Concrete.lean bytesBE`"
 status = "definitional"
 
 [[row]]
+quotes = ["A secp256k1 private scalar MUST be encoded as a 32-byte big-endian integer in this range."]
+claim = "the decoder `computeStealthKey` applies to `spendingKey` rejects every length other than 32 bytes and accepts the 32-byte encoding of every valid scalar; the seed and tracking-key scalars are 32-byte slices of a length-checked input"
+lean = "`Erc8441/Scheme3Bytes.lean decodeScalar`; `Erc8441/Scheme3Bytes.lean decodeScalar_eq_none_of_size_ne`; `Erc8441/Scheme3Bytes.lean decodeScalar_bytesBE`"
+status = "proved"
+
+[[row]]
 quotes = ["Points use the compressed encoding of Standards for Efficient Cryptography 1 (SEC1): 33 bytes with tag `0x02` or `0x03`"]
 claim = "SEC1 compressed encoding: tag byte, then the 32-byte `x`"
 lean = "`Erc8441/Secp256k1Codec.lean compressBytes`; `Erc8441/Secp256k1Codec.lean tagByte`"
