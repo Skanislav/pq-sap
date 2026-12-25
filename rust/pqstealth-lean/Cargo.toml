@@ -1,0 +1,13 @@
+[package]
+name = "pqstealth-lean"
+version = "0.0.0"
+description = "Rust bindings to the Lean model of ERC-8441 schemeId 3, compiled through Lean's C backend. Test oracle only."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+links = "pqstealth_ffi"
+build = "build.rs"
+
+[dev-dependencies]
+hex = "0.4"
+serde_json = "1"
