@@ -6,7 +6,7 @@ This guide describes what the module and declaration docstrings in `lean/PqSteal
 
 A Lean file starts in this order:
 
-1. A preserved third-party header. Only the three files `Crypto/KAT.lean`, `Crypto/Keccak.lean` and `Crypto/Sha256.lean` have one.
+1. A preserved third-party header. Only the two files `Crypto/KAT.lean` and `Crypto/Keccak.lean` have one.
 2. One blank line.
 3. The imports.
 4. One blank line.

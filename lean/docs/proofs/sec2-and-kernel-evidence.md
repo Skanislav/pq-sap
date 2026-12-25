@@ -1,6 +1,6 @@
 # SEC 2 facts and kernel-checked replay evidence
 
-`Secp256k1Sec2` proves three facts about the SEC 2 constants that the secp256k1 development takes
+`Secp256k1Sec2` restates EthLib's proofs of three facts about the SEC 2 constants that the secp256k1 development takes
 as hypotheses: `hp : Nat.Prime p`, `hord : PointOrderDividesN hp` (every point is killed by `n`)
 and `hn : Nat.Prime n`. Every byte-level replay row that the kernel can check is `decide +kernel`;
 the others rest on `native_decide`. This note records what is proved, how, and which rows rest on
@@ -8,49 +8,34 @@ the others rest on `native_decide`. This note records what is proved, how, and w
 
 ## Primality
 
-`Secp256k1.p_prime` (`Erc8441/Secp256k1Sec2.lean:58 p_prime`) and `Secp256k1.n_prime`
-(`Erc8441/Secp256k1Sec2.lean:85 n_prime`) are Lucas (Pratt) certificates checked by Mathlib's
-`primality` tactic. A certificate for `q` gives a primitive root `a` and the prime factors of
-`q - 1`. The kernel evaluates Mathlib's `lucasCheck`: `a^((q-1)/2) ≡ -1`, `a^((q-1)/f) ≢ 1 (mod q)`
-for each odd prime factor `f`, and the factors multiply to `q - 1`.
-Every prime factor `≥ 2¹⁰` needs its own certificate, so the certificates form a tree. Each tree
-has 22 nodes.
+`Secp256k1.p_prime` and `Secp256k1.n_prime` (in `Erc8441/Secp256k1Sec2.lean`) are EthLib's
+`Fp.modulus_prime` and `Fn.modulus_prime`, from the module
+`EthLib.Cryptography.Proofs.Secp256k1.Field` (pinned; see
+[`ethlib-pin.md`](../maintenance/ethlib-pin.md)). EthLib's moduli are the same numerals as
+`Secp256k1.p` and `Secp256k1.n`.
 
-The witnesses were generated offline and are not trusted by the proof:
-
-- Factorizations came from python-flint (`fmpz.factor`) and PARI/GP (`factor`). The hardest node
-  was the 62-digit cofactor of `q₁ - 1`, where `q₁` is the 237-bit factor of `p - 1`:
-  `132896956044521568488119 · 255515944373312847190720520512484175977`.
-- The root is the least `a ≥ 2` that passes the Lucas test.
-- Before going into Lean, every node was cross-checked in Python: each factor is prime, the
-  factors multiply out to `q - 1`, and the Lucas conditions hold.
+Both are Lucas (Pratt) certificates checked by `EthLib.Cryptography.Pratt.prime_of_lucas`. A
+certificate for `q` gives a primitive root `a` and the prime factors of `q - 1`. Each node is
+checked with `decide` and `norm_num`, and every large prime factor has its own certificate.
 
 ## Point count and `PointOrderDividesN`
 
-All of the following are in `Erc8441/Secp256k1Sec2.lean`.
+EthLib's `card_point`, in the module `EthLib.Cryptography.Proofs.Secp256k1.Order`, proves that
+secp256k1 has exactly `n` points (cofactor 1):
 
-- `secp256k1_finite_points` (`Erc8441/Secp256k1Sec2.lean:114`): the points inject into
-  `Option (𝔽_p × 𝔽_p)` by `toXY`.
-- `secp256k1_natCard_le` (`Erc8441/Secp256k1Sec2.lean:138`) shows `#E ≤ 2p + 1`. It uses the injection
-  `xParity` (`Erc8441/Secp256k1Sec2.lean:119`) into `Option (𝔽_p × Fin 2)`, which sends a point to `x` and
-  the parity of `y`. Injectivity (`xParity_injective`, `Erc8441/Secp256k1Sec2.lean:124`) is
-  `eq_of_sq_eq_of_val_mod_two`: the two square roots of `x³ + 7` have opposite parities because
-  `p` is odd.
-- `generator_nsmul_n` (`Erc8441/Secp256k1Sec2.lean:148`) proves `n • G = 0`. The kernel evaluates
-  `mulC_n_generator` (`Erc8441/Secp256k1Sec2.lean:144`), that is, `mulC n (toXY G) = none`, on the coordinate
-  arithmetic of `Secp256k1ScalarMul`. `toXY_nsmul` carries the result to Mathlib's `•`.
-- `addOrderOf_generator` (`Erc8441/Secp256k1Sec2.lean:157`): `G ≠ 0` and `n` is prime, so `G` has order
-  `n`.
-- `secp256k1_natCard_points` (`Erc8441/Secp256k1Sec2.lean:230`) proves `#E = n`, that is, cofactor 1.
-  1. `n ∣ #E`, and `#E ≤ 2p + 1 < 3n`, so `#E` is `n` or `2n`.
-  2. Exclude `2n`: by Cauchy's theorem it would give a point of order 2. Such a point has
-     `P = -P`, so `y = -y` and `y = 0` (`addOrderOf_ne_two`, `Erc8441/Secp256k1Sec2.lean:195`).
-  3. Then `x³ = -7`. That is impossible because `-7` is not a cube in `𝔽_p`
-     (`cube_ne_neg_seven`, `Erc8441/Secp256k1Sec2.lean:177`): `3 ∣ p - 1`, and
-     `(-7)^((p-1)/3) ≠ 1` is kernel-evaluated by `powMod` in `powMod_neg_seven_ne_one`
-     (`Erc8441/Secp256k1Sec2.lean:165`).
-- `secp256k1_pointOrderDividesN` (`Erc8441/Secp256k1Sec2.lean:253`): `#E • P = 0` for every `P`
-  (`card_nsmul_eq_zero'`).
+1. `G` has order `n`: the kernel evaluates `mulNat n G` in Jacobian coordinates, and `n` is prime.
+2. There are at most `2p + 1` points: a point is fixed by `x` and the parity of `y`.
+3. No point has order 2, because such a point has `y = 0` and `x³ = -7`, and `-7` is not a cube in
+   `𝔽_p`.
+
+EthLib's `curve` is `secp256k1Curve`, so `secp256k1_natCard_points` is that theorem. Then, in
+`Erc8441/Secp256k1Sec2.lean`:
+
+- `secp256k1_pointOrderDividesN`: `n • P = 0` for every `P` (`card_nsmul_eq_zero'`).
+- `generator_nsmul_n`: `n • G = 0`.
+- `addOrderOf_generator`: `G ≠ 0` and `n` is prime, so `G` has order `n`.
+- `mulC_n_generator`: `toXY_nsmul` carries `n • G = 0` to `mulC n (toXY G) = none`. This module
+  runs no kernel evaluation of its own.
 
 None of these proofs uses `native_decide`.
 
@@ -75,9 +60,9 @@ whole module's build wall time.
 
 | Module | Row | Tactic | Kernel time |
 | --- | --- | --- | --- |
-| `Crypto/KAT` | `sha256_empty`, `sha256_abc`, `sha256_erc_v101_base` | `decide +kernel` | 2.4 s, 1.6 s, 1.8 s |
+| `Crypto/KAT` | `sha256_empty`, `sha256_abc`, `sha256_erc_v101_base` | `decide +kernel` | not re-measured (EthLib `Hash.sha256`) |
 | `Crypto/KAT` | `sha3_empty`, `sha3_abc`, `sha3_erc_v305`, `keccak256_abc` | `decide +kernel` | 13.6 s, 7.7 s, 6.4 s, 7.4 s |
-| `Crypto/KAT` | module | | 41 s |
+| `Crypto/KAT` | module | | 40 s |
 | `Erc8441VectorReplay` | `v101_offset_eq_base`, `v102_offset_big_endian`, `v107_view_tag` | `decide +kernel` | 4.8 s, 2.6 s, 3.5 s |
 | `Erc8441VectorReplay` | `legacy768_v305_ikm_and_combiner`, `legacy768_v306_combiner_parts`, `legacy768_v306b_viewing_pk_bound`, `legacy768_v307_epk_bound`, `legacy768_v308_wire_shape` | `native_decide` | kernel fails, see below |
 | `Erc8441VectorReplay` | module | | 36 s |
@@ -89,7 +74,7 @@ whole module's build wall time.
 | `Secp256k1CodecVectors` | `v316_key_pairs_coords` (three `mulC`) | `decide +kernel` | 102 s |
 | `Secp256k1CodecVectors` | `v304_ecdh_coords` (one `mulC`) | `decide +kernel` | 35 s |
 | `Secp256k1CodecVectors` | module | | 270 s |
-| `Secp256k1Sec2` | two Pratt certificates, `mulC_n_generator`, the point count | `primality`, `decide +kernel` | module 50 s |
+| `Secp256k1Sec2` | restates EthLib; no kernel evaluation | — | module 3 s |
 
 Fifteen of the 22 rows are now kernel-checked. The other seven hash or pack 2430-, 3294- or
 1601-byte inputs and keep `native_decide`; they are listed in the `Axioms.lean` note. Two things

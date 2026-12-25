@@ -16,6 +16,15 @@ linter.missingDocs = true
 [[lean_lib]]
 name = "PqStealth"
 
+# Pinned to one upstream commit: EthLib master, 2026-12-24, "proof(beacon-api): show each
+# validator counts once for custody (#7277)". PqStealth imports only modules whose import
+# closure avoids VCVio; see lean/docs/maintenance/ethlib-pin.md. Kept above VCVio because Lake
+# visits requires in reverse order, so a `lake update` reads VCVio's manifest first.
+[[require]]
+name = "EthLib"
+git = "https://github.com/ethereum/EthLib"
+rev = "d766ac560d9ea2925b201ca852f39807015711eb"
+
 # Pinned to one upstream commit: VCVio main, 2026-12-17, "feat(pvcgen): split uniform pairs
 # and factor masked payoffs (#1555)". We pin a commit and do not track main; a bump is a
 # reviewed act, see lean/docs/maintenance/vcvio-pin.md.

@@ -45,7 +45,7 @@ scheme-2 code, docs or paths.
 
 ```sh
 # lean/  (Lean and VCVio pinned in lean-toolchain, lakefile.toml, lake-manifest.json)
-lake exe cache get        # Mathlib oleans only; VCVio compiles from source
+lake exe cache get        # Mathlib oleans only; VCVio and EthLib compile from source
 lake build                # the build is the check; a cold build takes hours
 python3 scripts/check_citations.py   # doc citations resolve to declarations
 python3 scripts/build_spec_page.py   # validates spec/map/ and writes the annotated ERC-8441 page

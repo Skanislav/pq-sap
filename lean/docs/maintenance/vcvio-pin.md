@@ -31,7 +31,8 @@ package options.
    above it in place and update the date it quotes.
 2. `lake update VCVio` — refreshes `lake-manifest.json`. Check the diff: a
    VCVio bump usually drags mathlib and the toolchain with it. If
-   `lean-toolchain` moves, install the new toolchain first.
+   `lean-toolchain` moves, install the new toolchain first. Check that the `EthLib` entry did not
+   move; [`ethlib-pin.md`](ethlib-pin.md) has its own procedure.
 3. `lake exe cache get` — mathlib oleans. VCVio itself is **not** in the cache
    and compiles from source; a cold build is hours, not minutes.
 4. `lake build` — must be green with no `warning:` or `error:` from

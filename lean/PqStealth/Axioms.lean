@@ -814,25 +814,17 @@ The `Secp256k1ScalarMul` bridge theorems are ordinary proofs, guarded below.
 
 /-! ## A: SEC 2 facts and kernel-checked evidence
 
-`Secp256k1Sec2` proves the three SEC 2 facts (`Secp256k1.p_prime`, `Secp256k1.n_prime`,
-`secp256k1_pointOrderDividesN`) and the point count; `Erc8441Sec2Closed` restates the capstone
-with them discharged. The `Crypto/KAT`, `Erc8441VectorReplay` V1 and `Secp256k1CodecVectors` rows
-below moved from `native_decide` to `decide +kernel`, so none carries a native axiom. -/
+`Secp256k1Sec2` restates EthLib's proofs of the three SEC 2 facts (`Secp256k1.p_prime`,
+`Secp256k1.n_prime`, `secp256k1_pointOrderDividesN`) and the point count; `Erc8441Sec2Closed`
+restates the capstone with them discharged. The `Crypto/KAT`, `Erc8441VectorReplay` V1 and
+`Secp256k1CodecVectors` rows below moved from `native_decide` to `decide +kernel`, so none carries a
+native axiom. -/
 
 /-- info: 'PqStealth.Erc8441.Secp256k1.p_prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.p_prime
 
 /-- info: 'PqStealth.Erc8441.Secp256k1.n_prime' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.Secp256k1.n_prime
-
-/-- info: 'PqStealth.Erc8441.secp256k1_finite_points' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_finite_points
-
-/-- info: 'PqStealth.Erc8441.xParity_injective' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.xParity_injective
-
-/-- info: 'PqStealth.Erc8441.secp256k1_natCard_le' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_natCard_le
 
 /-- info: 'PqStealth.Erc8441.mulC_n_generator' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.mulC_n_generator
@@ -842,15 +834,6 @@ below moved from `native_decide` to `decide +kernel`, so none carries a native a
 
 /-- info: 'PqStealth.Erc8441.addOrderOf_generator' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.addOrderOf_generator
-
-/-- info: 'PqStealth.Erc8441.powMod_neg_seven_ne_one' depends on axioms: [propext, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.powMod_neg_seven_ne_one
-
-/-- info: 'PqStealth.Erc8441.cube_ne_neg_seven' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.cube_ne_neg_seven
-
-/-- info: 'PqStealth.Erc8441.addOrderOf_ne_two' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.addOrderOf_ne_two
 
 /-- info: 'PqStealth.Erc8441.secp256k1_natCard_points' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.secp256k1_natCard_points

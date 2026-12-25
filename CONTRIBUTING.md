@@ -36,7 +36,7 @@ CI runs two jobs in [`.github/workflows/lean.yml`](.github/workflows/lean.yml). 
 
 ### File prologue
 
-Follow the [file prologue](docs/contributing/docstrings.md#file-prologue). Do not add a copyright header to a file. The three files under `Crypto/` that carry a header keep it word for word.
+Follow the [file prologue](docs/contributing/docstrings.md#file-prologue). Do not add a copyright header to a file. The two files under `Crypto/` that carry a header keep it word for word.
 
 ### Docstrings
 
