@@ -1,6 +1,6 @@
 # Contributing to VCVio (PRs, issues, file conventions)
 
-Condensed from VCVio `CONTRIBUTING.md`, `AGENTS.md`, `.github/PULL_REQUEST_TEMPLATE.md` and `docs/agents/{writing,docstrings}.md` at main `85981025` (2026-12-23). Our pin `17fee88a` may lag; its copies are under `lean/.lake/packages/VCVio/`. Apache 2.0.
+Condensed from VCVio `CONTRIBUTING.md`, `AGENTS.md`, `.github/PULL_REQUEST_TEMPLATE.md` and `docs/agents/{writing,docstrings}.md` at main `85981025` (2026-12-23). Our pin `0607939f` may lag; its copies are under `lean/.lake/packages/VCVio/`. Apache 2.0.
 
 ## House rule first (this user)
 Prepare everything locally (clone/branch/edit/build), **show the diff and the proposed PR text,

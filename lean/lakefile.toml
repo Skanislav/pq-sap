@@ -25,10 +25,10 @@ name = "EthLib"
 git = "https://github.com/ethereum/EthLib"
 rev = "d766ac560d9ea2925b201ca852f39807015711eb"
 
-# Pinned to one upstream commit: VCVio main, 2026-12-17, "feat(pvcgen): split uniform pairs
-# and factor masked payoffs (#1555)". We pin a commit and do not track main; a bump is a
-# reviewed act, see lean/docs/maintenance/vcvio-pin.md.
+# Pinned to one upstream commit: VCVio main, 2026-12-25, "test(GroupModel): a discrete-log relation
+# from four elements of ZMod 3 with no group operation (#1641)". We pin a commit and do not track
+# main; a bump is a reviewed act, see lean/docs/maintenance/vcvio-pin.md.
 [[require]]
 name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
-rev = "17fee88aeef82af4e59466f95ee485aa662d384d"
+rev = "0607939f61b5814eb6d2d74d7f22695e04ad5911"

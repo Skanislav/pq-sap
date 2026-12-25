@@ -133,8 +133,8 @@ custom `QueryImpl`: `withCaching` (`CachingOracle.lean`), `withPregen` (`SeededO
 `default`; key result `enforceOracle.fst_map_run_simulateQ`), game-state/bad-flag handlers.
 
 Random oracles: `OracleSpec.randomOracle` (`VCVio/OracleComp/QueryTracking/RandomOracle/Basic.lean`,
-lazily sampled cache), `DeferredSampling.lean`, `Simulation.lean`. At the pin these are **not**
-reachable from VCVio's root import (our `vcvio-upstream.md` item 9) — import them explicitly.
+lazily sampled cache), `DeferredSampling.lean`, `Simulation.lean`. At the pin all three are
+reachable from VCVio's root import (our `vcvio-upstream.md` item 6).
 
 Stateful pattern:
 ```lean

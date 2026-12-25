@@ -100,7 +100,7 @@ tvDist_simulateQ_le_probEvent_bad :
     ≤ Pr[bad ∘ Prod.snd | (simulateQ impl₁ oa).run s₀].toReal
 ```
 (`StateSeparating/IdenticalUntilBad.lean` compares two *handlers* with an explicit bad flag; a
-game-body / lazy-RO switching lemma does not exist upstream — our `vcvio-upstream.md` item 8.)
+game-body / lazy-RO switching lemma does not exist upstream — our `vcvio-upstream.md` item 10.)
 Worked ROM example with caching, logging, birthday bound: `Examples/CommitmentScheme.lean`
 (`tvDist_simulateQ_le_probEvent_bad_dist`, `probEvent_cacheCollision_le_birthday_total_tight`).
 

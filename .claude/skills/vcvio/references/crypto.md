@@ -1,7 +1,7 @@
 # Crypto primitives, security experiments, reductions, cost
 
 Condensed from VCVio `docs/agents/crypto.md`, `query-tracking.md`, `end-to-end-examples.md` @ main
-`ea9916db` (2026-08-19), plus the KEM/LWE signatures checked at our old pin `a5f474fd` (verified there, not re-run at `17fee88a`).
+`ea9916db` (2026-08-19), plus the KEM/LWE signatures checked at our old pin `a5f474fd` (verified there, not re-run at `0607939f`).
 
 ## Algorithm structures (monad-parametric; pick the monad at the experiment boundary)
 
@@ -28,8 +28,9 @@ KEM surface at the pin (`KeyEncapMech.lean`): `CorrectExp`, `PerfectlyCorrect (r
 ProbCompRuntime m)` (`Pr[= true | runtime.evalDist kem.CorrectExp] = 1`; runtime for `ProbComp` is
 `ProbCompRuntime.probComp`, `VCVio/OracleComp/ProbCompLift.lean`), `IND_CPA_Adversary` (two-phase,
 `[SampleableType K]`), `IND_CPA_Exp/Game/Advantage` (`IND_CPA_Advantage_eq_game_bias`),
-`IND_CCA_oracleSpec/Adversary/Game/Advantage`, `IND_CPA_Adversary.toIND_CCA`. **No anonymity
-(ANO-CPA/CCA) notion** — we define `PqStealth.KEM.AnonExp` ourselves (`vcvio-upstream.md` item 7).
+`IND_CCA_oracleSpec/Adversary/Game/Advantage`, `IND_CPA_Adversary.toIND_CCA`. Anonymity
+(ANO-CPA/CCA) is in `KeyEncapMech/ANO.lean` (VCVio #1187, `vcvio-upstream.md` item 9); our
+`PqStealth.KEM.AnonExp` predates it and `KEM/UpstreamANO.lean` bridges the two.
 
 ## Security experiments and advantages (`VCVio/CryptoFoundations/SecExp.lean`)
 
@@ -62,9 +63,10 @@ structure Problem (Sample Secret Output : Type) where
 ```
 `distr`, `uniformDistr`, `Adversary`, `experiment`, `advantage`, `game0`/`game1`,
 `SearchAdversary`/`searchExperiment`/`searchAdvantage`, `matrixProblem`, `zmodMatrixProblem`,
-`moduleMatrixProblem`. Missing at the pin: `advantage = game0.boolDistAdvantage game1` bridge (we
-declare it in `MLKEM/SPRTwoHop/`; `vcvio-upstream.md` item 4) and `SampleableType` on `Rq`/`Tq`
-(item 3). SIS: `ShortIntegerSolution.lean` (`SIS.matrixProblem`).
+`moduleMatrixProblem`. At the pin, `NoisyLearning.advantage_eq_boolDist` is the `ℝ≥0∞`
+`advantage = game0.boolDistAdvantage game1` bridge (we keep its `.toReal` form in
+`MLKEM/SPRTwoHop/Hops.lean`; `vcvio-upstream.md` item 4), and `LatticeCrypto/Ring/Sampling.lean`
+has `SampleableType` on `Rq`/`Tq` (item 3). SIS: `ShortIntegerSolution.lean` (`SIS.matrixProblem`).
 
 ## Building a reduction
 1. Define the reduction adversary embedding the challenge (`fun g A B T => do …`).

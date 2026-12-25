@@ -142,8 +142,9 @@ theorem size_uEncoded_encrypt_mlkem768
 
 /-! ## Uniform sampling on the ML-KEM ring
 
-VCVio leaves these to the caller (`MLDSA` takes them as hypotheses); they are
-what the uniform side of each MLWE problem, and the compressed-uniform
+VCVio also supplies these instances at the pin (`LatticeCrypto/Ring/Sampling.lean`,
+built differently); the local copies are still carried (`vcvio-upstream.md` item 3).
+They are what the uniform side of each MLWE problem, and the compressed-uniform
 ciphertext simulator below, need. -/
 
 /-- The FIPS 203 modulus is nonzero -- needed to see `ZMod modulus` as
@@ -472,7 +473,7 @@ theorem MLKEM.kem_ind_cpa_security {params : Params} (ring : NTTRingOps)
             |LearningWithErrors.advantage mlwe mlweAdv|
 ```
 
-At VCVio pin `17fee88`, `SecurityINDCPA.lean` proves an ideal-K-PKE IND-CPA
+At VCVio pin `0607939f`, `SecurityINDCPA.lean` proves an ideal-K-PKE IND-CPA
 bound using named MLWE reductions. It does not cover the FIPS seed-expanded
 K-PKE or the FO-constructed KEM. `Security.lean` documents the remaining
 real-to-ideal and KEM/FO requirements; no KEM-level IND-CPA-to-MLWE theorem is

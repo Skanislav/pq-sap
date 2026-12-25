@@ -6,7 +6,7 @@ only says where to look and what is VCVio-specific.
 ## The pin
 | | |
 |---|---|
-| `lean/lakefile.toml` | `require VCVio … rev = "17fee88aeef82af4e59466f95ee485aa662d384d"` |
+| `lean/lakefile.toml` | `require VCVio … rev = "0607939f61b5814eb6d2d74d7f22695e04ad5911"` |
 | toolchain | `lean/lean-toolchain` (Lean 4.36.0) |
 | manifest | frozen (`lean/lake-manifest.json`) |
 | local VCVio checkout | `lean/.lake/packages/VCVio/`; grep there for the API we actually build against |
@@ -22,13 +22,13 @@ its pin matches.
 `lean/docs/maintenance/vcvio-upstream.md` lists the items and the proposed upstream changes. The ones that
 touch code:
 - `PqStealth/MLKEM/MLKEM.lean`: `DecidableEq` on the concrete ML-KEM encodings via
-  `inferInstanceAs (DecidableEq ByteArray)`, and the FIPS 203 `v` byte count taken from the
-  standard because `byteEncode_size` is `private`.
-- `PqStealth/MLKEM/SPRTwoHop/`: `SampleableType` instances for `Rq`/`Tq`, `NeZero` for the modulus,
-  and the seeded MLWE hop shapes `keyHopProblem`/`ctHopProblem`.
-- `PqStealth/KEM/KEMAnonymity/`: `KEM.AnonExp` and `anonAdvantage`. Newer VCVio has KEM
-  ANO-CPA and ANO-CCA games (`VCVio/CryptoFoundations/KeyEncapMech/ANO.lean`, not at this pin);
-  adopt them where the statements line up when the pin moves.
+  `inferInstanceAs (DecidableEq ByteArray)` (upstream supplies them at the pin; the local copies
+  are still carried), and `SampleableType` instances for `Rq`/`Tq` and `NeZero` for the modulus
+  (also upstream at the pin, built differently).
+- `PqStealth/MLKEM/SPRTwoHop/`: the seeded MLWE hop shapes `keyHopProblem`/`ctHopProblem`.
+- `PqStealth/KEM/KEMAnonymity/`: `KEM.AnonExp` and `anonAdvantage`. The pin has KEM ANO-CPA and
+  ANO-CCA games (`VCVio/CryptoFoundations/KeyEncapMech/ANO.lean`, VCVio #1187);
+  `PqStealth/KEM/UpstreamANO.lean` bridges the local adversaries into them.
 
 ## Build-enforced guards
 - `PqStealth/Axioms.lean`: `#guard_msgs (whitespace := lax) in #print axioms …` blocks; any

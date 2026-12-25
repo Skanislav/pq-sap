@@ -113,7 +113,7 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
     event. A pre-challenge hit adds nothing the bad event does not count. The earlier hypothesis
     holds on this point.
   * **The `k₂*` term is leg-2 OW-PCA, tight, with a plaintext-checking oracle that is not masked on
-    the challenge.** Upstream's plaintext-checking oracle, the checking half of `OW_PCVA_queryImpl` (`VCVio/CryptoFoundations/FujisakiOkamoto/Defs.lean:280-291`; HHK17 Definition 2.1), answers every ciphertext including the challenge; its validity half refuses the challenge. The reduction receives `c₂*` up front, runs `A`, and tests
+    the challenge.** Upstream's plaintext-checking oracle, the checking half of `OW_PCVA_queryImpl` (`VCVio/CryptoFoundations/FujisakiOkamoto/Defs.lean:318-329`; HHK17 Definition 2.1), answers every ciphertext including the challenge; its validity half refuses the challenge. The reduction receives `c₂*` up front, runs `A`, and tests
     each combiner query `x` made with prefix `c₂*` through `PCO(c₂*, x)`, outputting the one that
     passes: `qH` oracle calls, no loss in advantage. Caveat: this assumption is stated with an
     unmasked oracle, so it is not the same game as the masked leg-2 oracle inside `ANO_PCA`; a
