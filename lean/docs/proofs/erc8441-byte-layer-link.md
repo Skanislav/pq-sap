@@ -38,21 +38,21 @@ is the active target (ERC-8441 as updated in ethereum/ERCs `c5fab622`,
   `decodeMetaAddress` accepts a size-correct key that fails it, and so does the byte sender of
   bridge (c), whereas the reference sender rejects such a key (`_encaps_internal` raises). This
   does not affect bridge (c), whose keys are honest.
-* **Seed envelope (§2.1).** `Erc8441/Scheme3Bytes.lean:440 seedSplit` rejects lengths other than 128, then a
+* **Seed envelope (§2.1).** `Erc8441/Scheme3Bytes.lean:466 seedSplit` rejects lengths other than 128, then a
   `spending_seed` equal to `viewing_ec_seed`, `d` or `z`, then secrets outside `[1, n − 1]`, in
-  the reference implementation's order; `Erc8441/Scheme3Bytes.lean:458 seedSplit_eq_ok`.
+  the reference implementation's order; `Erc8441/Scheme3Bytes.lean:484 seedSplit_eq_ok`.
 * **Offset base (§1).** `Erc8441/Scheme3Bytes.lean:393 offsetOfBase` is the range check on a supplied base;
   `Erc8441/Scheme3Bytes.lean:398 offsetScalar_eq_offsetOfBase` ties it to `offsetScalar` without changing it.
-* **Announcement (§2.3).** `Erc8441/Scheme3Bytes.lean:496 encodeAnnouncement` / `Erc8441/Scheme3Bytes.lean:501 decodeAnnouncement`: schemeId 3,
+* **Announcement (§2.3).** `Erc8441/Scheme3Bytes.lean:522 encodeAnnouncement` / `Erc8441/Scheme3Bytes.lean:527 decodeAnnouncement`: schemeId 3,
   the 1601-byte `ephemeralPubKey = epk ‖ ct`, the view tag `metadata[0]`, the 20-byte address;
-  round trip `Erc8441/Scheme3Bytes.lean:524 decodeAnnouncement_encodeAnnouncement`.
-* **Scanner (§2.5, §2.7).** `Erc8441/Scheme3Bytes.lean:613 scanBytes` dispatches on the announcement's schemeId before
-  parsing (`Erc8441/Scheme3Bytes.lean:631 scanBytes_of_schemeId_ne`; the KEM is never inferred from a length), then
-  runs the entry checks (`Erc8441/Scheme3Bytes.lean:656 scanBytes_eq_skipEntry_iff`), ECDH, ML-KEM decapsulation (a
+  round trip `Erc8441/Scheme3Bytes.lean:550 decodeAnnouncement_encodeAnnouncement`.
+* **Scanner (§2.5, §2.7).** `Erc8441/Scheme3Bytes.lean:639 scanBytes` dispatches on the announcement's schemeId before
+  parsing (`Erc8441/Scheme3Bytes.lean:657 scanBytes_of_schemeId_ne`; the KEM is never inferred from a length), then
+  runs the entry checks (`Erc8441/Scheme3Bytes.lean:682 scanBytes_eq_skipEntry_iff`), ECDH, ML-KEM decapsulation (a
   parameter), the combiner, the view tag, the range-checked offset and the address. The
   `ScanOutcome` is distinct per stage, not per cause: a wrong length and an invalid `epk` are
   both `skipEntry`, an identity stealth point and an address mismatch both `skipAddress`. Only
-  `metadata[0]` is read (`Erc8441/Scheme3Bytes.lean:674 scanBytes_metadata_congr`).
+  `metadata[0]` is read (`Erc8441/Scheme3Bytes.lean:700 scanBytes_metadata_congr`).
   Points are computed on coordinates (`addC`, `mulC`), so fixture rows can evaluate them; the
   identity has `ss_ec` of 32 zero bytes. `scanBytes` accepts `viewingSk = 0` and then hashes
   those 32 zero bytes as `ss_ec`, where the reference scanner raises an error; `seedSplit` never

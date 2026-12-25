@@ -71,7 +71,7 @@ status = "definitional"
 [[row]]
 quotes = ["`checkStealthAddress` and `computeStealthKey` fail, rather than return `false`, when `viewingKey` is not 96 bytes or its `viewing_ec` is not a valid scalar, when `spendingPubKey` is not a valid compressed point (Section 2.2), or when `spendingKey` is not a valid scalar."]
 claim = "the two methods fail, rather than return `false`, on a malformed `viewingKey`, `spendingPubKey` or `spendingKey`"
-lean = "`Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_size_ne`; `Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_scalar`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_viewingKey`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_spendingPubKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_spendingScalar`"
+lean = "`Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_size_ne`; `Erc8441/Erc8441Methods.lean decodeTrackingKey_eq_error_of_scalar`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_viewingKey`; `Erc8441/Erc8441Methods.lean checkStealthAddress_eq_error_of_spendingPubKey`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_spendingScalar`; `Erc8441/Erc8441Methods.lean computeStealthKey_eq_error_of_spendingKey_size_ne`"
 status = "proved"
 
 [[row]]

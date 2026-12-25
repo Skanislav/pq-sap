@@ -406,6 +406,32 @@ theorem offsetOfBase_pos {b : ByteArray} {t : Scalar} (h : offsetOfBase b = some
   cases h
   exact hh.1
 
+/-- **The private-scalar decoder (§1).** Exactly 32 bytes, read big-endian, in `[1, n − 1]`. Any
+other length is a failure whatever its value, so a padded or truncated encoding is not a
+scalar. -/
+def decodeScalar (b : ByteArray) : Option Scalar :=
+  if b.size = 32 then offsetOfBase b else none
+
+/-- A byte array of any length other than 32 is not a private scalar. -/
+theorem decodeScalar_eq_none_of_size_ne {b : ByteArray} (h : b.size ≠ 32) :
+    decodeScalar b = none :=
+  ite_eq_right h
+
+/-- On 32 bytes the decoder is the range check. -/
+theorem decodeScalar_eq_offsetOfBase {b : ByteArray} (h : b.size = 32) :
+    decodeScalar b = offsetOfBase b :=
+  ite_eq_left h
+
+/-- The decoder accepts the 32-byte big-endian encoding of every scalar in `[1, n − 1]`. -/
+theorem decodeScalar_bytesBE (t : Scalar) (ht : 0 < t.val) :
+    decodeScalar (bytesBE t.val 32) = some t := by
+  have hnat : natOfBE (bytesBE t.val 32) = t.val :=
+    natOfBE_bytesBE_32 t.val (lt_trans t.isLt (by decide))
+  rw [decodeScalar_eq_offsetOfBase (bytesBE_size t.val 32)]
+  unfold offsetOfBase
+  simp only [hnat]
+  exact dite_eq_left ⟨ht, t.isLt⟩
+
 /-- A key-generation error (§2.7). -/
 inductive KeygenError where
   /-- The seed is not exactly 128 bytes. -/

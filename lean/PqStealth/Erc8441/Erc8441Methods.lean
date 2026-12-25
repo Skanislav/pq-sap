@@ -43,8 +43,8 @@ the methods to each other states the agreement it needs of those three as a hypo
   length is `false`, not an error
 * `PqStealth.Erc8441.scanBytes_eq_matched_iff_checkStealthAddress`: the scanner matches exactly
   when `checkStealthAddress` returns `true`, on metadata carrying the derived view tag
-* `PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar`: a `spendingKey` that is not a
-  scalar in `[1, n − 1]` is an error
+* `PqStealth.Erc8441.computeStealthKey_eq_error_spendingScalar`: a `spendingKey` that is not the
+  32-byte encoding of a scalar in `[1, n − 1]` is an error
 
 ## References
 
@@ -66,7 +66,7 @@ inductive MethodError where
   | viewingScalar
   /-- `spendingPubKey` is not a valid compressed point. -/
   | spendingPubKey
-  /-- `spendingKey` is not a scalar in `[1, n − 1]`. -/
+  /-- `spendingKey` is not the 32-byte encoding of a scalar in `[1, n − 1]`. -/
   | spendingScalar
   /-- The meta-address is not 1634 bytes, or either point is invalid (§2.2). -/
   | metaAddress
@@ -201,16 +201,17 @@ def checkStealthAddress (ops : KemOps DK) (stealthAddress ephemeralPubKey viewin
 
 /-! ## `computeStealthKey` (§2.6, §2.8) -/
 
-/-- **§2.8 `computeStealthKey`.** The one-time secret `(spending_sk + H(ss)) mod n` of §2.6. It
-fails rather than returning a key when `ephemeralPubKey` is malformed, when the offset fails, or
-when the address of the derived key is not the announced one — the check of §2.6, and the reason
-ERC-5564 passes `stealthAddress` in. -/
+/-- **§2.8 `computeStealthKey`.** The one-time secret `(spending_sk + H(ss)) mod n` of §2.6.
+`spendingKey` is the 32-byte encoding of §1 (`decodeScalar`); any other length is an error, as
+is a value outside `[1, n − 1]`. The method fails rather than returning a key when
+`ephemeralPubKey` is malformed, when the offset fails, or when the address of the derived key is
+not the announced one — the check of §2.6, and the reason ERC-5564 passes `stealthAddress` in. -/
 def computeStealthKey (ops : KemOps DK) (stealthAddress ephemeralPubKey viewingKey
     spendingKey : ByteArray) : Except MethodError (ZMod Secp256k1.n) :=
   match decodeTrackingKey viewingKey with
   | .error e => .error e
   | .ok tk =>
-    match offsetOfBase spendingKey with
+    match decodeScalar spendingKey with
     | none => .error .spendingScalar
     | some s =>
       match pointOfScalar s with
@@ -460,11 +461,11 @@ theorem scanBytes_eq_matched_iff_checkStealthAddress {stealthAddress ephemeralPu
 
 /-! ## `computeStealthKey` fails rather than returning a key -/
 
-/-- A `spendingKey` that is not a scalar in `[1, n − 1]` is an error, not a `false` and not a
-key (§2.8). -/
+/-- A `spendingKey` that is not the 32-byte encoding of a scalar in `[1, n − 1]` is an error, not
+a `false` and not a key (§2.8). -/
 theorem computeStealthKey_eq_error_spendingScalar {stealthAddress ephemeralPubKey viewingKey
     spendingKey : ByteArray} {tk : TrackingKey} (htk : decodeTrackingKey viewingKey = .ok tk)
-    (hs : offsetOfBase spendingKey = none) :
+    (hs : decodeScalar spendingKey = none) :
     computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey =
       .error .spendingScalar := by
   unfold computeStealthKey
@@ -473,13 +474,23 @@ theorem computeStealthKey_eq_error_spendingScalar {stealthAddress ephemeralPubKe
   dsimp only
   rw [hs]
 
+/-- **A `spendingKey` of any length other than 32 bytes is an error (§1, §2.8)**, whatever its
+value: `00 ‖ spending_sk` and a key with its leading zero byte dropped are both rejected. -/
+theorem computeStealthKey_eq_error_of_spendingKey_size_ne {stealthAddress ephemeralPubKey
+    viewingKey spendingKey : ByteArray} {tk : TrackingKey}
+    (htk : decodeTrackingKey viewingKey = .ok tk) (h : spendingKey.size ≠ 32) :
+    computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey =
+      .error .spendingScalar :=
+  computeStealthKey_eq_error_spendingScalar ops htk (decodeScalar_eq_none_of_size_ne h)
+
 /-- **A malformed `ephemeralPubKey` is an error, not a key (§2.8).** The caller's own keys are
 checked first, so they are given here as well formed; a malformed one gives its own error
-(`computeStealthKey_eq_error_spendingScalar`, `decodeTrackingKey_eq_error_of_size_ne`). -/
+(`computeStealthKey_eq_error_spendingScalar`, `computeStealthKey_eq_error_of_spendingKey_size_ne`,
+`decodeTrackingKey_eq_error_of_size_ne`). -/
 theorem computeStealthKey_eq_error_of_size_ne {stealthAddress ephemeralPubKey viewingKey
     spendingKey : ByteArray} {tk : TrackingKey} {s : Scalar} {S : Secp256k1Point}
     {m : Erc8441MetaAddress} (htk : decodeTrackingKey viewingKey = .ok tk)
-    (hs : offsetOfBase spendingKey = some s) (hSs : pointOfScalar s = some S)
+    (hs : decodeScalar spendingKey = some s) (hSs : pointOfScalar s = some S)
     (hm : metaOfKeys ops tk S = some m) (h : ephemeralPubKey.size ≠ 1601) :
     computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey =
       .error .ephemeralPubKey := by
@@ -500,7 +511,7 @@ of the secret `ss` the method derived, and the point of that key has the announc
 private theorem computeStealthKey_eq_ok {stealthAddress ephemeralPubKey viewingKey spendingKey :
     ByteArray} {sk : ZMod Secp256k1.n}
     (h : computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey = .ok sk) :
-    ∃ (s t : Scalar) (ss : ByteArray) (Q : Fp × Fp), offsetOfBase spendingKey = some s ∧
+    ∃ (s t : Scalar) (ss : ByteArray) (Q : Fp × Fp), decodeScalar spendingKey = some s ∧
       offsetScalar ss = some t ∧
       sk = (s.val : ZMod Secp256k1.n) + (t.val : ZMod Secp256k1.n) ∧
       mulC sk.val (toXY generator) = some Q ∧ ethAddressC (some Q) = stealthAddress := by
@@ -555,7 +566,7 @@ point, meta-address and `epk`; a call that returns a key determines all four. -/
 theorem masterOfStealthKey_computeStealthKey {stealthAddress ephemeralPubKey viewingKey
     spendingKey : ByteArray} {sk : ZMod Secp256k1.n} {tk : TrackingKey} {s : Scalar}
     {S E : Secp256k1Point} {m : Erc8441MetaAddress}
-    (htk : decodeTrackingKey viewingKey = .ok tk) (hs : offsetOfBase spendingKey = some s)
+    (htk : decodeTrackingKey viewingKey = .ok tk) (hs : decodeScalar spendingKey = some s)
     (hSs : pointOfScalar s = some S) (hm : metaOfKeys ops tk S = some m)
     (hE : decodePoint (ephemeralPubKey.extract 0 33) = some E)
     (h : computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey = .ok sk) :
@@ -628,7 +639,7 @@ private theorem computeStealthKey_isOk_iff_checkStealthAddress_of_prime
     (hp : Nat.Prime Secp256k1.p) (hG : mulC Secp256k1.n (toXY generator) = none)
     {stealthAddress ephemeralPubKey viewingKey spendingKey spendingPubKey : ByteArray}
     {tk : TrackingKey} {s : Scalar} {S : Secp256k1Point} {m : Erc8441MetaAddress}
-    (htk : decodeTrackingKey viewingKey = .ok tk) (hs : offsetOfBase spendingKey = some s)
+    (htk : decodeTrackingKey viewingKey = .ok tk) (hs : decodeScalar spendingKey = some s)
     (hSs : pointOfScalar s = some S) (hS : decodePoint spendingPubKey = some S)
     (hm : metaOfKeys ops tk S = some m) :
     (∃ sk, computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey =
@@ -692,7 +703,7 @@ spending public key is the encoding of its spending key. -/
 theorem computeStealthKey_isOk_iff_checkStealthAddress {stealthAddress ephemeralPubKey viewingKey
     spendingKey spendingPubKey : ByteArray} {tk : TrackingKey} {s : Scalar} {S : Secp256k1Point}
     {m : Erc8441MetaAddress} (htk : decodeTrackingKey viewingKey = .ok tk)
-    (hs : offsetOfBase spendingKey = some s) (hSs : pointOfScalar s = some S)
+    (hs : decodeScalar spendingKey = some s) (hSs : pointOfScalar s = some S)
     (hS : decodePoint spendingPubKey = some S) (hm : metaOfKeys ops tk S = some m) :
     (∃ sk, computeStealthKey ops stealthAddress ephemeralPubKey viewingKey spendingKey =
         .ok sk) ↔
