@@ -40,7 +40,7 @@ Condensed from VCVio `docs/agents/gotchas.md` @ main `ea9916db` (2026-08-19). Nu
 13. **`do` bind instance (Lean ≥ 4.29)** may differ from `Monad.toBind`, so `pure_bind`/`bind_assoc`/
     `bind_pure` don't fire → `LawfulMonad.do_pure_bind`, `do_bind_pure`, `do_bind_assoc`,
     `do_bind_pure_comp`, `do_map_bind`, `do_bind_map_left` (`ToMathlib.Control.Lawful.Basic`, all simp).
-    **Verify first:** that file and those lemma names were not found at our old pin `a5f474fd` (verified there, not re-run at `17fee88a`) nor on
+    **Verify first:** that file and those lemma names were not found at our old pin `a5f474fd` (verified there, not re-run at `0607939f`) nor on
     main `ea9916db` (2026-08-19) — the upstream doc is ahead of or stale vs. the code.
 14. **Hypothesis satisfiability is a proof obligation.** Vacuous theorems pass `#print axioms`.
     Watch relation-pinning pairs `(hr : GenerableRelation _ _ r) (hGen : hr.gen = myGen)` (needs

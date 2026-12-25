@@ -12,7 +12,7 @@ pin, what PqStealth imports and what it does not.
 | Revision | `d766ac560d9ea2925b201ca852f39807015711eb` |
 | Upstream date | 2026-12-24 (EthLib `master`, "proof(beacon-api): show each validator counts once for custody (#7277)") |
 | Toolchain and Mathlib | `leanprover/lean4:v4.36.0` and mathlib `fc4f59e5`, the same as ours |
-| EthLib's own VCVio pin | `de1c84d6`. It is ignored: Lake takes every package from our manifest (VCVio `17fee88a`, PolyFun `3004f89b`) |
+| EthLib's own VCVio pin | `de1c84d6`. It is ignored: Lake takes every package from our manifest (VCVio `0607939f`, PolyFun `3004f89b`) |
 | Validated | 2026-12-25: full `pqbuild` green in the `ethlib-reuse` worktree (1 min 44 s; EthLib target build 1 min 3 s) |
 
 ## What PqStealth imports
@@ -40,7 +40,7 @@ EthLib also proves its SHA-256 equal to a bit-level FIPS 180-4 transcription
 | `Secp256k1.Point.mul` (Jacobian coordinates, Montgomery form) with `toPoint_mul` | `mulC` with `toXY_nsmul` | The point type and the algorithm differ, and the kernel-checked replay rows run `mulC`. It might shorten `Secp256k1CodecVectors` (270 s); that is unmeasured | `toXY (toPoint (Point.mul k P)) = mulC k.val (toXY (toPoint P))` for a point `P` on the curve |
 | `Secp256k1.address : Fp → Fp → Base.Address` (`Vector UInt8 20`) | `ethAddress : Secp256k1Point → ByteArray` | EthLib's takes coordinates and returns a vector. Ours is total, sends the identity to 20 zero bytes, and uses the local keccak256 | The keccak256 bridge above |
 | `Secp256k1.ecdh : Fn → Point → Except Secp256k1Error (Vector UInt8 32)` | `xBytesC (mulC k P)` | The error type and the point type differ | The scalar-multiplication bridge above |
-| `Hash.Keccak.Keccak256Indifferentiable` and `keccak256_realProb_le` | The address-hash oracle of `Scheme3ROM` | Their import closure reaches VCVio, and EthLib checks it against VCVio `de1c84d6`. At our pin it does not compile (bump log). `Scheme3ROM` uses one oracle for all three hashes; SHA-256 is a Merkle–Damgård hash; the statement covers Keccak-256's padding, not SHA3-256's suffix | The keccak256 bridge, a split of the `Scheme3ROM` oracle, and an EthLib pin whose VCVio is ours |
+| `Hash.Keccak.Keccak256Indifferentiable` and `keccak256_realProb_le` | The address-hash oracle of `Scheme3ROM` | Their import closure reaches VCVio, and EthLib checks it against VCVio `de1c84d6`. At VCVio `17fee88a` it does not compile (bump log). `Scheme3ROM` uses one oracle for all three hashes; SHA-256 is a Merkle–Damgård hash; the statement covers Keccak-256's padding, not SHA3-256's suffix | The keccak256 bridge, a split of the `Scheme3ROM` oracle, and an EthLib pin whose VCVio is ours |
 
 EthLib's other VCVio-based models (`Proofs/RandomOracle*`, `Proofs/Sponge/*`,
 `Proofs/Secp256k1/Security/*`) are not imported, for the same pin reason.

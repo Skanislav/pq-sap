@@ -1,7 +1,7 @@
 # LatticeCrypto layout and workflows
 
 Condensed from VCVio `docs/agents/lattice.md` @ main `ea9916db` (2026-08-19). **Pin vs main
-differences are flagged** — these notes were verified against `a5f474fd` and not re-run at `17fee88a`, the current pin.
+differences are flagged** — these notes were verified against `a5f474fd` and not re-run at `0607939f`, the current pin.
 
 ## Layers
 - `LatticeCrypto/`: generic lattice algebra, hardness assumptions, scheme specs, security
@@ -69,4 +69,4 @@ Generic surfaces reused: ML-DSA → `IdenSchemeWithAbort` + `FiatShamirWithAbort
 - Differential test breakage from pure-Lean edits → check serialization/endianness/sizes first.
 - A `TqMatrix`-sampled MLWE problem shape is unusable for a reduction that must output a real
   encapsulation key (cannot invert `SampleNTT`); seed on `rho` instead (our `keyHopProblem`/
-  `ctHopProblem` in `PqStealth/MLKEM/SPRTwoHop/`, `vcvio-upstream.md` item 6).
+  `ctHopProblem` in `PqStealth/MLKEM/SPRTwoHop/`, `vcvio-upstream.md` item 5).

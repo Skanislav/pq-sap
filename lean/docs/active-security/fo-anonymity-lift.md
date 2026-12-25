@@ -23,7 +23,7 @@ Scope: the open arrow in the ML-KEM recipient-anonymity chain: bounding the CCA-
 - Inputs:
   - ds-ind: the CPA chain `sprAdv_le_three_mlwe_compressed`, up to `primitiveIdealization`/`keyIdealization`.
   - `Disj`: not formalized. The derandomized range has at most 2²⁵⁶ ciphertexts.
-  - δ: PKE δ-correctness of K-PKE in the HHK17 sense (Xagawa Def. 2.2, worst case over messages). VCVio's `AsymmEncAlg.ExplicitCoins.deltaCorrect` (`FujisakiOkamoto/Defs.lean:98`) is the closest notion; it bounds the failure for each message, averaged over keys, and may be weaker than the E[max] form the proof uses. `KEM.DeltaCorrect` (Def. 2.8) is the KEM-level notion used for completeness, not this input. FIPS 203 Table 1 gives `2⁻¹⁶⁴·⁸` for legacy ML-KEM-768 and `2⁻¹⁷⁴·⁸` for ML-KEM-1024; either value enters as a hypothesis.
+  - δ: PKE δ-correctness of K-PKE in the HHK17 sense (Xagawa Def. 2.2, worst case over messages). VCVio's `AsymmEncAlg.ExplicitCoins.deltaCorrect` (`FujisakiOkamoto/Defs.lean:106`) is this notion: the worst case over messages, averaged over keys. Its per-message form, `deltaCorrectPerMessage`, is weaker. `KEM.DeltaCorrect` (Def. 2.8) is the KEM-level notion used for completeness, not this input. FIPS 203 Table 1 gives `2⁻¹⁶⁴·⁸` for legacy ML-KEM-768 and `2⁻¹⁷⁴·⁸` for ML-KEM-1024; either value enters as a hypothesis.
 - Hash modelling: `primitiveIdealization` compares passive ciphertext branches. The correspondence
   between concrete ML-KEM and the FO random-oracle experiment with live decapsulation queries is a
   separate unproved obligation.

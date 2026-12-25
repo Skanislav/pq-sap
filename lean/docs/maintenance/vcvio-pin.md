@@ -15,10 +15,10 @@ backs.
 | | |
 |---|---|
 | Package | `Verified-zkEVM/VCVio` |
-| Revision | `17fee88aeef82af4e59466f95ee485aa662d384d` |
-| Upstream date | 2026-12-17 (VCVio `main`, "feat(pvcgen): split uniform pairs and factor masked payoffs (#1555)") |
+| Revision | `0607939f61b5814eb6d2d74d7f22695e04ad5911` |
+| Upstream date | 2026-12-25 (VCVio `main`, "test(GroupModel): a discrete-log relation from four elements of ZMod 3 with no group operation (#1641)") |
 | Toolchain | `leanprover/lean4:v4.36.0` (`lean/lean-toolchain`, unchanged by this bump) |
-| Validated | 2026-12-17: full `lake build` green in the `vcvio-bump` worktree, no `sorry` or warning in `PqStealth/` (uncommitted at time of writing) |
+| Validated | 2026-12-25: full `pqbuild` green, no `sorry` or warning in `PqStealth/` |
 | Transitive deps | frozen in `lake-manifest.json` (mathlib `fc4f59e5`, PolyFun `3004f89b`, …) |
 
 `lakefile.toml` also sets `autoImplicit = false`, `relaxedAutoImplicit = false`
@@ -46,13 +46,34 @@ package options.
 6. **Compare upstream APIs against the status ledger.** See
    [`vcvio-upstream.md`](vcvio-upstream.md) for what remains locally carried,
    what is historical, and what is not verified at this pin. In particular,
-   check the ML-KEM security surface and confirm whether ANO #1187 is included
-   at the exact revision before changing the local bridge.
-7. Record the new pin and validation date in `README.md` ("Pin" section) and in
-   the table above.
+   check the ML-KEM security surface. ANO #1187 is included in the pin (merge
+   commit `1f43ff5b4`); check its names in `KeyEncapMech/ANO.lean` before
+   changing the local bridge.
+7. Record the new pin and validation date in the table above and in the bump log.
 
 ## Bump log
 
+- **2026-12-25: `17fee88a` → `0607939f`.** `lake update VCVio` moved VCVio only;
+  mathlib (`fc4f59e5`), PolyFun (`3004f89b`), EthLib (`d766ac56`) and the
+  toolchain did not move. Upstream changes checked against our tree:
+  - #1585 standardizes query accounting on charge functions. `IsQueryBoundP` is
+    now defined as a charge bound, and its `iff` lemmas keep their statements.
+    No proof needed a change: `Hybrid/CCAHybridSim.lean` already rewrites with
+    `isQueryBoundP_query_bind_iff`.
+  - #1538 makes the native bindings return `Option` when the backend fails.
+    `MLKEM/MLKEM.lean` reaches `Extern/MLKEM/FFI.lean` only through
+    `Extern.MLKEM.Instance`, and `PqStealth/` calls no binding directly.
+  - #1544 (split δ-correctness and the T-transform decryption-error bound),
+    #1545 (the T-transform OW-CPA reduction and game hop) and #1546 (the
+    T-transform OW-PCVA bound) extend `FujisakiOkamoto`, which `PqStealth/` does
+    not use. #1544 redefines `AsymmEncAlg.ExplicitCoins.deltaCorrect` as the
+    HHK17 worst case over messages averaged over keys (the old per-message form
+    is `deltaCorrectPerMessage`); `active-security/fo-anonymity-lift.md` cites it
+    and now says so.
+
+  The only `PqStealth/` file changed is `lean/PqStealth/MLKEM/MLKEM.lean`, in doc
+  comments only. Two doc citations into `FujisakiOkamoto/Defs.lean` moved lines.
+  No `Axioms.lean` guard moved.
 - **2026-12-17: `de1c84d6` → `17fee88a`.** `lake update VCVio` also moved PolyFun
   `7f64d8b2` → `3004f89b`; mathlib (`fc4f59e5`) and the toolchain did not move.
   Upstream API change that touched three files: the second summand of
@@ -71,9 +92,9 @@ revision, not as evidence that the current pin contains the change.
 
 The current dependency checkout is needed to verify API availability. The
 status ledger in [`vcvio-upstream.md`](vcvio-upstream.md) is the authoritative
-list of known local workarounds and historical asks. At this pin, the record
-does not establish that ANO #1187 is included; do not remove or assume the
-upstream integration without checking the pinned source.
+list of known local workarounds and historical asks. The pin includes ANO #1187
+(merge commit `1f43ff5b4`). The local bridge `KEM/UpstreamANO.lean` stays; see
+ledger item 9.
 
 ## What in our tree is sensitive to a bump
 
@@ -106,8 +127,9 @@ Ordered by how loudly it fails.
   used by `BlindingROM.lean`) and
   `OracleComp/QueryTracking/RandomOracle/DeferredSampling.lean` (+ its import
   `ProbeEps.lean`; `evalDist_bind_const_neverFails`, used by
-  `MultiRecipient.lean`). Neither is reached by VCVio's own root import, so a
-  bump that moves or renames them fails at *import resolution*, not at a lemma
+  `MultiRecipient.lean`). `VCVio.lean` imports both `RandomOracle.Basic` (line 605)
+  and `DeferredSampling` (line 616) at `0607939f`. `PqStealth/` also imports them
+  directly, so a bump that moves or renames them fails at *import resolution*, not at a lemma
   name. `dksapRomImpl` (and `BlindingROM.romImpl`) mirror VCVio's `PRF.prfIdealQueryImpl` line for line —
   if that handler's shape changes, copy the change across.
 - **`PqStealth/Demo.lean` — 8 `#guard_msgs` around `#eval`.** Frozen numeric
@@ -128,8 +150,9 @@ Ordered by how loudly it fails.
   `OracleComp` bind normal form is reworked upstream, this file is where the
   work is.
 - **`PqStealth/MLKEM/MLKEM.lean` — everything that names concrete ML-KEM-1024 internals.**
-  The three `DecidableEq` instances become redundant (and possibly
-  ambiguous) the moment upstream ships its own; the `Ciphertext` infiniteness
+  The local `DecidableEq` instances duplicate the ones upstream ships at
+  `LatticeCrypto/MLKEM/Concrete/Encoding.lean:1080,1084,1088` (VCVio #583) and are
+  still carried (ledger item 1); the `Ciphertext` infiniteness
   argument depends on the encoded types staying `ByteArray`; the active 1568-byte
   simulator depends on the FIPS 203 layout VCVio implements.
 - **Reduction lemmas that name VCVio hypotheses:**

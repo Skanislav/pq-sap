@@ -7,7 +7,7 @@ description: Use when reading, writing, or proving anything against the VCVio Le
 
 Condensed from VCVio's own agent guide (`AGENTS.md` + `docs/agents/*.md`, upstream `main`
 `ea9916db`, read 2026-08-19). The pinned copy we build against lives at
-`lean/.lake/packages/VCVio/` (pin `17fee88a`, 2026-12-17, Lean 4.36.0) and its
+`lean/.lake/packages/VCVio/` (pin `0607939f`, 2026-12-25, Lean 4.36.0) and its
 `docs/agents/` may lag what is written here — when a name doesn't resolve, grep the pin.
 
 Open the `references/` file for the area you are touching (table at the end). This page is the
@@ -123,13 +123,13 @@ Refreshed against main `85981025` (2026-12-23). Full text: `references/contribut
 
 ## 7. This repo (lean/PqStealth) — VCVio-specific facts
 
-- Pinned, not floating: `lean/lakefile.toml` `rev = 17fee88a…`, manifest frozen. A bump is a
+- Pinned, not floating: `lean/lakefile.toml` `rev = 0607939f…`, manifest frozen. A bump is a
   reviewed act — procedure, sensitive files, and the axiom-guard behaviour are in
   `lean/docs/maintenance/vcvio-pin.md`. Don't run `lake update` casually.
 - Things we carry because upstream lacks them (with proposed upstream changes):
-  `lean/docs/maintenance/vcvio-upstream.md` (11 items; #1 DecidableEq on concrete ML-KEM encodings, #2
-  private `byteEncode_size`, #5 KEM-level IND-CPA, #7 KEM anonymity, #8 game-body
-  identical-until-bad lemma, #9 RO modules unreachable from root import).
+  `lean/docs/maintenance/vcvio-upstream.md` (10 items; #1 and #3 are supplied upstream but local
+  copies are still carried, #5 KEM-level ML-KEM IND-CPA, #10 programming-oracle
+  identical-until-bad support; #2, #6 and #9 are resolved at the pin).
 - `PqStealth/Axioms.lean` freezes `#print axioms` of every headline theorem via `#guard_msgs`;
   a `sorry` or moved axiom anywhere in the cone is a build error. Keep it.
 - Upstream `main` vs pin: ML-KEM concrete instances moved to `Extern/MLKEM/Instance.lean` (we
