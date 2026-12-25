@@ -52,3 +52,6 @@ lean/docs/spec/erc8441.html
 
 # scratch: plans, handoff notes, session and build logs (never committed)
 .tmp/
+
+# cargo build output under rust/
+rust/target/
