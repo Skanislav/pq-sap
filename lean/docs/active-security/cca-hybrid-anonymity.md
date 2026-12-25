@@ -1,8 +1,8 @@
 # CCA anonymity of the parallel hybrid — design record
 
 > **Outcome: proved.** The bound this note designs is in the build as
-> `hybrid_ANO_CCA_Advantage_le` (`Hybrid/CCAHybridBound.lean:1889`), with its ERC-8441 schemeId-3
-> instance `mlkem1024_hybrid_ANO_CCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:238`); the exact
+> `hybrid_ANO_CCA_Advantage_le` (`Hybrid/CCAHybridTableBound.lean:382`), with its ERC-8441 schemeId-3
+> instance `mlkem1024_hybrid_ANO_CCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:241`); the exact
 > statement, hypotheses and proof outline are in `cca-hybrid-statement.md`. The proved statement
 > differs from the sketch below as the review required: leg 2 is a `ProbComp` KEM, both
 > decapsulations are deterministic functions (`DecapsFn`), both public keys are functions of the
@@ -14,7 +14,7 @@
 > for a ciphertext-only adversary) are not the proved ones. The headline
 > unlinkability chain still needs only the CPA advantage (`kem-generic-security.md`); the
 > residual active threat is the match oracle (`match-oracle-threat-model.md`), bounded by the
-> corollary `hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:73`).
+> corollary `hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:76`).
 
 The rest of this note is the design record (2026-12-14/15), kept as written. Companion to
 `fo-anonymity-lift.md` (the ANO-CPA → ANO-CCA lift for a single KEM) and to `Hybrid/HybridKEM/`

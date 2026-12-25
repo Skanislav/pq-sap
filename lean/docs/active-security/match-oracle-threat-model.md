@@ -131,11 +131,11 @@ own combiner table for entries with output `k` and checking each entry's `k₂` 
 ## The proved bound
 
 The PCA-specific reduction above is not formalised. What is proved goes through the embedding:
-`hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:73`) rewrites the ANO-PCA advantage as
+`hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:76`) rewrites the ANO-PCA advantage as
 the ANO-CCA advantage of `adv.toANO_CCA` (`ANO_PCA_Advantage_eq_ANO_CCA`, `KEM/MatchOracle.lean:157`),
 embeds that ciphertext-only adversary upstream (`ANO_CCA_Advantage_eq_upstream`,
 `KEM/UpstreamANO.lean:82`), and applies the hybrid CCA bound `hybrid_ANO_CCA_Advantage_le`
-(`Hybrid/CCAHybridBound.lean:1889`):
+(`Hybrid/CCAHybridTableBound.lean:382`):
 
 ```
 ofReal (ANO_PCA(hybrid, adv)) ≤ ANO_CCA(leg 2, B_A)
@@ -146,7 +146,7 @@ ofReal (ANO_PCA(hybrid, adv)) ≤ ANO_CCA(leg 2, B_A)
 
 The query-bound hypothesis is stated on `A`: each match query is one decapsulation query, so
 `qDpre` counts `adv`'s pre-challenge match queries. The ERC-8441 schemeId-3 instance is
-`mlkem1024_hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:271`). The bound keeps the CCA
+`mlkem1024_hybrid_ANO_PCA_Advantage_le` (`Erc8441/CCAHybridMLKEM1024.lean:274`). The bound keeps the CCA
 terms (`qDpre · γ`, leg-2 ANO-CCA and IND-CCA); the paper analysis above says a direct PCA
 reduction would drop `qDpre · γ` and use ANO-PCA plus OW-PCA instead, which remains unproved.
 

@@ -4,12 +4,13 @@ import VCVio.ProgramLogic.Relational.SimulateQ.UntilBadCoupling
 import VCVio.OracleComp.SimSemantics.StateT.PreservesInv
 
 /-!
-# CCA anonymity of the random-oracle hybrid
+# Hops and bad events for CCA anonymity of the random-oracle hybrid
 
-This module bounds the key-revealing ANO-CCA advantage of the parallel hybrid with a lazily
-sampled random-oracle combiner (`hybridRO`) on the simulator-form games of `CCAHybridSim`.
-"Key-revealing" is VCVio's notion: after the challenge the adversary receives the challenge
-ciphertext and the real hybrid shared secret; no secret key and no leg key is revealed.
+This module proves the game hops and the bad-event bounds behind the key-revealing ANO-CCA bound
+of the parallel hybrid with a lazily sampled random-oracle combiner (`hybridRO`), on the
+simulator-form games of `CCAHybridSim`. "Key-revealing" is VCVio's notion: after the challenge
+the adversary receives the challenge ciphertext and the real hybrid shared secret; no secret key
+and no leg key is revealed. `CCAHybridTableBound` assembles the bound.
 
 * **Hop 1** (`boolDist_gameReal_gameFresh_le`): `gameReal` and `gameFresh` agree until the bad
   event `HybRun.bad`, by an until-bad coupling of the two simulators.
@@ -30,8 +31,12 @@ ciphertext and the real hybrid shared secret; no secret key and no leg key is re
 
 ## Main statements
 
-* `PqStealth.KEM.hybrid_ANO_CCA_Advantage_le`: the key-revealing ANO-CCA advantage bound for the
-  parallel hybrid with a lazily sampled random-oracle combiner
+* `PqStealth.KEM.boolDist_gameReal_gameFresh_le`: hop 1, up to the bad event
+* `PqStealth.KEM.gameFresh_eqd_gameSim`: hop 2, equality in law
+* `PqStealth.KEM.anoGame_reductionB`: the win bit of `gameSim` is the leg-2 game of `reductionB`
+* `PqStealth.KEM.prEvent_keyEq_eq`, `PqStealth.KEM.prEvent_preHit_le`,
+  `PqStealth.KEM.prEvent_decFail_le`, `PqStealth.KEM.prEvent_hitKey_le`,
+  `PqStealth.KEM.prEvent_hitOther_eq`: the bad-event bounds
 -/
 
 open OracleComp OracleSpec MeasureTheory ENNReal
@@ -86,7 +91,7 @@ theorem directRO_run_eq (x : CombIn PK₁ PK₂ C₁ C₂ K₁ K₂) (s : SimSta
 /-- A uniform-sampling query leaves the simulator state unchanged. -/
 theorem simImpl_unif_run (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) (n : ℕ)
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
-    ((simImpl (K := K) cfg) (Sum.inl (Sum.inl n))).run s =
+    ((simImpl (K := K) (spec₂ := unifSpec) cfg) (Sum.inl (Sum.inl n))).run s =
       (liftM (query (spec := unifSpec) n : ProbComp _) : ProbComp _) >>= fun u => pure (u, s) := by
   simp only [simImpl, QueryImpl.add_apply_inl, StateT.run_lift, monadLift_self]
   rfl
@@ -94,14 +99,15 @@ theorem simImpl_unif_run (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂)
 /-- A direct combiner query of the adversary is `directRO`. -/
 theorem simImpl_direct_run (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂)
     (x : CombIn PK₁ PK₂ C₁ C₂ K₁ K₂) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
-    ((simImpl (K := K) cfg) (Sum.inl (Sum.inr x))).run s =
+    ((simImpl (K := K) (spec₂ := unifSpec) cfg) (Sum.inl (Sum.inr x))).run s =
       (directRO (S := unifSpec) (K := K) x).run s := by
   simp only [simImpl, QueryImpl.add_apply_inl, QueryImpl.add_apply_inr]
 
 /-- A decapsulation query of the adversary is `decapsQ`. -/
 theorem simImpl_decaps_run (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) (β : Bool)
     (c : C₁ × C₂) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
-    ((simImpl (K := K) cfg) (Sum.inr (β, c))).run s = (decapsQ (K := K) cfg β c).run s := by
+    ((simImpl (K := K) (spec₂ := unifSpec) cfg) (Sum.inr (β, c))).run s =
+      (decapsQ (K := K) cfg β c).run s := by
   simp only [simImpl, QueryImpl.add_apply_inr]
 
 section decaps
@@ -301,8 +307,9 @@ combiner query in `dq`. -/
 theorem freshStep_support (hd₁ : DecapsFn kem₁ d₁)
     (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
     (keys₁ : Bool → PK₁ × SK₁) (keys₂ : Bool → PK₂ × SK₂) (cs : C₁ × C₂)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
-    ∀ z ∈ support (((simImpl (K := K)
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
+    ∀ z ∈ support (((simImpl (K := K) (spec₂ := unifSpec)
         (realCfg kem₁ kem₂ p₁ p₂ keys₁ keys₂ (some cs) true)) t).run s),
       z.2.dpre = s.dpre ∧ (∀ e ∈ s.dq, e ∈ z.2.dq) ∧
         (∀ x, t = Sum.inl (Sum.inr x) → (x.2.2.2.1, x.2.2.2.2.2) ∈ z.2.dq) := by
@@ -323,7 +330,7 @@ theorem freshStep_support (hd₁ : DecapsFn kem₁ d₁)
       exact List.mem_cons_self
   · rw [simImpl_decaps_run] at hz
     have hno : ∀ x : CombIn PK₁ PK₂ C₁ C₂ K₁ K₂,
-        (Sum.inr (β, c) : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) ≠
+        (Sum.inr (β, c) : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) ≠
           Sum.inl (Sum.inr x) := fun x => by simp only [ne_eq, reduceCtorEq, not_false_eq_true]
     by_cases hc : c = cs
     · subst hc
@@ -360,9 +367,10 @@ theorem freshStep_support (hd₁ : DecapsFn kem₁ d₁)
 theorem freshStep_bad_mono (hd₁ : DecapsFn kem₁ d₁)
     (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
     {St : Type} (π : HybPre St PK₁ SK₁ PK₂ SK₂ C₁ C₂ K₁ K₂ K)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K)
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K)
     (hs : π.Bad d₂ s) :
-    ∀ z ∈ support (((simImpl (K := K)
+    ∀ z ∈ support (((simImpl (K := K) (spec₂ := unifSpec)
         (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) true)) t).run s),
       π.Bad d₂ z.2 := by
   intro z hz
@@ -412,11 +420,12 @@ bad, or the answers agree and the states stay related. -/
 theorem tail_step (hd₁ : DecapsFn kem₁ d₁) (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
     {St : Type} (π : HybPre St PK₁ SK₁ PK₂ SK₂ C₁ C₂ K₁ K₂ K) (kS : K)
     (hkeys : ∀ β, p₁ (π.keys₁ β).2 = (π.keys₁ β).1 ∧ p₂ (π.keys₂ β).2 = (π.keys₂ β).1)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s₁ s₂ : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K)
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s₁ s₂ : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K)
     (hR : π.Rel p₁ p₂ d₁ d₂ kS s₁ s₂) (hb : ¬ π.Bad d₂ s₁) :
-    RelTriple (((simImpl (K := K)
+    RelTriple (((simImpl (K := K) (spec₂ := unifSpec)
         (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) true)) t).run s₁)
-      (((simImpl (K := K)
+      (((simImpl (K := K) (spec₂ := unifSpec)
         (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) false)) t).run s₂)
       (fun q₁ q₂ => π.Bad d₂ q₁.2 ∨ (q₁.1 = q₂.1 ∧ π.Rel p₁ p₂ d₁ d₂ kS q₁.2 q₂.2)) := by
   have hb' := hb
@@ -564,7 +573,7 @@ theorem decapsQ_run_pre (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) 
 
 /-- The pre-challenge simulator preserves `PreInv`. -/
 theorem preInv_step (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) (hcfg : cfg.chall = none) :
-    QueryImpl.PreservesInv (simImpl (K := K) cfg) SimState.PreInv := by
+    QueryImpl.PreservesInv (simImpl (K := K) (spec₂ := unifSpec) cfg) SimState.PreInv := by
   intro t s hs z hz
   rcases t with (n | x) | ⟨β, c⟩
   · rw [simImpl_unif_run] at hz
@@ -631,7 +640,7 @@ theorem tail_coupling (hd₁ : DecapsFn kem₁ d₁) (hd₂ : DecapsFn kem₂ (f
     (hinv : π.sim.PreInv) :
     RelTriple (freshTail kem₁ kem₂ p₁ p₂ A π) (realTail kem₁ kem₂ p₁ p₂ A π)
       (fun r₁ r₂ => r₁.bad d₂ ∨ r₁.win = r₂.win) := by
-  have hmono : ∀ t s, π.Bad d₂ s → ∀ z ∈ support (((simImpl (K := K)
+  have hmono : ∀ t s, π.Bad d₂ s → ∀ z ∈ support (((simImpl (K := K) (spec₂ := unifSpec)
       (realCfg kem₁ kem₂ p₁ p₂ π.keys₁ π.keys₂ (some (π.c₁s, π.c₂s)) true)) t).run s),
       π.Bad d₂ z.2 := fun t s hs z hz =>
     freshStep_bad_mono kem₁ kem₂ p₁ p₂ d₁ d₂ hd₁ hd₂ π t s hs z hz
@@ -886,54 +895,20 @@ end simGame
 
 section reductions
 
-variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
-  (p₂ : SK₂ → PK₂)
+variable {ι₂ : Type} {spec₂ : OracleSpec ι₂} [MonadLiftT ProbComp (OracleComp spec₂)]
+  (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂)
+  (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
 
 /-- The reductions' simulator configuration over the leg-2 anonymity oracles: leg-1 keys are
 the reduction's own, and leg-2 decapsulation is a query to the anonymity oracle. -/
 def anoCfg (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) (chall : Option (C₁ × C₂))
-    (fresh : Bool) : SimCfg (anonOracleSpec unifSpec C₂ K₂) PK₁ PK₂ C₁ C₂ K₁ K₂ where
+    (fresh : Bool) : SimCfg (anonOracleSpec spec₂ C₂ K₂) PK₁ PK₂ C₁ C₂ K₁ K₂ where
   pk β := ((keys₁ β).1, pk₂ β)
   dec₁ β c := liftM (kem₁.decaps (keys₁ β).2 c)
-  dec₂ β c := (query (spec := anonOracleSpec unifSpec C₂ K₂) (Sum.inr (β, c)) :
-    OracleComp (anonOracleSpec unifSpec C₂ K₂) (Option K₂))
+  dec₂ β c := (query (spec := anonOracleSpec spec₂ C₂ K₂) (Sum.inr (β, c)) :
+    OracleComp (anonOracleSpec spec₂ C₂ K₂) (Option K₂))
   chall := chall
   fresh := fresh
-
-omit [DecidableEq PK₁] [DecidableEq PK₂] [DecidableEq C₁] [DecidableEq C₂]
-  [DecidableEq K₁] [DecidableEq K₂] [SampleableType K] in
-/-- A lifted public-randomness computation runs verbatim under an anonymity handler. -/
-theorem simulateQ_anoImpl_liftM (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp) {α : Type}
-    (pc : ProbComp α) :
-    simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D)
-      (liftM pc : OracleComp (anonOracleSpec unifSpec C₂ K₂) α) = pc := by
-  rw [QueryImpl.simulateQ_add_liftM_left]
-  exact QueryImpl.simulateQ_toQueryImpl pc
-
-/-- Before the challenge, the reductions' simulator under an anonymity handler `D` is the
-simulator of the key configuration with leg-2 decapsulation `dec₂`. -/
-theorem mapStateTBase_anoCfg_pre (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp)
-    (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (hD : ∀ β c₂, D (β, c₂) = dec₂ β c₂)
-    (fresh : Bool) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) :
-    ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D).mapStateTBase
-        (simImpl (K := K) (anoCfg kem₁ keys₁ pk₂ none fresh)) =
-      simImpl (K := K) (keyCfg kem₁ keys₁ pk₂ dec₂ none fresh) :=
-  mapStateTBase_simImpl _ (fun pc => simulateQ_anoImpl_liftM D pc) _ _ rfl rfl rfl
-    (fun _ _ => simulateQ_anoImpl_liftM D _) fun β c₂ _ =>
-      (QueryImpl.simulateQ_add_query_right _ _ _).trans (hD β c₂)
-
-/-- After the challenge, the same transport, given agreement off the challenge's leg-2
-ciphertext. -/
-theorem mapStateTBase_anoCfg_post (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp)
-    (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (cs₂ : C₂)
-    (hD : ∀ β c₂, c₂ ≠ cs₂ → D (β, c₂) = dec₂ β c₂)
-    (c₁ : C₁) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) :
-    ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D).mapStateTBase
-        (simImpl (K := K) (anoCfg kem₁ keys₁ pk₂ (some (c₁, cs₂)) true)) =
-      simImpl (K := K) (keyCfg kem₁ keys₁ pk₂ dec₂ (some (c₁, cs₂)) true) :=
-  mapStateTBase_simImpl _ (fun pc => simulateQ_anoImpl_liftM D pc) _ _ rfl rfl rfl
-    (fun _ _ => simulateQ_anoImpl_liftM D _) fun β c₂ h =>
-      (QueryImpl.simulateQ_add_query_right _ _ _).trans (hD β c₂ fun e => h rfl (by rw [e]; rfl))
 
 /-- The reductions' state after the pre-challenge phase. -/
 structure RedState (St PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K : Type) where
@@ -951,11 +926,12 @@ variable (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
 /-- The reductions' pre-challenge phase: generate both leg-1 key pairs and run the hybrid
 adversary's pre-challenge phase against the simulator. -/
 noncomputable def anoPre (pk0 pk1 : PK₂) :
-    OracleComp (anonOracleSpec unifSpec C₂ K₂) (RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K) := do
-  let a₀ ← (liftM kem₁.keygen : OracleComp (anonOracleSpec unifSpec C₂ K₂) (PK₁ × SK₁))
-  let a₁ ← (liftM kem₁.keygen : OracleComp (anonOracleSpec unifSpec C₂ K₂) (PK₁ × SK₁))
-  let r ← (simulateQ (simImpl (K := K) (anoCfg kem₁ (fun β => if β then a₁ else a₀)
-      (fun β => if β then pk1 else pk0) none false))
+    OracleComp (anonOracleSpec spec₂ C₂ K₂) (RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K) := do
+  let a₀ ← (liftM kem₁.keygen : OracleComp (anonOracleSpec spec₂ C₂ K₂) (PK₁ × SK₁))
+  let a₁ ← (liftM kem₁.keygen : OracleComp (anonOracleSpec spec₂ C₂ K₂) (PK₁ × SK₁))
+  let r ← (simulateQ (simImpl (K := K) (spec₂ := spec₂)
+      (anoCfg (spec₂ := spec₂) kem₁ (fun β => if β then a₁ else a₀)
+        (fun β => if β then pk1 else pk0) none false))
     (A.preChallenge (a₀.1, pk0) (a₁.1, pk1))).run SimState.init
   pure ⟨r.1, r.2, fun β => if β then a₁ else a₀, fun β => if β then pk1 else pk0⟩
 
@@ -963,18 +939,19 @@ noncomputable def anoPre (pk0 pk1 : PK₂) :
 fresh challenge key, and the hybrid adversary's post-challenge phase against the simulator with
 fresh answers on the challenge's leg-2 ciphertext. -/
 noncomputable def anoPost (s : RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K) (c₂ : C₂) :
-    OracleComp (anonOracleSpec unifSpec C₂ K₂) (Bool × SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) := do
+    OracleComp (anonOracleSpec spec₂ C₂ K₂) (Bool × SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) := do
   let c₁ ← (liftM (Prod.fst <$> kem₁.encaps (s.keys₁ false).1) :
-    OracleComp (anonOracleSpec unifSpec C₂ K₂) C₁)
-  let kStar ← (liftM ($ᵗ K : ProbComp K) : OracleComp (anonOracleSpec unifSpec C₂ K₂) K)
-  (simulateQ (simImpl (K := K) (anoCfg kem₁ s.keys₁ s.pk₂ (some (c₁, c₂)) true))
+    OracleComp (anonOracleSpec spec₂ C₂ K₂) C₁)
+  let kStar ← (liftM ($ᵗ K : ProbComp K) : OracleComp (anonOracleSpec spec₂ C₂ K₂) K)
+  (simulateQ (simImpl (K := K) (spec₂ := spec₂)
+      (anoCfg (spec₂ := spec₂) kem₁ s.keys₁ s.pk₂ (some (c₁, c₂)) true))
     (A.postChallenge s.aSt (c₁, c₂) kStar)).run s.sim
 
 /-- **`B_A`**, a ciphertext-only ANO-CCA adversary against leg 2. It generates its own leg-1
 keys, runs the hybrid adversary against the simulator with a lazily sampled combiner table, leg-2
 decapsulation through its oracle, fresh answers on the challenge's leg-2 ciphertext and a fresh
 challenge key, and outputs the hybrid adversary's guess. -/
-noncomputable def reductionB : ANO_CCA_Adversary unifSpec PK₂ C₂ K₂ where
+noncomputable def reductionB : ANO_CCA_Adversary spec₂ PK₂ C₂ K₂ where
   State := RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K
   preChallenge := anoPre kem₁ kem₂ p₁ p₂ A
   postChallenge s c₂ := Prod.fst <$> anoPost kem₁ kem₂ p₁ p₂ A s c₂
@@ -982,17 +959,61 @@ noncomputable def reductionB : ANO_CCA_Adversary unifSpec PK₂ C₂ K₂ where
 /-- **`D_A`**, an unintended-key adversary against leg 2: the same simulation as `B_A`; it
 outputs every leg-2 key the hybrid adversary fed the combiner together with the challenge's
 leg-2 ciphertext. -/
-noncomputable def reductionD : UKG_Adversary unifSpec PK₂ C₂ K₂ where
+noncomputable def reductionD : UKG_Adversary spec₂ PK₂ C₂ K₂ where
   State := RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K
   pre := anoPre kem₁ kem₂ p₁ p₂ A
   guess s c₂ := (fun z => (z.2.dq.filter (fun x => x.1 = c₂)).map Prod.snd) <$>
     anoPost kem₁ kem₂ p₁ p₂ A s c₂
 
+end reductions
+
+section reductionsProbComp
+
+variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
+  (p₂ : SK₂ → PK₂)
+
+omit [DecidableEq PK₁] [DecidableEq PK₂] [DecidableEq C₁] [DecidableEq C₂]
+  [DecidableEq K₁] [DecidableEq K₂] [SampleableType K] in
+/-- A lifted public-randomness computation runs verbatim under an anonymity handler. -/
+theorem simulateQ_anoImpl_liftM (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp) {α : Type}
+    (pc : ProbComp α) :
+    simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D)
+      (liftM pc : OracleComp (anonOracleSpec unifSpec C₂ K₂) α) = pc := by
+  rw [QueryImpl.simulateQ_add_liftM_left]
+  exact QueryImpl.simulateQ_toQueryImpl pc
+
+/-- Before the challenge, the reductions' simulator under an anonymity handler `D` is the
+simulator of the key configuration with leg-2 decapsulation `dec₂`. -/
+theorem mapStateTBase_anoCfg_pre (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp)
+    (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (hD : ∀ β c₂, D (β, c₂) = dec₂ β c₂)
+    (fresh : Bool) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) :
+    ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D).mapStateTBase
+        (simImpl (K := K) (spec₂ := unifSpec) (anoCfg kem₁ keys₁ pk₂ none fresh)) =
+      simImpl (K := K) (spec₂ := unifSpec) (keyCfg kem₁ keys₁ pk₂ dec₂ none fresh) :=
+  mapStateTBase_simImpl _ (fun pc => simulateQ_anoImpl_liftM D pc) _ _ rfl rfl rfl
+    (fun _ _ => simulateQ_anoImpl_liftM D _) fun β c₂ _ =>
+      (QueryImpl.simulateQ_add_query_right _ _ _).trans (hD β c₂)
+
+/-- After the challenge, the same transport, given agreement off the challenge's leg-2
+ciphertext. -/
+theorem mapStateTBase_anoCfg_post (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp)
+    (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (cs₂ : C₂)
+    (hD : ∀ β c₂, c₂ ≠ cs₂ → D (β, c₂) = dec₂ β c₂)
+    (c₁ : C₁) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) :
+    ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D).mapStateTBase
+        (simImpl (K := K) (spec₂ := unifSpec) (anoCfg kem₁ keys₁ pk₂ (some (c₁, cs₂)) true)) =
+      simImpl (K := K) (spec₂ := unifSpec) (keyCfg kem₁ keys₁ pk₂ dec₂ (some (c₁, cs₂)) true) :=
+  mapStateTBase_simImpl _ (fun pc => simulateQ_anoImpl_liftM D pc) _ _ rfl rfl rfl
+    (fun _ _ => simulateQ_anoImpl_liftM D _) fun β c₂ h =>
+      (QueryImpl.simulateQ_add_query_right _ _ _).trans (hD β c₂ fun e => h rfl (by rw [e]; rfl))
+
+variable (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
+
 /-- A whole pre-challenge run of the reductions' simulator under an anonymity handler. -/
 theorem simulateQ_anoCfg_pre_run (D : QueryImpl ((Bool × C₂) →ₒ Option K₂) ProbComp)
     (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (hD : ∀ β c₂, D (β, c₂) = dec₂ β c₂)
     (fresh : Bool) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) {α : Type}
-    (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
+    (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D)
         ((simulateQ (simImpl (K := K) (anoCfg kem₁ keys₁ pk₂ none fresh)) oa).run s) =
@@ -1005,7 +1026,7 @@ theorem simulateQ_anoCfg_post_run (D : QueryImpl ((Bool × C₂) →ₒ Option K
     (dec₂ : Bool → C₂ → ProbComp (Option K₂)) (cs₂ : C₂)
     (hD : ∀ β c₂, c₂ ≠ cs₂ → D (β, c₂) = dec₂ β c₂)
     (c₁ : C₁) (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) {α : Type}
-    (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
+    (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     simulateQ ((HasQuery.toQueryImpl (spec := unifSpec) (m := ProbComp)) + D)
         ((simulateQ (simImpl (K := K) (anoCfg kem₁ keys₁ pk₂ (some (c₁, cs₂)) true)) oa).run s) =
@@ -1048,7 +1069,7 @@ theorem simulateQ_anoPost (sk0 sk1 : SK₂) (cs₂ : C₂)
     (fun β c => if β then kem₂.decaps sk1 c else kem₂.decaps sk0 c) cs₂
     (fun _ _ h => ite_eq_right h) _ _ _ _ _
 
-end reductions
+end reductionsProbComp
 
 /-! ### Support and query-count facts of the simulator -/
 
@@ -1110,8 +1131,9 @@ theorem decapsQ_support_gen (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K�
 ciphertext to `dpre` (only for a decapsulation query), and none to `dpre` after the
 challenge. -/
 theorem simImpl_support_gen (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂)
-    (t : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
-    ∀ z ∈ support (((simImpl (K := K) cfg) t).run s),
+    (t : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain)
+    (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
+    ∀ z ∈ support (((simImpl (K := K) (spec₂ := unifSpec) cfg) t).run s),
       (z.2.dq.length ≤ s.dq.length ∨
         ∃ x, t = Sum.inl (Sum.inr x) ∧ z.2.dq.length = s.dq.length + 1) ∧
       (z.2.dpre.length ≤ s.dpre.length ∨
@@ -1140,8 +1162,8 @@ theorem simImpl_support_gen (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K�
 /-- A run of a computation with at most `n` queries satisfying `p`, where `p` holds of every
 direct combiner query, adds at most `n` entries to `dq`. -/
 theorem run_dq_length_le (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) {α : Type}
-    {oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α} {n : ℕ}
-    {p : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain → Prop} [DecidablePred p]
+    {oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α} {n : ℕ}
+    {p : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain → Prop} [DecidablePred p]
     (hq : IsQueryBoundP oa p n) (hp : ∀ x, p (Sum.inl (Sum.inr x)))
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     ∀ z ∈ support ((simulateQ (simImpl (K := K) cfg) oa).run s),
@@ -1156,8 +1178,8 @@ theorem run_dq_length_le (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂)
 /-- A run of a computation with at most `n` queries satisfying `p`, where `p` holds of every
 decapsulation query, adds at most `n` entries to `dpre`. -/
 theorem run_dpre_length_le (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) {α : Type}
-    {oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α} {n : ℕ}
-    {p : (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain → Prop} [DecidablePred p]
+    {oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α} {n : ℕ}
+    {p : (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).Domain → Prop} [DecidablePred p]
     (hq : IsQueryBoundP oa p n) (hp : ∀ βc, p (Sum.inr βc))
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     ∀ z ∈ support ((simulateQ (simImpl (K := K) cfg) oa).run s),
@@ -1171,7 +1193,7 @@ theorem run_dpre_length_le (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K�
 
 /-- After the challenge, a run leaves `dpre` unchanged. -/
 theorem run_dpre_eq (cfg : SimCfg unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂) (hch : cfg.chall ≠ none)
-    {α : Type} (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
+    {α : Type} (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     ∀ z ∈ support ((simulateQ (simImpl (K := K) cfg) oa).run s), z.2.dpre = s.dpre :=
   OracleComp.simulateQ_run_preservesInv _ (fun s' => s'.dpre = s.dpre)
@@ -1491,16 +1513,15 @@ theorem map_gameSim_keyEncaps :
   · simp only [↓reduceIte]
     exact relTriple_eqRel_of_evalDistEq (evalDistEq_bind_const _ _)
 
-/-- **The correctness-failure term.** In the simulation game the challenge key fails to
-decapsulate to itself with probability at most the leg-2 correctness error `δ₂`. -/
-theorem prEvent_decFail_le {δ₂ : ℝ≥0∞} (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
-    (hδ : CorrectnessError kem₂ δ₂) :
-    Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.decFail d₂] ≤ δ₂ := by
+/-- **The correctness-failure event.** In the simulation game the challenge key fails to
+decapsulate to itself with exactly the leg-2 correctness-failure probability. -/
+theorem prEvent_decFail_eq (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c))) :
+    Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.decFail d₂] =
+      𝒟[kem₂.correctnessExperiment] {false} := by
   have hd₂' : ∀ sk c, kem₂.decaps sk c = pure (some (d₂ sk c)) := hd₂
   have h1 := (map_gameSim_keyEncaps kem₁ kem₂ p₁ p₂ A).prEvent_eq
     (fun x => d₂ x.1.2 x.2.1 ≠ x.2.2)
   simp only [Functor.map_map] at h1
-  refine le_trans (le_of_eq ?_) hδ
   calc Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.decFail d₂] = _ := h1
     _ = Pr{let x ← kem₂.correctnessExperiment}[x = false] := by
         unfold KEMScheme.correctnessExperiment
@@ -1515,30 +1536,92 @@ theorem prEvent_decFail_le {δ₂ : ℝ≥0∞} (hd₂ : DecapsFn kem₂ (fun sk
         simp only [Option.some.injEq, decide_eq_false_iff_not]
     _ = 𝒟[kem₂.correctnessExperiment] {false} := prEvent_eq_evalDist_singleton _ _
 
+/-- **The correctness-failure term.** In the simulation game the challenge key fails to
+decapsulate to itself with probability at most the leg-2 correctness error `δ₂`. -/
+theorem prEvent_decFail_le {δ₂ : ℝ≥0∞} (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
+    (hδ : CorrectnessError kem₂ δ₂) :
+    Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.decFail d₂] ≤ δ₂ :=
+  (prEvent_decFail_eq kem₁ kem₂ p₁ p₂ d₂ A hd₂).trans_le hδ
+
 end badEvents
 
 /-! ### The IND-CCA reduction for the challenge-key hit -/
 
 section indCCA
 
-/-- The oracle world of a leg-2 IND-CCA adversary: uniform sampling and decapsulation. -/
-abbrev IndSpec (C₂ K₂ : Type) := unifSpec + (C₂ →ₒ Option K₂)
+/-- The oracle world of a leg-2 IND-CCA adversary: the second leg's oracle `spec₂` and
+decapsulation. -/
+abbrev IndSpec {ι₂ : Type} (spec₂ : OracleSpec ι₂) (C₂ K₂ : Type) := spec₂ + (C₂ →ₒ Option K₂)
 
-variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
-  (p₂ : SK₂ → PK₂)
+variable {ι₂ : Type} {spec₂ : OracleSpec ι₂} [MonadLiftT ProbComp (OracleComp spec₂)]
+  (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂)
+  (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
 
 /-- The IND-CCA reduction's simulator configuration: slot `slot` carries the challenge public
 key and its leg-2 decapsulation goes to the IND-CCA oracle; the other slot uses the reduction's
 own leg-2 secret key. -/
 def indCfg (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) (slot : Bool) (skO : SK₂)
-    (chall : Option (C₁ × C₂)) (fresh : Bool) : SimCfg (IndSpec C₂ K₂) PK₁ PK₂ C₁ C₂ K₁ K₂ where
+    (chall : Option (C₁ × C₂)) (fresh : Bool) :
+    SimCfg (IndSpec spec₂ C₂ K₂) PK₁ PK₂ C₁ C₂ K₁ K₂ where
   pk β := ((keys₁ β).1, pk₂ β)
   dec₁ β c := liftM (kem₁.decaps (keys₁ β).2 c)
   dec₂ β c := if β = slot then
-      (query (spec := IndSpec C₂ K₂) (Sum.inr c) : OracleComp (IndSpec C₂ K₂) (Option K₂))
+      (query (spec := IndSpec spec₂ C₂ K₂) (Sum.inr c) :
+        OracleComp (IndSpec spec₂ C₂ K₂) (Option K₂))
     else liftM (kem₂.decaps skO c)
   chall := chall
   fresh := fresh
+
+variable [SampleableType K₂] (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
+
+/-- The IND-CCA reduction's pre-challenge phase: a uniform slot for the challenge key, both
+leg-1 key pairs and the other slot's leg-2 key pair, and the hybrid adversary's pre-challenge
+phase against the simulator. -/
+noncomputable def indPre (pk : PK₂) :
+    OracleComp (IndSpec spec₂ C₂ K₂)
+      (RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂) := do
+  let slot ← (liftM ($ᵗ Bool : ProbComp Bool) : OracleComp (IndSpec spec₂ C₂ K₂) Bool)
+  let a₀ ← (liftM kem₁.keygen : OracleComp (IndSpec spec₂ C₂ K₂) (PK₁ × SK₁))
+  let a₁ ← (liftM kem₁.keygen : OracleComp (IndSpec spec₂ C₂ K₂) (PK₁ × SK₁))
+  let o ← (liftM kem₂.keygen : OracleComp (IndSpec spec₂ C₂ K₂) (PK₂ × SK₂))
+  let r ← (simulateQ (simImpl (K := K) (spec₂ := spec₂)
+      (indCfg kem₁ kem₂ (fun β => if β then a₁ else a₀)
+        (fun β => if β = slot then pk else o.1) slot o.2 none false))
+    (A.preChallenge (a₀.1, if false = slot then pk else o.1)
+      (a₁.1, if true = slot then pk else o.1))).run SimState.init
+  pure (⟨r.1, r.2, fun β => if β then a₁ else a₀, fun β => if β = slot then pk else o.1⟩,
+    slot, o.2)
+
+/-- The IND-CCA reduction's post-challenge phase: a leg-1 challenge ciphertext under the slot-0
+key, a fresh challenge key, the hybrid adversary's post-challenge phase with fresh answers on
+the challenge's leg-2 ciphertext, and the verdict whether it queried the combiner at the
+challenge's leg-2 ciphertext with the key under test. -/
+noncomputable def indPost (s : RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂)
+    (c₂ : C₂) (k : K₂) : OracleComp (IndSpec spec₂ C₂ K₂) Bool := do
+  let c₁ ← (liftM (Prod.fst <$> kem₁.encaps (s.1.keys₁ false).1) :
+    OracleComp (IndSpec spec₂ C₂ K₂) C₁)
+  let kStar ← (liftM ($ᵗ K : ProbComp K) : OracleComp (IndSpec spec₂ C₂ K₂) K)
+  let z ← (simulateQ (simImpl (K := K) (spec₂ := spec₂)
+      (indCfg kem₁ kem₂ s.1.keys₁ s.1.pk₂ s.2.1 s.2.2 (some (c₁, c₂)) true))
+    (A.postChallenge s.1.aSt (c₁, c₂) kStar)).run s.1.sim
+  pure (decide ((c₂, k) ∈ z.2.dq))
+
+/-- **`C_A`**, an IND-CCA adversary against leg 2. It places the challenge public key at a
+uniform slot, generates the other slot's leg-2 key pair and both leg-1 key pairs, runs the
+hybrid adversary against the fresh-answer simulator (leg-2 decapsulation of the challenge slot
+through the IND-CCA oracle), and outputs whether the hybrid adversary queried the combiner at
+the challenge's leg-2 ciphertext with the key under test. -/
+noncomputable def reductionC : kem₂.IND_CCA_Adversary where
+  State := RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂
+  preChallenge := indPre kem₁ kem₂ p₁ p₂ A
+  postChallenge := indPost kem₁ kem₂ p₁ p₂ A
+
+end indCCA
+
+section indCCAProbComp
+
+variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
+  (p₂ : SK₂ → PK₂)
 
 omit [DecidableEq PK₁] [DecidableEq PK₂] [DecidableEq C₁] [DecidableEq C₂]
   [DecidableEq K₁] [DecidableEq K₂] [SampleableType K] in
@@ -1546,7 +1629,7 @@ omit [DecidableEq PK₁] [DecidableEq PK₂] [DecidableEq C₁] [DecidableEq C�
 theorem simulateQ_indImpl_liftM (D : QueryImpl (C₂ →ₒ Option K₂) ProbComp) {α : Type}
     (pc : ProbComp α) :
     simulateQ (QueryImpl.add unifSpec.passthrough D)
-      (liftM pc : OracleComp (IndSpec C₂ K₂) α) = pc := by
+      (liftM pc : OracleComp (IndSpec unifSpec C₂ K₂) α) = pc := by
   rw [QueryImpl.add_eq_hAdd, QueryImpl.simulateQ_add_liftM_left, QueryImpl.liftTarget_self,
     simulateQ_id']
 
@@ -1557,8 +1640,8 @@ theorem mapStateTBase_indCfg (D : QueryImpl (C₂ →ₒ Option K₂) ProbComp) 
     (hD : ∀ c₂, (fresh = true → chall.map Prod.snd ≠ some c₂) → D c₂ = kem₂.decaps sk c₂)
     (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) :
     (QueryImpl.add unifSpec.passthrough D).mapStateTBase
-        (simImpl (K := K) (indCfg kem₁ kem₂ keys₁ pk₂ slot skO chall fresh)) =
-      simImpl (K := K) (keyCfg kem₁ keys₁ pk₂
+        (simImpl (K := K) (spec₂ := unifSpec) (indCfg kem₁ kem₂ keys₁ pk₂ slot skO chall fresh)) =
+      simImpl (K := K) (spec₂ := unifSpec) (keyCfg kem₁ keys₁ pk₂
         (fun β c => if β = slot then kem₂.decaps sk c else kem₂.decaps skO c) chall fresh) :=
   mapStateTBase_simImpl _ (fun pc => simulateQ_indImpl_liftM D pc) _ _ rfl rfl rfl
     (fun _ _ => simulateQ_indImpl_liftM D _) fun β c₂ h => by
@@ -1573,7 +1656,7 @@ theorem simulateQ_indCfg_run (D : QueryImpl (C₂ →ₒ Option K₂) ProbComp) 
     (slot : Bool) (chall : Option (C₁ × C₂)) (fresh : Bool)
     (hD : ∀ c₂, (fresh = true → chall.map Prod.snd ≠ some c₂) → D c₂ = kem₂.decaps sk c₂)
     (keys₁ : Bool → PK₁ × SK₁) (pk₂ : Bool → PK₂) {α : Type}
-    (oa : OracleComp (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
+    (oa : OracleComp (HybridOracleSpec unifSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K) α)
     (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) :
     simulateQ (QueryImpl.add unifSpec.passthrough D)
         ((simulateQ (simImpl (K := K) (indCfg kem₁ kem₂ keys₁ pk₂ slot skO chall fresh)) oa).run
@@ -1585,46 +1668,6 @@ theorem simulateQ_indCfg_run (D : QueryImpl (C₂ →ₒ Option K₂) ProbComp) 
   exact QueryImpl.simulateQ_mapStateTBase_run _ _ _ _
 
 variable [SampleableType K₂] (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
-
-/-- The IND-CCA reduction's pre-challenge phase: a uniform slot for the challenge key, both
-leg-1 key pairs and the other slot's leg-2 key pair, and the hybrid adversary's pre-challenge
-phase against the simulator. -/
-noncomputable def indPre (pk : PK₂) :
-    OracleComp (IndSpec C₂ K₂) (RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂) := do
-  let slot ← (liftM ($ᵗ Bool : ProbComp Bool) : OracleComp (IndSpec C₂ K₂) Bool)
-  let a₀ ← (liftM kem₁.keygen : OracleComp (IndSpec C₂ K₂) (PK₁ × SK₁))
-  let a₁ ← (liftM kem₁.keygen : OracleComp (IndSpec C₂ K₂) (PK₁ × SK₁))
-  let o ← (liftM kem₂.keygen : OracleComp (IndSpec C₂ K₂) (PK₂ × SK₂))
-  let r ← (simulateQ (simImpl (K := K) (indCfg kem₁ kem₂ (fun β => if β then a₁ else a₀)
-      (fun β => if β = slot then pk else o.1) slot o.2 none false))
-    (A.preChallenge (a₀.1, if false = slot then pk else o.1)
-      (a₁.1, if true = slot then pk else o.1))).run SimState.init
-  pure (⟨r.1, r.2, fun β => if β then a₁ else a₀, fun β => if β = slot then pk else o.1⟩,
-    slot, o.2)
-
-/-- The IND-CCA reduction's post-challenge phase: a leg-1 challenge ciphertext under the slot-0
-key, a fresh challenge key, the hybrid adversary's post-challenge phase with fresh answers on
-the challenge's leg-2 ciphertext, and the verdict whether it queried the combiner at the
-challenge's leg-2 ciphertext with the key under test. -/
-noncomputable def indPost (s : RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂)
-    (c₂ : C₂) (k : K₂) : OracleComp (IndSpec C₂ K₂) Bool := do
-  let c₁ ← (liftM (Prod.fst <$> kem₁.encaps (s.1.keys₁ false).1) :
-    OracleComp (IndSpec C₂ K₂) C₁)
-  let kStar ← (liftM ($ᵗ K : ProbComp K) : OracleComp (IndSpec C₂ K₂) K)
-  let z ← (simulateQ (simImpl (K := K) (indCfg kem₁ kem₂ s.1.keys₁ s.1.pk₂ s.2.1 s.2.2
-      (some (c₁, c₂)) true))
-    (A.postChallenge s.1.aSt (c₁, c₂) kStar)).run s.1.sim
-  pure (decide ((c₂, k) ∈ z.2.dq))
-
-/-- **`C_A`**, an IND-CCA adversary against leg 2. It places the challenge public key at a
-uniform slot, generates the other slot's leg-2 key pair and both leg-1 key pairs, runs the
-hybrid adversary against the fresh-answer simulator (leg-2 decapsulation of the challenge slot
-through the IND-CCA oracle), and outputs whether the hybrid adversary queried the combiner at
-the challenge's leg-2 ciphertext with the key under test. -/
-noncomputable def reductionC : kem₂.IND_CCA_Adversary where
-  State := RedState A.State PK₁ SK₁ PK₂ C₁ C₂ K₁ K₂ K × Bool × SK₂
-  preChallenge := indPre kem₁ kem₂ p₁ p₂ A
-  postChallenge := indPost kem₁ kem₂ p₁ p₂ A
 
 omit [SampleableType K₂] in
 /-- `C_A`'s pre-challenge phase under the IND-CCA decapsulation oracle: the simulation game's
@@ -1680,10 +1723,14 @@ noncomputable def indBranch (real : Bool) : ProbComp Bool := do
   simulateQ (kem₂.IND_CCA_postChallengeImpl ks.2 e.1)
     ((reductionC kem₁ kem₂ p₁ p₂ A).postChallenge st e.1 (if real then e.2 else kRand))
 
-/-- The IND-CCA advantage of `C_A` is the distance between its two fixed-branch runs. -/
-theorem indAdvantage_eq :
-    KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp (reductionC kem₁ kem₂ p₁ p₂ A) =
-      𝒟[indBranch kem₁ kem₂ p₁ p₂ A true].boolDist 𝒟[indBranch kem₁ kem₂ p₁ p₂ A false] := by
+/-- The IND-CCA game of `C_A` has the law of a uniform coin choosing between its two
+fixed-branch runs, compared with the coin. -/
+theorem indGame_eqd_coin :
+    KEMScheme.IND_CCA_Game ProbCompRuntime.probComp (reductionC kem₁ kem₂ p₁ p₂ A) =ᵈ
+      (do let b ← ($ᵗ Bool : ProbComp Bool)
+          let z ← if b then indBranch kem₁ kem₂ p₁ p₂ A true
+            else indBranch kem₁ kem₂ p₁ p₂ A false
+          pure (b == z)) := by
   have h1 : KEMScheme.IND_CCA_Game ProbCompRuntime.probComp (reductionC kem₁ kem₂ p₁ p₂ A) =
       kem₂.keygen >>= fun ks => simulateQ (kem₂.IND_CCA_preChallengeImpl ks.2)
         ((reductionC kem₁ kem₂ p₁ p₂ A).preChallenge ks.1) >>= fun st =>
@@ -1693,20 +1740,21 @@ theorem indAdvantage_eq :
         fun b' => pure (b == b') := by
     unfold KEMScheme.IND_CCA_Game
     simp only [ProbCompRuntime.probComp_liftProbComp]
-  have hgame : KEMScheme.IND_CCA_Game ProbCompRuntime.probComp (reductionC kem₁ kem₂ p₁ p₂ A) =ᵈ
-      (do
-        let b ← ($ᵗ Bool : ProbComp Bool)
-        let z ← if b then indBranch kem₁ kem₂ p₁ p₂ A true else indBranch kem₁ kem₂ p₁ p₂ A false
-        pure (b == z)) := by
-    refine evalDistEq_of_relTriple_eqRel ?_
-    rw [h1]
-    refine relTriple_trans_eqRel (relTriple_bind_same _ fun ks _ =>
-      relTriple_bind_bind_swap_eqRel) ?_
-    refine relTriple_trans_eqRel relTriple_bind_bind_swap_eqRel ?_
-    refine relTriple_bind_same _ fun b _ => ?_
-    cases b <;> simp only [indBranch, ↓reduceIte, Bool.false_eq_true, bind_assoc] <;>
-      exact relTriple_refl _
-  rw [KEMScheme.IND_CCA_Advantage, ProbCompRuntime.probComp_evalDist, hgame.evalDist_eq]
+  refine evalDistEq_of_relTriple_eqRel ?_
+  rw [h1]
+  refine relTriple_trans_eqRel (relTriple_bind_same _ fun ks _ =>
+    relTriple_bind_bind_swap_eqRel) ?_
+  refine relTriple_trans_eqRel relTriple_bind_bind_swap_eqRel ?_
+  refine relTriple_bind_same _ fun b _ => ?_
+  cases b <;> simp only [indBranch, ↓reduceIte, Bool.false_eq_true, bind_assoc] <;>
+    exact relTriple_refl _
+
+/-- The IND-CCA advantage of `C_A` is the distance between its two fixed-branch runs. -/
+theorem indAdvantage_eq :
+    KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp (reductionC kem₁ kem₂ p₁ p₂ A) =
+      𝒟[indBranch kem₁ kem₂ p₁ p₂ A true].boolDist 𝒟[indBranch kem₁ kem₂ p₁ p₂ A false] := by
+  rw [KEMScheme.IND_CCA_Advantage, ProbCompRuntime.probComp_evalDist,
+    (indGame_eqd_coin kem₁ kem₂ p₁ p₂ A).evalDist_eq]
   exact evalDist_boolBias_bind_coin _ _ _ (evalDist_uniformBool_apply true)
     (evalDist_uniformBool_apply false)
 
@@ -1839,102 +1887,7 @@ theorem prEvent_hitKey_le [Fintype K₂] {qPre qPost qDpre : ℕ}
       gcongr
       exact indBranch_false_le kem₁ kem₂ p₁ p₂ A hq
 
-end indCCA
-
-/-! ### The bound -/
-
-section bound
-
-variable (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂) (p₁ : SK₁ → PK₁)
-  (p₂ : SK₂ → PK₂) (d₁ : SK₁ → C₁ → Option K₁) (d₂ : SK₂ → C₂ → K₂)
-  (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary)
-
-omit [DecidableEq PK₂] [DecidableEq K₂] in
-/-- Upstream's key-revealing ANO-CCA advantage of the key-ignoring embedding is the bias of the
-local ciphertext-only game. -/
-theorem upstream_ANO_CCA_Advantage_toUpstream (B : ANO_CCA_Adversary unifSpec PK₂ C₂ K₂) :
-    KEMScheme.ANO_CCA_Advantage (kem := kem₂) ProbCompRuntime.probComp (B.toUpstream kem₂) =
-      (ANO_CCA_Game kem₂ ProbCompRuntime.probComp B).boolBias := rfl
-
-/-- Hops 1 and 2 with step 3: the hybrid's ANO-CCA advantage is at most the bias of `B_A`'s game
-plus twice the bad event of the simulation game. -/
-theorem hybrid_ANO_CCA_Advantage_le_bias_add_bad (hd₁ : DecapsFn kem₁ d₁)
-    (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
-    (hpk₁ : kem₁.PublicKeyBound p₁) (hpk₂ : kem₂.PublicKeyBound p₂)
-    (hfr : CiphertextFreeRider kem₁) :
-    (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Advantage (hybridRuntime (K := K)) A ≤
-      (ANO_CCA_Game kem₂ ProbCompRuntime.probComp (reductionB kem₁ kem₂ p₁ p₂ A)).boolBias +
-        2 * Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.bad d₂] := by
-  have hEq := gameFresh_eqd_gameSim kem₁ kem₂ p₁ p₂ A hpk₁ hpk₂ hfr
-  have h1 : 𝒟[HybRun.win <$> gameFresh kem₁ kem₂ p₁ p₂ A] =
-      𝒟[HybRun.win <$> gameSim kem₁ kem₂ p₁ p₂ A] := (hEq.map HybRun.win).evalDist_eq
-  have h2 : Pr{let r ← gameFresh kem₁ kem₂ p₁ p₂ A}[r.bad d₂] =
-      Pr{let r ← gameSim kem₁ kem₂ p₁ p₂ A}[r.bad d₂] := hEq.prEvent_eq _
-  rw [KEMScheme.ANO_CCA_Advantage_eq_game_bias, hybrid_ANO_CCA_Game_eq_gameReal,
-    anoGame_reductionB, ← h1, ← h2]
-  refine (Measure.boolBias_le_add_two_mul_boolDist
-    𝒟[HybRun.win <$> gameReal kem₁ kem₂ p₁ p₂ A]
-    𝒟[HybRun.win <$> gameFresh kem₁ kem₂ p₁ p₂ A]).trans ?_
-  gcongr
-  exact boolDist_gameReal_gameFresh_le kem₁ kem₂ p₁ p₂ d₁ d₂ A hd₁ hd₂ hpk₁ hpk₂
-
-/-- **CCA anonymity of the random-oracle hybrid.** For a key-revealing ANO-CCA adversary `A`
-against the parallel hybrid with a lazily sampled random-oracle combiner, making at most
-`qPre`/`qPost` direct combiner queries before/after the challenge and `qDpre` decapsulation
-queries before it, the advantage is at most the ciphertext-only leg-2 ANO-CCA advantage of
-`B_A`, plus twice the sum of: the key-collision probability, `qDpre · γ` (pre-challenge hits on
-the challenge's leg-2 ciphertext), the leg-2 correctness error `δ₂`, the leg-2 IND-CCA advantage
-of `C_A` plus `(qPre + qPost) / |K₂|` (direct queries at the challenge key), and the
-unintended-key advantage of `D_A` at list length `qPre + qPost`. -/
-theorem hybrid_ANO_CCA_Advantage_le [SampleableType K₂] [Fintype K₂]
-    {qPre qPost qDpre : ℕ} {γ δ₂ : ℝ≥0∞}
-    (hq : MakesAtMostCombinerQueries kem₁ kem₂ p₁ p₂ A qPre qPost qDpre)
-    (hd₁ : DecapsFn kem₁ d₁) (hd₂ : DecapsFn kem₂ (fun sk c => some (d₂ sk c)))
-    (hpk₁ : kem₁.PublicKeyBound p₁) (hpk₂ : kem₂.PublicKeyBound p₂)
-    (hγ : CtSpread kem₂ γ) (hδ : CorrectnessError kem₂ δ₂) (hfr : CiphertextFreeRider kem₁) :
-    (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Advantage (hybridRuntime (K := K)) A ≤
-      KEMScheme.ANO_CCA_Advantage (kem := kem₂) ProbCompRuntime.probComp
-          ((reductionB kem₁ kem₂ p₁ p₂ A).toUpstream kem₂) +
-        2 * (keyCollisionProb kem₁ kem₂ + qDpre * γ + δ₂ +
-          (KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp
-              (reductionC kem₁ kem₂ p₁ p₂ A) +
-            ((qPre + qPost : ℕ) : ℝ≥0∞) / (Fintype.card K₂ : ℝ≥0∞)) +
-          ENNReal.ofReal (UKG_Advantage kem₂ ProbCompRuntime.probComp (qPre + qPost)
-            (reductionD kem₁ kem₂ p₁ p₂ A))) := by
-  rw [upstream_ANO_CCA_Advantage_toUpstream]
-  refine (hybrid_ANO_CCA_Advantage_le_bias_add_bad kem₁ kem₂ p₁ p₂ d₁ d₂ A hd₁ hd₂ hpk₁ hpk₂
-    hfr).trans ?_
-  gcongr
-  let G := gameSim kem₁ kem₂ p₁ p₂ A
-  calc Pr{let r ← G}[r.bad d₂]
-      ≤ Pr{let r ← G}[r.keyEq] +
-          Pr{let r ← G}[r.preHit ∨ r.decFail d₂ ∨ r.hitKey ∨ r.hitOther d₂] :=
-        prEvent_or_le _ _ _
-    _ ≤ Pr{let r ← G}[r.keyEq] + (Pr{let r ← G}[r.preHit] +
-          (Pr{let r ← G}[r.decFail d₂] + (Pr{let r ← G}[r.hitKey] +
-            Pr{let r ← G}[r.hitOther d₂]))) := by
-        gcongr
-        refine (prEvent_or_le _ _ _).trans ?_
-        gcongr
-        refine (prEvent_or_le _ _ _).trans ?_
-        gcongr
-        exact prEvent_or_le _ _ _
-    _ ≤ _ := by
-        rw [prEvent_keyEq_eq kem₁ kem₂ p₁ p₂ A,
-          prEvent_hitOther_eq kem₁ kem₂ p₁ p₂ d₂ A hq hd₂]
-        have h1 := prEvent_preHit_le kem₁ kem₂ p₁ p₂ A hq hγ
-        have h2 := prEvent_decFail_le kem₁ kem₂ p₁ p₂ d₂ A hd₂ hδ
-        have h3 := prEvent_hitKey_le kem₁ kem₂ p₁ p₂ A hq
-        calc _ ≤ keyCollisionProb kem₁ kem₂ + (qDpre * γ + (δ₂ +
-              ((KEMScheme.IND_CCA_Advantage ProbCompRuntime.probComp
-                (reductionC kem₁ kem₂ p₁ p₂ A) +
-                ((qPre + qPost : ℕ) : ℝ≥0∞) / (Fintype.card K₂ : ℝ≥0∞)) +
-              ENNReal.ofReal (UKG_Advantage kem₂ ProbCompRuntime.probComp (qPre + qPost)
-                (reductionD kem₁ kem₂ p₁ p₂ A))))) := by gcongr
-          _ = _ := by ring
-
-end bound
-
+end indCCAProbComp
 
 end KEM
 end PqStealth

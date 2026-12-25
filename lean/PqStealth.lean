@@ -12,6 +12,7 @@ import PqStealth.KEM.KEMAnonymity.StealthScheme
 import PqStealth.KEM.KEMProfile
 import PqStealth.KEM.MatchOracle
 import PqStealth.KEM.SharedSecretHiding
+import PqStealth.KEM.TableOracle
 import PqStealth.KEM.UnintendedKey
 import PqStealth.KEM.UpstreamANO
 import PqStealth.MLKEM.ClosedUnlinkability
@@ -25,6 +26,8 @@ import PqStealth.MLKEM.UnintendedKeyMLKEM
 import PqStealth.Hybrid.CCAHybridBound
 import PqStealth.Hybrid.CCAHybridReal
 import PqStealth.Hybrid.CCAHybridSim
+import PqStealth.Hybrid.CCAHybridTable
+import PqStealth.Hybrid.CCAHybridTableBound
 import PqStealth.Hybrid.CombinerCollision
 import PqStealth.Hybrid.DeltaCompleteness
 import PqStealth.Hybrid.EcdhKEM

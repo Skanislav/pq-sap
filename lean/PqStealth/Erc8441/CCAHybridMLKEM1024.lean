@@ -1,4 +1,4 @@
-import PqStealth.Hybrid.CCAHybridBound
+import PqStealth.Hybrid.CCAHybridTableBound
 import PqStealth.KEM.MatchOracle
 import PqStealth.Erc8441.Scheme3Secp256k1Concrete
 import PqStealth.Erc8441.ScannerTiming
@@ -41,6 +41,9 @@ primitives. `mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2` discharges the SEC 2 fa
   `mlkem1024Decaps`
 * `PqStealth.mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited`: the hypotheses of the ANO-CCA bound
   hold together, given the SEC 2 facts
+* `PqStealth.mlkem1024_hybrid_ANO_CCA_table_hypotheses_inhabited`: the hypotheses of
+  `hybrid_ANO_CCA_Advantage_le_of_realizes` hold together at the lifted ML-KEM-1024 leg and the
+  uniform table on `Fin 2 →ₒ Bool`, given the SEC 2 facts
 * `PqStealth.mlkem1024_hybrid_ANO_CCA_Advantage_le_sec2`: `mlkem1024_hybrid_ANO_CCA_Advantage_le`
   with `Nat.Prime p`, `PointOrderDividesN` and `Nat.Prime n` supplied by `Secp256k1Sec2`
 
@@ -354,6 +357,49 @@ theorem mlkem1024_hybrid_ANO_CCA_hypotheses_inhabited (hp : Nat.Prime Secp256k1.
     ⟨fun _ _ => isQueryBoundP_pure .., fun _ _ => isQueryBoundP_pure ..,
       fun _ _ _ => isQueryBoundP_pure ..⟩,
     fun _ _ _ _ => prEvent_le_one _, prob_le_one⟩
+
+/-- **Non-vacuity of the hypotheses of `hybrid_ANO_CCA_Advantage_le_of_realizes`.** They hold
+together at the secp256k1 leg, the lifted ML-KEM-1024 leg `liftToOracle mlkem1024KEM` over
+`unifSpec + (Fin 2 →ₒ Bool)` and the uniform table `TableOracle.uniform (Fin 2 →ₒ Bool)`: the
+query-free adversary meets the query bounds at zero, and `γ = δ₂ = 1`. This witnesses
+satisfiability only. The lifted leg makes no table query, so every per-table conjunct reduces by
+`kemAt_liftToOracle` to the constant ML-KEM-1024 facts, and the `Realizes` conjunct is the closed
+fact `uniform_realizes_rom`; no dependence of the leg on the table is exercised. No ML-KEM-1024
+value of `γ` or `δ₂` is given. `hp`, `hord` and `hn` are inputs here, not discharged. -/
+theorem mlkem1024_hybrid_ANO_CCA_table_hypotheses_inhabited (hp : Nat.Prime Secp256k1.p)
+    (hord : PointOrderDividesN hp) (hn : Nat.Prime Secp256k1.n) :
+    ∃ (A : (KEM.hybridRO (K := SharedSecret) (secp256k1KEM hp hord hn xCoordBytes)
+          (KEM.liftToOracle (spec₂ := unifSpec + (Fin 2 →ₒ Bool)) mlkem1024KEM)
+          (secp256k1PublicOfSecret hp hord) (fun dk => dk.ekPKE)).ANO_CCA_Adversary)
+      (γ δ₂ : ℝ≥0∞),
+      (KEM.TableOracle.uniform (Fin 2 →ₒ Bool)).Realizes (ProbCompRuntime.rom (Fin 2 →ₒ Bool)) ∧
+      KEM.MakesAtMostCombinerQueries (secp256k1KEM hp hord hn xCoordBytes)
+        (KEM.liftToOracle mlkem1024KEM) (secp256k1PublicOfSecret hp hord) (fun dk => dk.ekPKE)
+        A 0 0 0 ∧
+      (∀ g, KEM.DecapsFn ((KEM.TableOracle.uniform (Fin 2 →ₒ Bool)).kemAt
+        (KEM.liftToOracle mlkem1024KEM) g) (fun dk c => some (mlkem1024Decaps dk c))) ∧
+      (∀ g, ((KEM.TableOracle.uniform (Fin 2 →ₒ Bool)).kemAt
+        (KEM.liftToOracle mlkem1024KEM) g).PublicKeyBound (fun dk => dk.ekPKE)) ∧
+      (∀ g, KEM.CtSpread ((KEM.TableOracle.uniform (Fin 2 →ₒ Bool)).kemAt
+        (KEM.liftToOracle mlkem1024KEM) g) γ) ∧
+      (ProbCompRuntime.rom (Fin 2 →ₒ Bool)).evalDist
+        (KEM.liftToOracle mlkem1024KEM).correctnessExperiment {false} ≤ δ₂ :=
+  ⟨{ State := Unit
+     preChallenge := fun _ _ => pure ()
+     postChallenge := fun _ _ _ => pure false }, 1, 1,
+    KEM.TableOracle.uniform_realizes_rom _,
+    ⟨fun _ _ => isQueryBoundP_pure .., fun _ _ => isQueryBoundP_pure ..,
+      fun _ _ _ => isQueryBoundP_pure ..⟩,
+    fun _ => by
+      rw [KEM.TableOracle.kemAt_liftToOracle]
+      exact mlkem1024KEM_decapsFn,
+    fun _ => by
+      rw [KEM.TableOracle.kemAt_liftToOracle]
+      exact mlkem1024KEM_publicKeyBound,
+    fun _ _ _ _ _ => prEvent_le_one _,
+    by
+      rw [(KEM.TableOracle.uniform_realizes_rom _).evalDist_eq]
+      exact prob_le_one⟩
 
 /-- **CCA anonymity of the secp256k1 ‖ ML-KEM-1024 hybrid, SEC 2 facts discharged.**
 `mlkem1024_hybrid_ANO_CCA_Advantage_le` with `Nat.Prime p`, `PointOrderDividesN` and

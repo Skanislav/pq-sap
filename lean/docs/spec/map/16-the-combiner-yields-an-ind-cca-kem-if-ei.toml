@@ -7,10 +7,11 @@ the hybrid is IND-CCA. It uses leg 2's IND-CCA advantage as one term among sever
 ANO-CCA and unintended-key advantages, `δ₂`, `γ`), all open for ML-KEM-1024, so it is a reduction
 to the ML-KEM leg only. Nothing in the repository reduces to ECDH hardness: the secp256k1 leg
 enters as a ciphertext free rider, so the ERC's "either component" is covered in one direction at
-most. The combiner is a classical random oracle on typed tuples; leg 2 is a standard-model
-`ProbComp` KEM running its concrete hashes, so a random-oracle proof for ML-KEM cannot be
-substituted; the byte combiner is related to the typed oracle only for size-correct queries; there
-is no QROM statement.
+most. The combiner is a classical random oracle on typed tuples. The bound has a
+random-oracle-leg form (`hybrid_ANO_CCA_Advantage_le_of_realizes`: leg 2 with a table-form oracle),
+but no random-oracle ML-KEM is instantiated in it, and the schemeId-3 instance uses the concrete
+leg, a standard-model `ProbComp` KEM running its concrete hashes. The byte combiner is related to
+the typed oracle only for size-correct queries; there is no QROM statement.
 '''
 
 [[row]]
@@ -22,7 +23,7 @@ status = "definitional"
 [[row]]
 quotes = ["`schemeId` 3 therefore assumes that ML-KEM-1024 is ANO-CCA (anonymous under chosen-ciphertext attack) as well as IND-CCA."]
 claim = "its ANO-CCA advantage is at most leg 2's ANO-CCA advantage of `reductionB` plus twice (`keyCollisionProb` + `qDpre·γ` + `δ₂` + leg 2's IND-CCA advantage of `reductionC` + `(qPre+qPost)/card K₂` + leg 2's unintended-key advantage of `reductionD`)"
-lean = "`Hybrid/CCAHybridBound.lean hybrid_ANO_CCA_Advantage_le`; `Hybrid/CCAHybridBound.lean reductionB`; `Hybrid/CCAHybridBound.lean reductionC`; `Hybrid/CCAHybridBound.lean reductionD`"
+lean = "`Hybrid/CCAHybridTableBound.lean hybrid_ANO_CCA_Advantage_le`; `Hybrid/CCAHybridTableBound.lean hybrid_ANO_CCA_Advantage_le_of_realizes`; `Hybrid/CCAHybridBound.lean reductionB`; `Hybrid/CCAHybridBound.lean reductionC`; `Hybrid/CCAHybridBound.lean reductionD`"
 status = "modelled"
 
 [[row]]

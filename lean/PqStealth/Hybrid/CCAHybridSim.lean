@@ -12,14 +12,15 @@ import VCVio.OracleComp.SimSemantics.StateT.BundledSemantics
 # The random-oracle hybrid in simulator form
 
 This module provides the common machinery for the random-oracle hybrid's simulator-form games:
-the oracle world, the stateful `simImpl` answering uniform-sampling, combiner, and decapsulation
-queries over a lazily sampled combiner table, and the events used to bound the game hops.
+the oracle world, the stateful `simImpl` answering the second leg's oracle, combiner, and
+decapsulation queries over a lazily sampled combiner table, and the events used to bound the game
+hops.
 
 ## Main definitions
 
 * `PqStealth.KEM.keyCollisionProb`: the probability that two independent key generations of both
   legs agree on both public keys
-* `PqStealth.KEM.hybridRO`: the random-oracle hybrid with a `ProbComp` second leg
+* `PqStealth.KEM.hybridRO`: the random-oracle hybrid with a second leg over `OracleComp spec₂`
 * `PqStealth.KEM.CorrectnessError`: the probability that decapsulation fails to recover the
   encapsulated key is at most `δ`
 * `PqStealth.KEM.hybridRuntime`: the runtime of the hybrid: the combiner is a lazily sampled
@@ -44,15 +45,17 @@ abbrev CombIn (PK₁ PK₂ C₁ C₂ K₁ K₂ : Type) := PK₁ × PK₂ × C₁
 abbrev CombCache (PK₁ PK₂ C₁ C₂ K₁ K₂ K : Type) :=
   (combinerSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K).QueryCache
 
-/-- The random-oracle hybrid with a `ProbComp` second leg. -/
-abbrev hybridRO (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
+/-- The random-oracle hybrid with a second leg over `OracleComp spec₂`; at a `ProbComp` second
+leg, `spec₂` is `unifSpec`. -/
+abbrev hybridRO {ι₂ : Type} {spec₂ : OracleSpec ι₂} [MonadLiftT ProbComp (OracleComp spec₂)]
+    (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂)
     (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂) :=
-  parallelRO (K := K) (spec₂ := unifSpec) kem₁ kem₂ p₁ p₂
+  parallelRO (K := K) (spec₂ := spec₂) kem₁ kem₂ p₁ p₂
 
-/-- The oracle world of the hybrid's anonymity adversary: uniform sampling, the combiner and the
-decapsulation oracle `(β, c) ↦ decaps` under key `β`. -/
-abbrev HybridOracleSpec (PK₁ PK₂ C₁ C₂ K₁ K₂ K : Type) :=
-  combinerROSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K + ((Bool × (C₁ × C₂)) →ₒ Option K)
+/-- The oracle world of the hybrid's anonymity adversary: the second leg's oracle `spec₂`, the
+combiner and the decapsulation oracle `(β, c) ↦ decaps` under key `β`. -/
+abbrev HybridOracleSpec {ι₂ : Type} (spec₂ : OracleSpec ι₂) (PK₁ PK₂ C₁ C₂ K₁ K₂ K : Type) :=
+  withCombiner spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K + ((Bool × (C₁ × C₂)) →ₒ Option K)
 
 section instances
 
@@ -88,8 +91,9 @@ noncomputable def keyCollisionProb (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ 
 
 /-- The adversary makes at most `qPre` (`qPost`) combiner queries before (after) the challenge and
 at most `qDpre` decapsulation queries before the challenge. -/
-def MakesAtMostCombinerQueries (kem₁ : KEM PK₁ SK₁ C₁ K₁) (kem₂ : KEM PK₂ SK₂ C₂ K₂)
-    (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
+def MakesAtMostCombinerQueries {ι₂ : Type} {spec₂ : OracleSpec ι₂}
+    [MonadLiftT ProbComp (OracleComp spec₂)] (kem₁ : KEM PK₁ SK₁ C₁ K₁)
+    (kem₂ : KEMScheme (OracleComp spec₂) K₂ PK₂ SK₂ C₂) (p₁ : SK₁ → PK₁) (p₂ : SK₂ → PK₂)
     (A : (hybridRO (K := K) kem₁ kem₂ p₁ p₂).ANO_CCA_Adversary) (qPre qPost qDpre : ℕ) : Prop :=
   (∀ pk0 pk1, IsQueryBoundP (A.preChallenge pk0 pk1) (fun i => i matches .inl (.inr _)) qPre) ∧
   (∀ pk0 pk1, IsQueryBoundP (A.preChallenge pk0 pk1) (fun i => i matches .inr _) qDpre) ∧
@@ -171,12 +175,14 @@ noncomputable def decapsQ (cfg : SimCfg S PK₁ PK₂ C₁ C₂ K₁ K₂) (β :
     | some k₁, some k₂ => some <$> roQuery (S := S) ((cfg.pk β).1, (cfg.pk β).2, c.1, c.2, k₁, k₂)
     | _, _ => pure none
 
-/-- The simulator: it answers the three oracles of the hybrid adversary. -/
-noncomputable def simImpl (cfg : SimCfg S PK₁ PK₂ C₁ C₂ K₁ K₂) :
-    QueryImpl (HybridOracleSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K)
+/-- The simulator: it answers the three oracles of the hybrid adversary, forwarding the second
+leg's oracle `spec₂` to the outer oracles `S`. -/
+noncomputable def simImpl {ι₂ : Type} {spec₂ : OracleSpec ι₂}
+    [MonadLiftT (OracleComp spec₂) (OracleComp S)] (cfg : SimCfg S PK₁ PK₂ C₁ C₂ K₁ K₂) :
+    QueryImpl (HybridOracleSpec spec₂ PK₁ PK₂ C₁ C₂ K₁ K₂ K)
       (StateT (SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) (OracleComp S)) :=
-  ((⟨fun t => StateT.lift (liftM (query (spec := unifSpec) t : ProbComp _))⟩ :
-      QueryImpl unifSpec (StateT (SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) (OracleComp S))) +
+  ((⟨fun t => StateT.lift (liftM (query (spec := spec₂) t : OracleComp spec₂ _))⟩ :
+      QueryImpl spec₂ (StateT (SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) (OracleComp S))) +
     (⟨fun x => directRO (S := S) x⟩ :
       QueryImpl (combinerSpec PK₁ PK₂ C₁ C₂ K₁ K₂ K)
         (StateT (SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K) (OracleComp S)))) +
@@ -366,7 +372,8 @@ theorem mapStateTBase_simImpl
     (hdec₁ : ∀ β c, simulateQ outer (cfgS.dec₁ β c) = cfgP.dec₁ β c)
     (hdec₂ : ∀ β c₂, (cfgS.fresh = true → cfgS.chall.map Prod.snd ≠ some c₂) →
       simulateQ outer (cfgS.dec₂ β c₂) = cfgP.dec₂ β c₂) :
-    outer.mapStateTBase (simImpl (K := K) cfgS) = simImpl (K := K) cfgP := by
+    outer.mapStateTBase (simImpl (K := K) (spec₂ := unifSpec) cfgS) =
+      simImpl (K := K) (spec₂ := unifSpec) cfgP := by
   have hro : ∀ (x : CombIn PK₁ PK₂ C₁ C₂ K₁ K₂) (s : SimState PK₁ PK₂ C₁ C₂ K₁ K₂ K),
       simulateQ outer ((roQuery (S := S) (K := K) x).run s) =
       (roQuery (S := unifSpec) (K := K) x).run s := by
