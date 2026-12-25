@@ -6,22 +6,23 @@ vectors (V1-01, V3-05) and FIPS/NIST known-answer tests in Python.
 -/
 
 import PqStealth.Crypto.Keccak
-import PqStealth.Crypto.Sha256
+import EthLib.Cryptography.Hash.Sha256
 
 /-!
-# Known-answer tests for the standalone hash modules
+# Known-answer tests for the hash functions of the byte layer
 
-Every theorem is `decide +kernel`: the kernel evaluates the copied hash
-code on a fixed input and compares it with the FIPS-correct digest — no
-sorry, no hypotheses, no native axiom. Digest literals were generated in Python (hashlib /
-pycryptodome) from the exact inputs named; the SHA-256 V1-01 shape theorem
-re-derives ERC-8441 V1-01's `base` line, and the SHA3-256 theorem checks
-the V3-05 combiner-input shape.
+Every theorem is `decide +kernel`: the kernel evaluates EthLib's SHA-256
+(`EthLib.Cryptography.Hash.sha256`) or the copied Keccak code on a fixed input and compares it
+with the FIPS-correct digest — no sorry, no hypotheses, no native axiom. Digest literals were
+generated in Python (hashlib / pycryptodome) from the exact inputs named; the SHA-256 V1-01 shape
+theorem re-derives ERC-8441 V1-01's `base` line, and the SHA3-256 theorem checks the V3-05
+combiner-input shape.
 -/
 
 namespace PqStealth.Crypto.KAT
 
-open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak
+open PqStealth.Crypto.Keccak
+open EthLib.Cryptography.Hash (sha256)
 
 /-- SHA-256 of the empty string (NIST KAT). -/
 theorem sha256_empty :

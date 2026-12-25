@@ -395,8 +395,8 @@ def offsetOfBase (b : ByteArray) : Option Scalar :=
   if h : 0 < t ∧ t < Secp256k1.n then some ⟨t, h.2⟩ else none
 
 /-- `offsetScalar` is the range check applied to the SHA-256 base. -/
-theorem offsetScalar_eq_offsetOfBase (ss : ByteArray) :
-    offsetScalar ss = offsetOfBase (Crypto.Sha256.sha256 (asciiBytes offsetDomain ++ ss)) := rfl
+theorem offsetScalar_eq_offsetOfBase (ss : ByteArray) : offsetScalar ss =
+    offsetOfBase (EthLib.Cryptography.Hash.sha256 (asciiBytes offsetDomain ++ ss)) := rfl
 
 /-- A scalar that passes the range check is positive. -/
 theorem offsetOfBase_pos {b : ByteArray} {t : Scalar} (h : offsetOfBase b = some t) : 0 < t.val := by

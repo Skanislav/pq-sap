@@ -36,6 +36,7 @@ These documents state the active-security results and their remaining ML-KEM-102
 - [`maintenance/tooling.md`](maintenance/tooling.md) — Lean tooling and local verification entry points.
 - [`maintenance/spec-page.md`](maintenance/spec-page.md) — updating the annotated ERC-8441 page: map rows, quotes, a new ERC revision, publishing from a fork.
 - [`maintenance/vcvio-pin.md`](maintenance/vcvio-pin.md) — pinned VCVio revision and reviewed upgrade procedure.
+- [`maintenance/ethlib-pin.md`](maintenance/ethlib-pin.md) — pinned EthLib revision, what PqStealth imports from it, what it does not and why, and the bump procedure.
 - [`maintenance/vcvio-upstream.md`](maintenance/vcvio-upstream.md) — upstream gap/status notes scoped to the pinned revision.
 - [`maintenance/migration-notes-vcvio-1f43ff5.md`](maintenance/migration-notes-vcvio-1f43ff5.md) — dated migration record; historical context, not current guidance.
 

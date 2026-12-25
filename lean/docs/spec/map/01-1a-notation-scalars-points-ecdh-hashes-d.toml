@@ -153,8 +153,8 @@ status = "fixture"
 
 [[row]]
 quotes = ["`SHA256` is SHA-256 as specified in Federal Information Processing Standard (FIPS) 180-4, and `SHA3-256` is SHA3-256 (FIPS 202) while `keccak256` is Ethereum's original Keccak-256."]
-claim = "SHA-256, SHA3-256 and keccak256 as executable functions"
-lean = "`Crypto/Sha256.lean sha256`; `Crypto/Keccak.lean sha3_256`; `Crypto/Keccak.lean keccak256`"
+claim = "SHA-256 (EthLib's `EthLib.Cryptography.Hash.sha256`, as the ERC byte functions apply it), SHA3-256 and keccak256 as executable functions"
+lean = "`Erc8441/Erc8441Concrete.lean viewTag`; `Erc8441/Erc8441Concrete.lean offsetScalar`; `Crypto/Keccak.lean sha3_256`; `Crypto/Keccak.lean keccak256`"
 status = "definitional"
 
 [[row]]

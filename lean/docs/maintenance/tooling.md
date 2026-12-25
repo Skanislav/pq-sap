@@ -8,6 +8,7 @@ path, start with the [top-level README](../../../README.md).
 | --- | --- |
 | [Lean overview](../../README.md) | Current module classification and build checks |
 | [VCVio pin](vcvio-pin.md) | Dependency upgrade procedure and historical validation records |
+| [EthLib pin](ethlib-pin.md) | Pinned EthLib revision, imported modules, missing bridges and bump procedure |
 | [Upstream notes](vcvio-upstream.md) | Framework gaps and proposed contributions |
 | `scripts/check_citations.py` | Resolves supported source-range citations |
 | `scripts/check_writing.py` | Advisory wording suggestions from PolyFun's pinned writing checker; see the [writing guide](../../../docs/contributing/writing.md#the-checker) |

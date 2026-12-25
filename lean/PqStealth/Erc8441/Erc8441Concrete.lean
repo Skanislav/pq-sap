@@ -1,16 +1,17 @@
 import PqStealth.Crypto.Keccak
-import PqStealth.Crypto.Sha256
+import EthLib.Cryptography.Hash.Sha256
+import EthLib.Cryptography.Proofs.Hash.Sha256
 
 /-!
 # ERC-8441 schemeId 3 — concrete scheme layer
 
 Executable spec of ERC-8441 schemeId 3 as written (ERC merge `4878022`,
 vectors sha256-pinned in `python/erc8441_ref/data/`, byte-equality replayed
-by the Python harness in `python/erc8441_ref/`). SHA-256 (FIPS 180-4) and
-SHA3-256 (FIPS 202, 0x06 pad) are the executable `Id.run` implementations in
-`PqStealth.Crypto.Sha256` and `PqStealth.Crypto.Keccak`, standalone copies
-adapted from VCVio's `HashSig/SLHDSA/Concrete` (see their headers for the source
-revision); known-answer tests are in `PqStealth.Crypto.KAT`.
+by the Python harness in `python/erc8441_ref/`). SHA-256 (FIPS 180-4) is EthLib's
+`EthLib.Cryptography.Hash.sha256` (pinned; see `lean/docs/maintenance/ethlib-pin.md`). SHA3-256
+(FIPS 202, 0x06 pad) is the executable `Id.run` implementation in `PqStealth.Crypto.Keccak`, a
+standalone copy adapted from VCVio's `HashSig/SLHDSA/Concrete` (see its header for the source
+revision). Known-answer tests are in `PqStealth.Crypto.KAT`.
 
 **Status.** Zero sorries and zero warnings in the default build; digest-size and
 round-trip theorems proved — see `natOfBE_bytesBE_32`, `sha3_256_length`,
@@ -61,7 +62,8 @@ module does not prove wire conformance.
 * [ERC5564]: the `schemeId` 1 derivations from which §1.3 differs
 -/
 
-open PqStealth.Crypto.Sha256 PqStealth.Crypto.Keccak
+open PqStealth.Crypto.Keccak
+open EthLib.Cryptography.Hash (sha256)
 
 namespace PqStealth.Erc8441
 
@@ -426,48 +428,9 @@ theorem sha3_256_length (b : ByteArray) : (sha3_256 b).size = 32 := by
   exact pushLoop_size
     (fun i => (((absorb b 136 0x06)[i / 8]! >>> ((i % 8) * 8).toUInt64) &&& 0xFF).toUInt8) 32
 
-/-- Big-endian 4-byte serialization is 4 bytes. -/
-theorem u32be_size (x : UInt32) : (PqStealth.Crypto.Sha256.u32be x).size = 4 := rfl
-
-/-- Appending `n` big-endian 4-byte words to the empty array: size `4n`. -/
-theorem app4_size : ∀ n : ℕ, ∀ (f : Nat → UInt32),
-    (List.foldl (fun (o : ByteArray) (i : Nat) => o ++ PqStealth.Crypto.Sha256.u32be (f i))
-      ByteArray.empty (List.range' 0 n)).size = 4 * n := by
-  intro n
-  induction n with
-  | zero =>
-    intro f
-    simp only [show (List.range' 0 0 : List Nat) = [] from rfl, List.foldl_nil,
-      ByteArray.size_empty, Nat.mul_zero]
-  | succ n ih =>
-    intro f
-    have hr : List.range' 0 (n+1) = List.range' 0 n ++ List.range' n 1 := by
-      have h := List.range'_append_1 (s := 0) (m := n) (n := 1)
-      simp only [Nat.zero_add] at h
-      exact h.symm
-    have hlast : List.range' n 1 = [n] := rfl
-    rw [hr, hlast, List.foldl_append, List.foldl_cons, List.foldl_nil]
-    have hstep : (List.foldl (fun o i => o ++ PqStealth.Crypto.Sha256.u32be (f i))
-        ByteArray.empty (List.range' 0 n) ++ PqStealth.Crypto.Sha256.u32be (f n)).size
-        = 4 * n + 4 * 1 := by
-      rw [ByteArray.size_append, ih f]
-      rw [u32be_size]
-    rw [hstep]
-    rfl
-
 /-- The `sha256` digest of every `ByteArray` has size 32. -/
-theorem sha256_length (b : ByteArray) : (sha256 b).size = 32 := by
-  have hs : sha256 b = List.foldl (fun (o : ByteArray) (i : Nat) => o ++ PqStealth.Crypto.Sha256.u32be
-      ((List.foldl (fun x2 a => PqStealth.Crypto.Sha256.compress x2 (PqStealth.Crypto.Sha256.pad b)
-            (a * 64)) PqStealth.Crypto.Sha256.iv
-          (List.range' 0 ((PqStealth.Crypto.Sha256.pad b).size / 64)))[i]!))
-    ByteArray.empty (List.range' 0 8) := by
-    unfold sha256
-    simp only [Std.Legacy.Range.forIn_eq_forIn_range', List.forIn_pure_yield_eq_foldl,
-      Std.Legacy.Range.size, Nat.div_one, Nat.add_sub_cancel_right, Nat.sub_zero,
-      Id.run_bind, Id.run_pure]
-  rw [hs]
-  rw [app4_size 8 (fun i => _)]
+theorem sha256_length (b : ByteArray) : (sha256 b).size = 32 :=
+  EthLib.Cryptography.Hash.Sha256.hash_size b
 
 /-- Combiner output is 32 bytes. -/
 theorem hybridCombine_length (ds ssEc ssPq epk ct viewingPkEc ek : ByteArray) :

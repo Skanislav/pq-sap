@@ -77,7 +77,7 @@ hashes as random oracles.
 | [Auxiliary data (tag, address)](#auxiliary-data-tag-address) | `auxKeyIndependence` reduced to two `blindingAdvantage` terms; the spending key drops out exactly | hash terms open | `AddressBlinding` |
 | [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | hash terms open (`pBad`); the uniform-digest rate is numeric | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
 | [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | structural; the capstone: hash and ML-KEM terms open | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
-| [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by Pratt certificates; the curve has exactly `n` points, so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
+| [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by EthLib's Pratt certificates; the curve has exactly `n` points (EthLib's `card_point`), so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
 | [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
 | [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
 | [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridBound`, `CCAHybridMLKEM1024` |
@@ -235,17 +235,18 @@ bounds, with their MLWE advantages and primitive/key-idealization residuals
 
 ### SEC 2 facts
 
-`Secp256k1Sec2` proves the three SEC 2 facts: `Nat.Prime p` and `Nat.Prime n` by Pratt
-certificates, and that the curve has exactly `n` points, so every point is annihilated by `n`.
+`Secp256k1Sec2` restates EthLib's proofs of the three SEC 2 facts (pinned; see
+`lean/docs/maintenance/ethlib-pin.md`): `Nat.Prime p` and `Nat.Prime n` by Pratt certificates, and
+that the curve has exactly `n` points, so every point is annihilated by `n`.
 `Erc8441Sec2Closed` restates the capstone and its inhabitance witness with all three discharged.
 The parameterised theorems keep their `hp`/`hord`/`hn` binders as general statements; the `_sec2`
 corollaries are the closed ones.
 
 | Statement | Guarantee |
 | --- | --- |
-| `Secp256k1.p_prime` | `Nat.Prime p`, with a Mathlib `primality` certificate |
-| `Secp256k1.n_prime` | `Nat.Prime n`, with a Mathlib `primality` certificate |
-| `secp256k1_natCard_points` | The curve has exactly `n` points: `n • G = 0`, and `-7` is not a cube in `𝔽_p`, so there is no 2-torsion |
+| `Secp256k1.p_prime` | `Nat.Prime p`: EthLib's Pratt certificate `Fp.modulus_prime` |
+| `Secp256k1.n_prime` | `Nat.Prime n`: EthLib's Pratt certificate `Fn.modulus_prime` |
+| `secp256k1_natCard_points` | The curve has exactly `n` points: EthLib's `card_point` (`G` has order `n`, there are at most `2p + 1` points, and `-7` is not a cube in `𝔽_p`, so there is no 2-torsion) |
 | `secp256k1_pointOrderDividesN` | Every point is annihilated by `n` |
 | `Erc8441Sec2Closed` | The capstone and its inhabitance witness with all three facts discharged |
 
@@ -575,7 +576,7 @@ needs the spending key.
 
 ```sh
 cd lean
-lake exe cache get      # Mathlib oleans only; VCVio compiles from source
+lake exe cache get      # Mathlib oleans only; VCVio and EthLib compile from source
 lake build              # a cold build takes hours
 python3 scripts/check_citations.py
 python3 scripts/build_spec_page.py   # validates spec/map/ and writes docs/spec/erc8441.html

@@ -41,7 +41,7 @@ def offsetBad (t : Nat) : Bool := !decide (0 < t ∧ t < Secp256k1.n)
 
 /-- The offset digest of a shared secret, read big-endian. -/
 def offsetDigest {K : Type} (ssBytes : K → ByteArray) (ss : K) : Nat :=
-  natOfBE (Crypto.Sha256.sha256 (asciiBytes offsetDomain ++ ssBytes ss))
+  natOfBE (EthLib.Cryptography.Hash.sha256 (asciiBytes offsetDomain ++ ssBytes ss))
 
 /-- The ERC's validity test is the negation of `offsetBad` on the offset digest. -/
 theorem offsetValid_eq {K : Type} (ssBytes : K → ByteArray) (ss : K) :

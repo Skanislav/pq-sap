@@ -45,7 +45,7 @@ Each module docstring lists its main definitions and statements and the sources 
 | Directory | Role |
 | --- | --- |
 | `Foundations/` | ℝ advantage interface, blinded-key identity, encoding round-trips, independent-draw reordering, byte splitting |
-| `Crypto/` | Pure-Lean SHA-256 and Keccak with known-answer tests |
+| `Crypto/` | Pure-Lean Keccak (keccak256, SHA3-256) with known-answer tests; SHA-256 comes from EthLib |
 | `KEM/` | Stealth-scheme game, KEM anonymity games and reductions, shared-secret hiding, match oracle, unintended-key game, KEM-generic ANO-CCA bridge |
 | `MLKEM/` | ML-KEM adapters (768 legacy, 1024 active), two-hop SPR decomposition and MLWE hops, SPR-CCA, unintended-key bound, closed unlinkability bounds |
 | `Hybrid/` | Parallel hybrid KEM, random-oracle combiner, CCA simulator and real games, collision bound, δ-completeness, hybrid ML-KEM bounds, textbook ECDH |
@@ -60,7 +60,7 @@ A trailing `…` below marks a directory of part files.
 | DH leg | `Hybrid/EcdhKEM` | Textbook (EC)DH as a `KEM` with a real `decaps`: determinism, key consistency, `CiphertextFreeRider`, correctness |
 | Match oracle | `KEM/MatchOracle` | The plaintext-checking anonymity game (`ANO_PCA`), proved equal to ANO-CCA of an embedded adversary; bounded for the hybrid in `CCAHybridMLKEM1024` |
 | secp256k1 DH leg | `Erc8441/Secp256k1KEM` | Parameterised by primality of `p` and `n` and annihilation by `n` (proved in `Secp256k1Sec2`); nonzero generated scalars and identity rejection |
-| SEC 2 facts | `Erc8441/Secp256k1Sec2`, `Erc8441/Erc8441Sec2Closed` | `Nat.Prime p` and `Nat.Prime n` by Pratt certificates, exactly `n` curve points, annihilation by `n`; the ERC capstone and its inhabitance witness with the facts discharged |
+| SEC 2 facts | `Erc8441/Secp256k1Sec2`, `Erc8441/Erc8441Sec2Closed` | restated from EthLib: `Nat.Prime p` and `Nat.Prime n` by Pratt certificates, exactly `n` curve points, annihilation by `n`; the ERC capstone and its inhabitance witness with the facts discharged |
 | Reference checks | `Hybrid/CombinerCollision`, `Erc8441/Erc8441VectorReplay`, `Erc8441/MLKEM1024ReferenceChecks`, `Erc8441/Secp256k1CodecVectors`, `Erc8441/Erc8441WireVectors` | Active 1024 fixture checks/replays; `Erc8441VectorReplay` retains historical 768 vectors as legacy evidence; `Secp256k1CodecVectors` replays the section-2 point-codec, address, ECDH and additive-tweak rows (all kernel-checked); `Erc8441WireVectors` replays decoder, seed-split, combiner, `ekCheck` and scanner rows (the nine rows that hash or split 1.6 KB fields are `native_decide`). Not full wire conformance |
 | Byte layer | `Erc8441/Scheme3Bytes`, `Erc8441/Scheme3BytesGame` | Meta-address decoder (exact acceptance set), `ekCheck`, seed split, announcement codec, `scanBytes` with schemeId dispatch; scanner, combiner and passive-game bridges to the typed model; combiner-ROM bridge (equal output distributions for computations whose typed combiner queries are size-correct) |
 | Combiner preimage | `Erc8441/HybridCombineInj` | The `hybridCombine` preimage determines its seven fields once the first six have fixed lengths |
@@ -88,7 +88,7 @@ A trailing `…` below marks a directory of part files.
 | ERC scanner and timing | `Erc8441/ScannerErc`, `Erc8441/ScannerTiming` | ERC scanner that skips invalid offsets (false positives at most the model's, unlinkability equal, completeness `δ + pBad`); scan stages under a data-independent-primitive cost model and the ANO-STAGE game, equal to ANO-CCA of a named embedding |
 | ANO-CCA bridge | `Scheme/ANOAssumption`, `KEM/KEMProfile`, `KEM/UpstreamANO` | Legacy 768 ANO-CCA theorem; bridge to VCVio's ANO-CCA advantage |
 | Hybrid ANO-CCA | `Hybrid/CCAHybridSim`, `Hybrid/CCAHybridReal`, `Hybrid/CCAHybridBound`, `Erc8441/CCAHybridMLKEM1024`, `Erc8441/Secp256k1KeyCollision` | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-leg ANO-CCA/IND-CCA/unintended-key reductions plus key collision, ciphertext spread and correctness error; secp256k1 ‖ ML-KEM-1024 instance, match-oracle and scan-stage corollaries; key-collision term at most `1/(n-1)`; the ML-KEM-1024 terms stay open |
-| Hash primitives | `Crypto/Sha256`, `Crypto/Keccak`, `Crypto/KAT` | Pure-Lean SHA-256 and Keccak-f[1600] / keccak256 / SHA3-256, with known-answer tests |
+| Hash primitives | `Crypto/Keccak`, `Crypto/KAT` | Pure-Lean Keccak-f[1600] / keccak256 / SHA3-256; known-answer tests for these and for EthLib's SHA-256 |
 | Algebraic core | `Foundations/Blinding`, `Foundations/Invariants`, `Foundations/Advantage` | Blinded-key identity, encoding round-trips, the ℝ interface over the measure API |
 | Unintended key | `KEM/UnintendedKey`, `MLKEM/UnintendedKeyMLKEM` | Legacy ML-KEM-768 unintended-key bound: a reduction to a two-key prediction game |
 | Proof support | `Foundations/Reorder`, `Foundations/ByteSplit` | Reordering of independent draws; fixed-offset splitting of byte vectors |
@@ -109,7 +109,7 @@ python3 scripts/build_spec_page.py
 From the repository root, `python3 lean/scripts/check_writing.py --base origin/main` gives advisory
 wording suggestions ([writing guide](../docs/contributing/writing.md)).
 
-VCVio compiles from source; a cold build can take hours. Do not update the pin
+VCVio and EthLib compile from source; a cold build can take hours. Do not update the pin
 as part of routine work: [`docs/maintenance/vcvio-pin.md`](docs/maintenance/vcvio-pin.md)
 documents the reviewed procedure.
 
