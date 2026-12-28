@@ -24,7 +24,8 @@ int main(void) {
   if (pqs_sha256(abc, sizeof abc, out, PQS_HASH_BYTES) != PQS_OK) return 5;
   for (int i = 0; i < PQS_HASH_BYTES; i++)
     if (out[i] != abc_digest[i]) return 5;
-  if (pqs_decode_meta_address(zeros, PQS_META_ADDRESS_BYTES - 1, out, sizeof out) != PQS_REJECTED)
+  /* All-zero bytes of the right length: the first point has no valid tag. */
+  if (pqs_decode_meta_address(zeros, PQS_META_ADDRESS_BYTES, out, sizeof out) != PQS_REJECTED)
     return 6;
   if (pqs_ek_check(zeros, 10, out, sizeof out) != PQS_ARGUMENT) return 7;
   return 0;

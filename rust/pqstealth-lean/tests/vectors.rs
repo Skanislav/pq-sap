@@ -1,7 +1,9 @@
 //! Replay of rows of the pinned fixtures `python/erc8441_ref/data/1024/section-{1,2}.json`
 //! through the Lean model. ML-KEM values are the fixtures'.
 
-use pqstealth_lean::{self as lean, GenerateError, KeygenError, MethodError, ScanOutcome};
+use pqstealth_lean::{
+    self as lean, GenerateError, KeygenError, MethodError, ScanError, ScanOutcome,
+};
 
 mod common;
 use common::{array, bytes, vector};
@@ -129,13 +131,23 @@ impl Recipient {
         }
     }
 
-    fn scan(&self, stealth_address: &[u8], metadata: &[u8]) -> Option<ScanOutcome> {
+    fn scan(&self, stealth_address: &[u8], metadata: &[u8]) -> Result<ScanOutcome, ScanError> {
+        self.scan_field(stealth_address, &self.ephemeral_pub_key, metadata)
+    }
+
+    /// The scan of another `ephemeralPubKey` field for this recipient.
+    fn scan_field(
+        &self,
+        stealth_address: &[u8],
+        ephemeral_pub_key: &[u8],
+        metadata: &[u8],
+    ) -> Result<ScanOutcome, ScanError> {
         lean::scan(
             &self.viewing_sk,
             &self.meta,
             3,
             stealth_address,
-            &self.ephemeral_pub_key,
+            ephemeral_pub_key,
             metadata,
             &self.ss_pq,
         )
@@ -150,11 +162,11 @@ fn v3_14_view_tag_mismatch() {
     let address = bytes(&ann["stealthAddress"]);
     assert_eq!(
         recipient.scan(&address, &bytes(&ann["metadata"])),
-        Some(ScanOutcome::SkipTag)
+        Ok(ScanOutcome::SkipTag)
     );
     assert_eq!(
         recipient.scan(&address, &bytes(&row["expect"]["derived_view_tag"])),
-        Some(ScanOutcome::Matched)
+        Ok(ScanOutcome::Matched)
     );
 }
 
@@ -166,26 +178,46 @@ fn v3_17_address_decides() {
     let metadata = bytes(&given["announcement"]["metadata"]);
     assert_eq!(
         recipient.scan(&bytes(&given["stealthAddress_honest"]), &metadata),
-        Some(ScanOutcome::Matched)
+        Ok(ScanOutcome::Matched)
     );
     assert_eq!(
         recipient.scan(&bytes(&given["stealthAddress_lie"]), &metadata),
-        Some(ScanOutcome::SkipAddress)
+        Ok(ScanOutcome::SkipAddress)
     );
 }
 
+/// The row names no recipient, since a skip at entry does not depend on one. V3-17's stands in.
 #[test]
 fn v3_18_bad_ephemeral_points() {
     let row = vector(2, "V3-18");
-    let keys = row["given"]["ephemeralPubKeys"]
-        .as_object()
-        .expect("an object");
+    let given = &row["given"];
+    let other = vector(2, "V3-17");
+    let recipient = Recipient::of(&other);
+    let address = bytes(&other["given"]["stealthAddress_honest"]);
+    let metadata = bytes(&given["metadata"]);
+    let keys = given["ephemeralPubKeys"].as_object().expect("an object");
     assert_eq!(keys.len(), 5);
     for (name, key) in keys {
-        assert_eq!(lean::decode_point(&bytes(key)[..33]), None, "{name}");
+        let field = bytes(key);
+        assert_eq!(field.len(), 1601, "{name}");
+        assert_eq!(lean::decode_point(&field[..33]), None, "{name}");
+        assert_eq!(
+            recipient.scan_field(&address, &field, &metadata),
+            Ok(ScanOutcome::SkipEntry),
+            "{name}"
+        );
     }
-    let honest = bytes(&row["given"]["honest_ephemeralPubKey"]);
+    let honest = bytes(&given["honest_ephemeralPubKey"]);
     assert!(lean::decode_point(&honest[..33]).is_some());
+    // Processed: it passes the entry stage. A later stage skips it, the recipient being another's.
+    let outcome = recipient.scan_field(&address, &honest, &metadata);
+    assert!(
+        matches!(
+            outcome,
+            Ok(ScanOutcome::SkipTag | ScanOutcome::SkipOffset | ScanOutcome::SkipAddress)
+        ),
+        "{outcome:?}"
+    );
 }
 
 #[test]
@@ -258,7 +290,7 @@ fn v3_20_announcements() {
                 &metadata,
                 &ss_pq
             ),
-            Some(ScanOutcome::Matched),
+            Ok(ScanOutcome::Matched),
             "{tc}"
         );
         assert_eq!(

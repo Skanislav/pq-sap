@@ -220,15 +220,18 @@ def computeStealthKeyExport
   | _, _ => fail statusArgument
 
 /-- `scanBytes` for the recipient `metaBytes` with viewing secret `viewingSk` (32 bytes,
-big-endian, cast into `ZMod n`) and the decapsulation result `ssPq`. A `metaBytes` that does not
-decode is `statusNone`. Payload: one byte, the `scanCode` of the outcome. -/
+big-endian) and the decapsulation result `ssPq`. Both are the recipient's own keys and are checked
+whatever the schemeId. A `metaBytes` that does not decode is `statusNone`. A `viewingSk` not below
+`n` is `statusArgument`, since it encodes no element of `ZMod n`. A zero `viewingSk` is passed on,
+as `scanBytes` does not reject it (see `scanSecret`). Payload: one byte, the `scanCode` of the
+outcome. -/
 @[export pqstealth_lean_scan]
 def scanExport (viewingSk metaBytes : ByteArray) (schemeId : UInt64)
     (stealthAddress ephemeralPubKey metadata ssPq : ByteArray) : ByteArray :=
   match toVec? 32 ssPq with
   | none => fail statusArgument
   | some ss =>
-    if viewingSk.size = 32 then
+    if viewingSk.size = 32 ∧ natOfBE viewingSk < Secp256k1.n then
       match decodeMetaAddress metaBytes with
       | none => fail statusNone
       | some m =>

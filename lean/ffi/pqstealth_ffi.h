@@ -133,7 +133,9 @@ PQS_API int pqs_compute_stealth_key(const uint8_t *stealth_address, size_t steal
                                     const uint8_t *ss_pq, size_t ss_pq_len, uint8_t *out,
                                     size_t out_cap);
 
-/* The byte scanner. PQS_REJECTED when meta_bytes does not decode. Payload: 1 byte, PQS_SCAN_*. */
+/* The byte scanner. The recipient's own keys are checked whatever scheme_id is: PQS_REJECTED when
+ * meta_bytes does not decode, PQS_ARGUMENT when viewing_sk is not below the group order. A zero
+ * viewing_sk is not rejected. Payload: 1 byte, PQS_SCAN_*. */
 PQS_API int pqs_scan(const uint8_t *viewing_sk, size_t viewing_sk_len, const uint8_t *meta_bytes,
                      size_t meta_bytes_len, uint64_t scheme_id, const uint8_t *stealth_address,
                      size_t stealth_address_len, const uint8_t *ephemeral_pub_key,

@@ -30,7 +30,7 @@ The reference runner `python/erc8441_ref/run_vectors.py` replays the pinned vect
 
 In the devcontainer, run `pqbuild` from your Git worktree, and use `pqsync lake …` for other Lake commands (see [Build and check](README.md#build-and-check) in the README). If `pqsync` stops with "pqsync requires the devcontainer Lake cache configuration", export `LAKE_CACHE_DIR` to the devcontainer's Lake cache directory.
 
-CI runs two jobs in [`.github/workflows/lean.yml`](.github/workflows/lean.yml). The first job runs `lake build`, rejects any `sorry` or warning under `lean/PqStealth/`, and runs the citation check. The second job runs the reference vectors, the fixture sync check and the spec page build. The scripts need Python 3.11 or later, and CI uses 3.12.
+CI runs three jobs in [`.github/workflows/lean.yml`](.github/workflows/lean.yml). The first job runs `lake build`, rejects any `sorry` or warning under `lean/PqStealth/`, and runs the citation check. The second job builds the C library of the byte layer and runs the Rust tests under `rust/`, as [`rust/README.md`](rust/README.md) describes. The third job runs the reference vectors, the fixture sync check and the spec page build. The scripts need Python 3.11 or later, and CI uses 3.12.
 
 ## Lean sources
 

@@ -157,6 +157,17 @@ pub enum GenerateError {
     EphemeralScalarNotBelowN,
 }
 
+/// Why [`scan`] returned no outcome. Both are faults of the recipient's own keys, reported
+/// whatever the schemeId.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScanError {
+    /// `meta` is not a valid meta-address.
+    MetaAddress,
+    /// `viewing_sk` is not below the group order, so the model's argument type has no value for
+    /// it.
+    ViewingScalarNotBelowN,
+}
+
 /// `PqStealth.Erc8441.ScanOutcome`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScanOutcome {
@@ -424,7 +435,7 @@ pub fn compute_stealth_key(
 }
 
 /// The byte scanner, with `ss_pq` standing for the decapsulation of the announced ciphertext.
-/// `None` when `meta` is not a valid meta-address.
+/// A zero `viewing_sk` is not an error: the model's scanner accepts it.
 pub fn scan(
     viewing_sk: &[u8; 32],
     meta: &[u8],
@@ -433,11 +444,11 @@ pub fn scan(
     ephemeral_pub_key: &[u8],
     metadata: &[u8],
     ss_pq: &[u8; 32],
-) -> Option<ScanOutcome> {
+) -> Result<ScanOutcome, ScanError> {
     let [meta, stealth_address, ephemeral_pub_key, metadata] =
         [meta, stealth_address, ephemeral_pub_key, metadata].map(<[u8]>::to_vec);
     let (viewing_sk, ss_pq) = (*viewing_sk, *ss_pq);
-    let out = optional(call(1, move |out, cap| unsafe {
+    let out = call(1, move |out, cap| unsafe {
         sys::pqs_scan(
             viewing_sk.as_ptr(),
             viewing_sk.len(),
@@ -455,8 +466,13 @@ pub fn scan(
             out,
             cap,
         )
-    }))?;
-    Some(match out[0] {
+    })
+    .map_err(|status| match status {
+        1 => ScanError::MetaAddress,
+        100 => ScanError::ViewingScalarNotBelowN,
+        _ => unexpected(status),
+    })?;
+    Ok(match out[0] {
         0 => ScanOutcome::NotScheme3,
         1 => ScanOutcome::SkipEntry,
         2 => ScanOutcome::SkipTag,

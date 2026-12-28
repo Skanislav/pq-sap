@@ -94,13 +94,13 @@ jobs:
           curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
-      # Restores what `build` saved, then keeps the compiled objects under its own key.
-      - uses: actions/cache@v4
+      # Restores what `build` saved for this pin and saves nothing. A second copy of `lean/.lake`
+      # per ref would crowd `build`'s cache out of the repository's cache quota, so the C objects
+      # are compiled on every run, which takes about four minutes.
+      - uses: actions/cache/restore@v4
         with:
           path: lean/.lake
-          key: lake-ffi-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
-          restore-keys: |
-            lake-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
 
       - name: Fetch mathlib build cache
         run: lake exe cache get
@@ -113,22 +113,6 @@ jobs:
         env:
           PQSTEALTH_FFI_DIR: ${{ github.workspace }}/lean/.lake/build/ffi
         run: cargo test --locked --workspace
-
-      - name: Bundle the library with Lean's shared libraries
-        run: |
-          set -euo pipefail
-          libdir=$(lean --print-libdir)
-          mkdir -p dist
-          cp .lake/build/ffi/libpqstealth_ffi.so ffi/pqstealth_ffi.h dist/
-          for l in leanshared leanshared_1 leanshared_2 Init_shared Lake_shared; do
-            cp "$libdir/lib$l.so" dist/
-          done
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: pqstealth-ffi-linux-x86_64
-          path: lean/dist/
-          retention-days: 7
 
   reference-vectors:
     name: ERC-8441 reference vectors + Lean fixture sync

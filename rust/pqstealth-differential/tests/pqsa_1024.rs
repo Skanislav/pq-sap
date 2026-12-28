@@ -9,7 +9,9 @@ use pqsa_per_payment::{
     Announcement, Master, MetaAddress, SchemeId3, Tracking, combine_secrets,
     derive_from_shared_secret, view_tag_of,
 };
-use pqstealth_lean::{self as lean, GenerateError, KeygenError, MethodError, ScanOutcome};
+use pqstealth_lean::{
+    self as lean, GenerateError, KeygenError, MethodError, ScanError, ScanOutcome,
+};
 
 const ACCOUNTS: usize = 4;
 const ANNOUNCEMENTS: usize = 2;
@@ -152,11 +154,13 @@ fn keygen_agrees() {
             KeygenError::SpendingScalar,
         );
     }
-    rejected(
-        &with(1, &[0; 32]),
-        Error::NoValidScalar,
-        KeygenError::ViewingScalar,
-    );
+    for value in [[0; 32], ORDER] {
+        rejected(
+            &with(1, &value),
+            Error::NoValidScalar,
+            KeygenError::ViewingScalar,
+        );
+    }
     for chunk in 1..4 {
         rejected(
             &with(chunk, &seed[..32]),
@@ -309,7 +313,7 @@ fn recipient_agrees() {
             let m = SchemeId3::scan(&scanner, &ann).expect("our announcement");
             assert_eq!(
                 scan(&address, &epk_field, &metadata, &ss_pq),
-                Some(ScanOutcome::Matched)
+                Ok(ScanOutcome::Matched)
             );
             assert_eq!(
                 vec![lean::view_tag(&*m.shared_secret)],
@@ -340,7 +344,7 @@ fn recipient_agrees() {
             assert!(SchemeId3::scan(&scanner, &bad).is_none());
             assert_eq!(
                 scan(&address, &epk_field, &bad_metadata, &ss_pq),
-                Some(ScanOutcome::SkipTag)
+                Ok(ScanOutcome::SkipTag)
             );
 
             // Address byte flipped.
@@ -351,7 +355,7 @@ fn recipient_agrees() {
             assert!(SchemeId3::scan(&scanner, &bad).is_none());
             assert_eq!(
                 scan(&bad_address, &epk_field, &metadata, &ss_pq),
-                Some(ScanOutcome::SkipAddress)
+                Ok(ScanOutcome::SkipAddress)
             );
             assert_eq!(
                 check(&bad_address, &epk_field, &ss_pq),
@@ -370,20 +374,27 @@ fn recipient_agrees() {
                 &other.decapsulate(&ann),
             );
             assert!(
-                matches!(outcome, Some(o) if o != ScanOutcome::Matched),
+                matches!(outcome, Ok(o) if o != ScanOutcome::Matched),
                 "{outcome:?}"
             );
 
-            // Malformed `ephemeralPubKey`.
+            // Malformed `ephemeralPubKey`: a skip for the scanner and `false` for the check, with
+            // the honest `ss_pq`, so that the field is the only fault. `false` alone does not
+            // show the entry check, because the raw bytes also enter the combiner; the error of
+            // `computeStealthKey` does.
             let mut bad_tag = epk_field.clone();
             bad_tag[0] = 0x05;
             for bad in [&epk_field[..1600], &bad_tag] {
                 assert!(SchemeId3::announcement_from_bytes(&address, bad, &metadata).is_none());
                 assert_eq!(
-                    scan(&address, bad, &metadata, &[0; 32]),
-                    Some(ScanOutcome::SkipEntry)
+                    scan(&address, bad, &metadata, &ss_pq),
+                    Ok(ScanOutcome::SkipEntry)
                 );
-                assert_eq!(check(&address, bad, &[0; 32]), (Ok(false), Ok(false)));
+                assert_eq!(check(&address, bad, &ss_pq), (Ok(false), Ok(false)));
+                assert_eq!(
+                    compute_errors(account, &ss_pq, &address, bad, &viewing_key, &spending_sk),
+                    (Some(Error::Malformed), Some(MethodError::EphemeralPubKey))
+                );
             }
 
             // A malformed caller key is an error, not `false`.
@@ -391,18 +402,29 @@ fn recipient_agrees() {
             zero_scalar[..32].fill(0);
             let mut bad_spending_pub = *spending_pub;
             bad_spending_pub[0] = 0x05;
-            for (viewing_key, spending_pub, error) in [
+            for (viewing_key, spending_pub, theirs, ours) in [
                 (
                     &viewing_key[..95],
                     spending_pub,
+                    Error::Malformed,
                     MethodError::ViewingKeySize,
                 ),
-                (&zero_scalar, spending_pub, MethodError::ViewingScalar),
-                (&viewing_key, &bad_spending_pub, MethodError::SpendingPubKey),
+                (
+                    &zero_scalar,
+                    spending_pub,
+                    Error::NoValidScalar,
+                    MethodError::ViewingScalar,
+                ),
+                (
+                    &viewing_key,
+                    &bad_spending_pub,
+                    Error::Malformed,
+                    MethodError::SpendingPubKey,
+                ),
             ] {
-                assert!(
-                    check_stealth_address(&address, &epk_field, viewing_key, spending_pub).is_err(),
-                    "{error:?}"
+                assert_eq!(
+                    check_stealth_address(&address, &epk_field, viewing_key, spending_pub),
+                    Err(theirs)
                 );
                 assert_eq!(
                     lean::check_stealth_address(
@@ -413,7 +435,7 @@ fn recipient_agrees() {
                         &ek,
                         &ss_pq
                     ),
-                    Err(error)
+                    Err(ours)
                 );
             }
         }
@@ -487,33 +509,164 @@ fn primitives_agree() {
     assert!(accepted > 0 && accepted < 64, "{accepted} of 64 decoded");
 }
 
-/// A known difference, pinned so that a change on either side is noticed: Lean's
-/// `computeStealthKey` range-checks `spendingKey` with `offsetOfBase`, which reads any length,
-/// and `pqsa` requires exactly 32 bytes.
+/// The errors of `computeStealthKey` on both sides, `None` where a key came back.
+fn compute_errors(
+    account: &Account,
+    ss_pq: &Bytes32,
+    address: &[u8; 20],
+    epk_field: &[u8],
+    viewing_key: &[u8],
+    spending_key: &[u8],
+) -> (Option<Error>, Option<MethodError>) {
+    (
+        compute_stealth_key(address, epk_field, viewing_key, spending_key).err(),
+        lean::compute_stealth_key(
+            address,
+            epk_field,
+            viewing_key,
+            spending_key,
+            &account.ek(),
+            ss_pq,
+        )
+        .err(),
+    )
+}
+
+/// `computeStealthKey` fails on both sides rather than return a key it should not. Each case
+/// carries one fault.
 #[test]
-fn lean_model_accepts_a_33_byte_spending_key() {
-    let account = accounts(&mut Rng::new()).swap_remove(0);
+fn compute_stealth_key_rejections_agree() {
+    let mut accounts = accounts(&mut Rng::new());
+    let other_spending_sk = accounts[1].spending_sk();
+    let account = accounts.swap_remove(0);
     let ann = account.announce(&account.announce_seeds[0]);
     let (address, epk_field, _) = SchemeId3::announcement_to_bytes(&ann);
     let viewing_key = account.viewing_key();
-    let ss_pq = account.decapsulate(&ann);
     let spending_sk = account.spending_sk();
+    let ss_pq = account.decapsulate(&ann);
+    let errors = |address: &[u8; 20], epk_field: &[u8], viewing_key: &[u8], spending_key: &[u8]| {
+        compute_errors(
+            &account,
+            &ss_pq,
+            address,
+            epk_field,
+            viewing_key,
+            spending_key,
+        )
+    };
+
+    // The positive control: with no fault both sides return a key.
+    assert_eq!(
+        errors(&address, &epk_field, &viewing_key, &spending_sk),
+        (None, None)
+    );
+
+    // The derived key does not control the announced address.
+    let mismatch = (
+        Some(Error::MasterKeyMismatch),
+        Some(MethodError::AddressMismatch),
+    );
+    let mut bad_address = address;
+    bad_address[19] ^= 1;
+    assert_eq!(
+        errors(&bad_address, &epk_field, &viewing_key, &spending_sk),
+        mismatch
+    );
+    assert_eq!(
+        errors(&address, &epk_field, &viewing_key, &other_spending_sk),
+        mismatch
+    );
+
+    // `spendingKey` of 32 bytes that is not a valid scalar.
+    for bad in [[0; 32], ORDER, [0xff; 32]] {
+        assert_eq!(
+            errors(&address, &epk_field, &viewing_key, &bad),
+            (
+                Some(Error::NoValidScalar),
+                Some(MethodError::SpendingScalar)
+            )
+        );
+    }
+
+    // `spendingKey` of another length. `00 ‖ spending_sk` encodes the same integer in 33 bytes,
+    // so a reader of any length would return the key for it.
     let long = [&[0][..], &spending_sk].concat();
-    let ours = |spending_key: &[u8]| {
-        lean::compute_stealth_key(
+    for bad in [&long[..], &spending_sk[..31], &spending_sk[1..], &[]] {
+        assert_eq!(
+            errors(&address, &epk_field, &viewing_key, bad),
+            (Some(Error::Malformed), Some(MethodError::SpendingScalar)),
+            "spendingKey of {} bytes",
+            bad.len()
+        );
+    }
+
+    // A malformed `ephemeralPubKey` is an error here, where the scanner skips.
+    let mut bad_tag = epk_field.clone();
+    bad_tag[0] = 0x05;
+    for bad in [&epk_field[..1600], &bad_tag, &[]] {
+        assert_eq!(
+            errors(&address, bad, &viewing_key, &spending_sk),
+            (Some(Error::Malformed), Some(MethodError::EphemeralPubKey)),
+            "ephemeralPubKey of {} bytes",
+            bad.len()
+        );
+    }
+
+    // `viewingKey` of another length, and one whose scalar is not valid.
+    let long = [&viewing_key[..], &[0]].concat();
+    for bad in [&viewing_key[..95], &long] {
+        assert_eq!(
+            errors(&address, &epk_field, bad, &spending_sk),
+            (Some(Error::Malformed), Some(MethodError::ViewingKeySize)),
+            "viewingKey of {} bytes",
+            bad.len()
+        );
+    }
+    for scalar in [[0; 32], ORDER] {
+        let bad = [&scalar[..], &viewing_key[32..]].concat();
+        assert_eq!(
+            errors(&address, &epk_field, &bad, &spending_sk),
+            (Some(Error::NoValidScalar), Some(MethodError::ViewingScalar))
+        );
+    }
+}
+
+/// The viewing scalar handed to the scanner. Neither side reduces a value that is not below `n`.
+///
+/// Zero is a known difference, pinned so that a change on either side is noticed: `pqsa` rejects
+/// it when the scanner is bound, and Lean's `scanBytes` accepts it and skips (`scanSecret` in
+/// `Scheme3Bytes.lean` says why). `checkStealthAddress` and `computeStealthKey` reject zero on
+/// both sides.
+#[test]
+fn scanner_viewing_scalar_range() {
+    let account = accounts(&mut Rng::new()).swap_remove(0);
+    let ann = account.announce(&account.announce_seeds[0]);
+    let (address, epk_field, metadata) = SchemeId3::announcement_to_bytes(&ann);
+    let ss_pq = account.decapsulate(&ann);
+    let theirs = |viewing_sk: Bytes32| {
+        let mut tracking = account.tracking.clone();
+        **tracking.viewing_ec_seed.as_mut().expect("a viewing seed") = viewing_sk;
+        SchemeId3::bind(&tracking, &account.meta).err()
+    };
+    let ours = |viewing_sk: Bytes32| {
+        lean::scan(
+            &viewing_sk,
+            &account.meta_bytes,
+            3,
             &address,
             &epk_field,
-            &viewing_key,
-            spending_key,
-            &account.ek(),
+            &metadata,
             &ss_pq,
         )
     };
 
-    assert_eq!(
-        compute_stealth_key(&address, &epk_field, &viewing_key, &long).err(),
-        Some(Error::Malformed)
-    );
-    let key = ours(&spending_sk).expect("stealth key");
-    assert_eq!(ours(&long), Ok(key));
+    assert_eq!(theirs(account.viewing_sk()), None);
+    assert_eq!(ours(account.viewing_sk()), Ok(ScanOutcome::Matched));
+    for bad in [ORDER, [0xff; 32]] {
+        assert_eq!(theirs(bad), Some(Error::NoValidScalar));
+        assert_eq!(ours(bad), Err(ScanError::ViewingScalarNotBelowN));
+    }
+
+    assert_eq!(theirs([0; 32]), Some(Error::NoValidScalar));
+    assert_eq!(ours([0; 32]), Ok(ScanOutcome::SkipTag));
 }
