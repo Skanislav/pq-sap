@@ -12,8 +12,8 @@ A scanner of the package that is bound to a registered meta-address therefore ho
 `outcome_scan` speaks of, with a nonzero viewing secret and an affine spending point. For such a
 scanner the agreement with `scanBytes` needs only a 20-byte address and the same decapsulation.
 
-Neither decoder applies the modulus check of FIPS 203 to `ek`, and nothing here compares
-`ERC8441.ek_check` with `ekCheck`. No statement here is a security statement.
+Neither decoder applies the modulus check of FIPS 203 to `ek`; `ErcModelEkCheck` compares the two
+models of that check. No statement here is a security statement.
 
 ## Main definitions
 

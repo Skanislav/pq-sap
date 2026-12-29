@@ -33,9 +33,9 @@ name = "VCVio"
 git = "https://github.com/Verified-zkEVM/VCVio"
 rev = "0607939f61b5814eb6d2d74d7f22695e04ad5911"
 
-# The Lean package in the assets of ERC-8441, at tag `erc8441-lean-v1` of the fork branch
-# `erc8441-lean-assets`. It has no dependencies; only `Erc8441/ErcModel*` import it.
+# Pinned to one commit of ethereum/ERCs pull request #2444, "Update ERC-8441: Add a Lean reference
+# implementation". The package has no dependencies; only `Erc8441/ErcModel*` import it.
 [[require]]
 name = "erc8441"
-git = { url = "https://github.com/Skanislav/ERCs", subDir = "assets/erc-8441/lean" }
-rev = "aed0de2203d5e3fb3ff8c72289aa246b9094293f"
+git = { url = "https://github.com/ethereum/ERCs", subDir = "assets/erc-8441/lean" }
+rev = "40e521a91505dbf4e89e7747ecc0e34a8e15ba65"
