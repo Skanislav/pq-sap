@@ -6,6 +6,7 @@ import PqStealth.Erc8441.Erc8441WireVectors
 import PqStealth.Erc8441.ErcModelAgreement
 import PqStealth.Erc8441.ErcModelEkCheck
 import PqStealth.Erc8441.ErcModelMetaAddress
+import PqStealth.Erc8441.ErcModelMethods
 import PqStealth.Erc8441.ErcModelScan
 import PqStealth.Erc8441.ErcModelSender
 import PqStealth.Erc8441.HybridCombineInj
@@ -1356,7 +1357,8 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited
 
 /-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`,
-`ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender`) -/
+`ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender`,
+`ErcModelMethods`) -/
 
 /-- info: 'PqStealth.Erc8441.ErcModel.add_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.add_coords
@@ -1423,3 +1425,15 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.ErcModel.sender_bytes_hypothesis_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.sender_bytes_hypothesis_inhabited
+
+/-- info: 'PqStealth.Erc8441.ErcModel.decode_tracking_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.decode_tracking_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.checkStealthAddress_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.checkStealthAddress_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.computeStealthKey_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.computeStealthKey_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.sameRecipientKem_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.sameRecipientKem_inhabited

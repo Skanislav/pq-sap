@@ -58,6 +58,7 @@ import PqStealth.Erc8441.ErcModelAgreement
 import PqStealth.Erc8441.ErcModelCurve
 import PqStealth.Erc8441.ErcModelEkCheck
 import PqStealth.Erc8441.ErcModelMetaAddress
+import PqStealth.Erc8441.ErcModelMethods
 import PqStealth.Erc8441.ErcModelScan
 import PqStealth.Erc8441.ErcModelSender
 import PqStealth.Erc8441.HybridCombineInj

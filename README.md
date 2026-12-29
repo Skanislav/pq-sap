@@ -78,7 +78,7 @@ hashes as random oracles.
 | [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | hash terms open (`pBad`); the uniform-digest rate is numeric | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
 | [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | structural; the capstone: hash and ML-KEM terms open | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
 | [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by EthLib's Pratt certificates; the curve has exactly `n` points (EthLib's `card_point`), so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
-| [The ERC's Lean package](#the-ercs-lean-package) | The curve arithmetic of the Lean package in the assets of ERC-8441 is Mathlib's group law; its sender and recipient agree, conditional on ML-KEM-1024's lengths and decapsulation for the payment; its scanner gives the outcome of `scanBytes`, and its meta-address decoder, encapsulation-key check and sender agree with `decodeMetaAddress`, `ekCheck` and `generateStealthAddress` | agreement conditional (`hct`, `hdec`); the rest structural | `ErcModelCurve`, `ErcModelAgreement`, `ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender` |
+| [The ERC's Lean package](#the-ercs-lean-package) | The curve arithmetic of the Lean package in the assets of ERC-8441 is Mathlib's group law; its sender and recipient agree, conditional on ML-KEM-1024's lengths and decapsulation for the payment; its scanner gives the outcome of `scanBytes`, and its meta-address decoder, encapsulation-key check, sender and recipient methods agree with this repository's | agreement conditional (`hct`, `hdec`); the rest structural | `ErcModelCurve`, `ErcModelAgreement`, `ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender`, `ErcModelMethods` |
 | [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
 | [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
 | [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; a generic form for a leg 2 with a table-form oracle; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridTableBound`, `CCAHybridMLKEM1024` |
@@ -268,12 +268,14 @@ Its three agreement theorems assume facts about secp256k1. `ErcModelCurve` prove
 without the curve hypotheses. Both import only that package, EthLib and Mathlib. `ErcModelScan`
 compares the package's scanner with `scanBytes`, and `ErcModelMetaAddress` compares its meta-address
 decoder with `decodeMetaAddress`. `ErcModelEkCheck` compares its FIPS 203 modulus check of `ek` with
-`ekCheck`. `ErcModelSender` compares its sender with `generateStealthAddress`.
+`ekCheck`. `ErcModelSender` compares its sender with `generateStealthAddress`, and `ErcModelMethods`
+compares its `checkStealthAddress` and `computeStealthKey` with the methods of the same names in
+`Erc8441Methods`.
 
 The package is the reference byte-level model of the ERC, and new byte-level statements belong
 there. The security proofs here use this repository's own byte layer. `ErcModelScan`,
-`ErcModelMetaAddress`, `ErcModelEkCheck` and `ErcModelSender` link the two for the scanner, the
-meta-address decoder, the check of `ek` and the sender only.
+`ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender` and `ErcModelMethods` link the two for
+the scanner, the meta-address decoder, the check of `ek`, the sender and the recipient's methods.
 
 | Statement | Guarantee |
 | --- | --- |
@@ -294,12 +296,15 @@ meta-address decoder, the check of `ek` and the sender only.
 | `ErcModel.sender_bytes` | `ERC8441.sender` and `generateStealthAddress` fail on the same byte strings and otherwise give the same announcement, with this repository's hash functions and the same encapsulation |
 | `ErcModel.generateStealthAddress_bytes` | So does the package's §2.8 method |
 | `ErcModel.sender_bytes_hypothesis_inhabited` | The hypothesis of `sender_bytes` is satisfiable, for every encapsulation function |
+| `ErcModel.decode_tracking_bytes` | `ERC8441.decode_tracking` and `decodeTrackingKey` agree on every input |
+| `ErcModel.checkStealthAddress_bytes` | The two `checkStealthAddress` fail on the same byte strings and otherwise give the same answer, with this repository's hash functions and the same key expansion and decapsulation |
+| `ErcModel.computeStealthKey_bytes` | The two `computeStealthKey` fail on the same byte strings and otherwise return the same key, under the same conditions |
+| `ErcModel.sameRecipientKem_inhabited` | The hypothesis of these two is satisfiable, for every `KemOps` |
 
 **Limits.** The theorems assume, for the one payment, that the ciphertext has 1568 bytes (`hct`) and
 that decapsulation returns the encapsulated secret (`hdec`). They give no bound on the probability
-that `hdec` fails, and they are not security statements. No theorem relates the package's
-key generation, `checkStealthAddress` or `computeStealthKey` to the byte layer below, or its hash
-functions to this repository's.
+that `hdec` fails, and they are not security statements. No theorem relates the package's key
+generation to the byte layer below, or its hash functions to this repository's.
 
 ### Byte layer and bridges
 
