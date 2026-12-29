@@ -4,6 +4,7 @@ import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441WireVectors
 import PqStealth.Erc8441.ErcModelAgreement
+import PqStealth.Erc8441.ErcModelScan
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
@@ -1351,7 +1352,8 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 /-- info: 'PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited
 
-/-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`) -/
+/-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`,
+`ErcModelScan`) -/
 
 /-- info: 'PqStealth.Erc8441.ErcModel.add_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.add_coords
@@ -1376,3 +1378,15 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.ErcModel.payment_roundtrip_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.payment_roundtrip_hypotheses_inhabited
+
+/-- info: 'PqStealth.Erc8441.ErcModel.decompress_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.decompress_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.outcome_scan' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.outcome_scan
+
+/-- info: 'PqStealth.Erc8441.ErcModel.scan_found_iff_scanBytes_matched' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.scan_found_iff_scanBytes_matched
+
+/-- info: 'PqStealth.Erc8441.ErcModel.outcome_scan_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.outcome_scan_hypotheses_inhabited

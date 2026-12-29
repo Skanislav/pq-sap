@@ -6,6 +6,7 @@ Read [`README.md`](README.md) (Status) for the proof boundary, [`lean/README.md`
 
 - Search for overlapping work. Run `gh pr list -R Skanislav/pq-sap --state open --search "<topic or declaration>"` and the same command with `gh issue list`. Ask the author of an overlapping pull request before you start a competing one.
 - Check the scope. ERC-8441 schemeId 3 with ML-KEM-1024 is the active target, and ML-KEM-768 is legacy evidence. Do not restore scheme-2 code, documents or paths. Their history is at `c8aa14f`.
+- Put a new byte-level statement about ERC-8441 (an encoding, a decoder, scanner control flow) in the ERC's Lean package, and import it here. The byte layer here serves the security proofs. See [The ERC's Lean package](README.md#the-ercs-lean-package).
 - Send changes to VCVio upstream. See [`lean/docs/maintenance/vcvio-upstream.md`](lean/docs/maintenance/vcvio-upstream.md) and [`.claude/skills/vcvio/references/contributing.md`](.claude/skills/vcvio/references/contributing.md).
 
 ## Build and check
