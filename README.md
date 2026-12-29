@@ -78,7 +78,7 @@ hashes as random oracles.
 | [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | hash terms open (`pBad`); the uniform-digest rate is numeric | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
 | [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | structural; the capstone: hash and ML-KEM terms open | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
 | [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by EthLib's Pratt certificates; the curve has exactly `n` points (EthLib's `card_point`), so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
-| [The ERC's Lean package](#the-ercs-lean-package) | The curve arithmetic of the Lean package in the assets of ERC-8441 is Mathlib's group law; its sender and recipient agree, conditional on ML-KEM-1024's lengths and decapsulation for the payment; its scanner gives the outcome of `scanBytes`, and its meta-address decoder is `decodeMetaAddress` | agreement conditional (`hct`, `hdec`); scanner and decoder structural | `ErcModelCurve`, `ErcModelAgreement`, `ErcModelScan`, `ErcModelMetaAddress` |
+| [The ERC's Lean package](#the-ercs-lean-package) | The curve arithmetic of the Lean package in the assets of ERC-8441 is Mathlib's group law; its sender and recipient agree, conditional on ML-KEM-1024's lengths and decapsulation for the payment; its scanner gives the outcome of `scanBytes`, and its meta-address decoder and encapsulation-key check agree with `decodeMetaAddress` and `ekCheck` | agreement conditional (`hct`, `hdec`); the rest structural | `ErcModelCurve`, `ErcModelAgreement`, `ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck` |
 | [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
 | [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
 | [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; a generic form for a leg 2 with a table-form oracle; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridTableBound`, `CCAHybridMLKEM1024` |
@@ -266,11 +266,13 @@ The assets of ERC-8441 hold a small Lean package without dependencies (`ERC8441`
 proves that the package's `add` and `mul` are Mathlib's `+` and `•`, and `ErcModelAgreement`
 restates the three theorems without the curve hypotheses. Both import only that package, EthLib and
 Mathlib. `ErcModelScan` compares the package's scanner with `scanBytes`, and `ErcModelMetaAddress`
-compares its meta-address decoder with `decodeMetaAddress`.
+compares its meta-address decoder with `decodeMetaAddress`. `ErcModelEkCheck` compares its FIPS 203
+modulus check of `ek` with `ekCheck`.
 
 The package is the reference byte-level model of the ERC, and new byte-level statements belong there.
-The security proofs here use this repository's own byte layer. `ErcModelScan` and
-`ErcModelMetaAddress` link the two for the scanner and the meta-address decoder only.
+The security proofs here use this repository's own byte layer. `ErcModelScan`,
+`ErcModelMetaAddress` and `ErcModelEkCheck` link the two for the scanner, the meta-address decoder
+and the check of `ek` only.
 
 | Statement | Guarantee |
 | --- | --- |
@@ -286,11 +288,13 @@ The security proofs here use this repository's own byte layer. `ErcModelScan` an
 | `ErcModel.decode_meta_bytes` | `ERC8441.decode_meta` and `decodeMetaAddress` agree on every input |
 | `ErcModel.outcome_scan_of_bind_scanner` | `outcome_scan` for a scanner bound to a registered meta-address, where the viewing secret is nonzero and the spending point is affine by `bind_scanner_eq_scannerKeys` |
 | `ErcModel.outcome_scan_of_bind_scanner_hypotheses_inhabited` | Its hypotheses are jointly satisfiable, for every decapsulation function |
+| `ErcModel.ek_check_bytes` | `ERC8441.ek_check`, which compares coefficients with `q`, and `ekCheck`, which decodes and encodes again, agree on every byte string |
+| `ErcModel.reencode_eq_iff` | Decoding modulo `q` and encoding again gives the same bytes exactly when every coefficient is below `q` |
 
 **Limits.** The theorems assume, for the one payment, that the ciphertext has 1568 bytes (`hct`) and
 that decapsulation returns the encapsulated secret (`hdec`). They give no bound on the probability
 that `hdec` fails, and they are not security statements. No theorem relates the package's
-sender, key generation, `ek_check` or methods to the byte layer below, or its hash functions to this
+sender, key generation or methods to the byte layer below, or its hash functions to this
 repository's.
 
 ### Byte layer and bridges
