@@ -261,13 +261,14 @@ The ERC's package and this repository answer different questions, and neither re
 | Model | Functions on byte strings, with the hash functions and ML-KEM as parameters; no probability and no adversary | Games between a scheme and an adversary, with VCVio |
 | Security statements | None | Conditional, with the open terms in [Status](#status) |
 
-The assets of ERC-8441 hold a small Lean package without dependencies (`ERC8441`, required in
-`lean/lakefile.toml`). Its three agreement theorems assume facts about secp256k1. `ErcModelCurve`
-proves that the package's `add` and `mul` are Mathlib's `+` and `•`, and `ErcModelAgreement`
-restates the three theorems without the curve hypotheses. Both import only that package, EthLib and
-Mathlib. `ErcModelScan` compares the package's scanner with `scanBytes`, and `ErcModelMetaAddress`
-compares its meta-address decoder with `decodeMetaAddress`. `ErcModelEkCheck` compares its FIPS 203
-modulus check of `ek` with `ekCheck`.
+ethereum/ERCs pull request [#2444](https://github.com/ethereum/ERCs/pull/2444) adds a small Lean
+package without dependencies to the assets of ERC-8441 (`ERC8441`, pinned in `lean/lakefile.toml`).
+Its three agreement theorems assume facts about secp256k1. `ErcModelCurve` proves that the package's
+`add` and `mul` are Mathlib's `+` and `•`, and `ErcModelAgreement` restates the three theorems
+without the curve hypotheses. Both import only that package, EthLib and Mathlib. `ErcModelScan`
+compares the package's scanner with `scanBytes`, and `ErcModelMetaAddress` compares its meta-address
+decoder with `decodeMetaAddress`. `ErcModelEkCheck` compares its FIPS 203 modulus check of `ek` with
+`ekCheck`.
 
 The package is the reference byte-level model of the ERC, and new byte-level statements belong there.
 The security proofs here use this repository's own byte layer. `ErcModelScan`,
