@@ -4,6 +4,7 @@ import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441WireVectors
 import PqStealth.Erc8441.ErcModelAgreement
+import PqStealth.Erc8441.ErcModelMetaAddress
 import PqStealth.Erc8441.ErcModelScan
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
@@ -1353,7 +1354,7 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited
 
 /-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`,
-`ErcModelScan`) -/
+`ErcModelScan`, `ErcModelMetaAddress`) -/
 
 /-- info: 'PqStealth.Erc8441.ErcModel.add_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.add_coords
@@ -1390,3 +1391,15 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.ErcModel.outcome_scan_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.outcome_scan_hypotheses_inhabited
+
+/-- info: 'PqStealth.Erc8441.ErcModel.decode_meta_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.decode_meta_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.bind_scanner_eq_scannerKeys' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.bind_scanner_eq_scannerKeys
+
+/-- info: 'PqStealth.Erc8441.ErcModel.outcome_scan_of_bind_scanner' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.outcome_scan_of_bind_scanner
+
+/-- info: 'PqStealth.Erc8441.ErcModel.outcome_scan_of_bind_scanner_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.outcome_scan_of_bind_scanner_hypotheses_inhabited
