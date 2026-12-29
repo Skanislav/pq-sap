@@ -78,6 +78,7 @@ hashes as random oracles.
 | [Offset rejection](#offset-rejection) | Fuel-bounded retry, the ERC rejection sampler and the published attempt count each cost at most `2 * pBad`; the retry converges to the sampler; exact uniform-digest rejection rate | hash terms open (`pBad`); the uniform-digest rate is numeric | `OffsetRetry`, `OffsetDigest`, `OffsetSampler` |
 | [ERC byte functions](#erc-byte-functions) | SEC1 codec with exact decoder acceptance set, `ethAddress`, compressed-point packers, and the capstone with every byte function fixed to the ERC's | structural; the capstone: hash and ML-KEM terms open | `Secp256k1Codec`, `Secp256k1ScalarMul`, `Scheme3Secp256k1Concrete` |
 | [SEC 2 facts](#sec-2-facts) | `Nat.Prime p` and `Nat.Prime n` by EthLib's Pratt certificates; the curve has exactly `n` points (EthLib's `card_point`), so `n` annihilates every point; the capstone and its inhabitance witness with all three discharged | structural | `Secp256k1Sec2`, `Erc8441Sec2Closed` |
+| [The ERC's Lean package](#the-ercs-lean-package) | The curve arithmetic of the Lean package in the assets of ERC-8441 is Mathlib's group law; its sender and recipient agree, conditional on ML-KEM-1024's lengths and decapsulation for the payment | conditional (`hct`, `hdec`) | `ErcModelCurve`, `ErcModelAgreement` |
 | [Byte layer and bridges](#byte-layer-and-bridges) | 1634-byte meta-address decoder with exact acceptance set, `ekCheck`, announcement codec and `scanBytes`; scanner, combiner and passive-game bridges; a combiner-ROM bridge for size-correct typed combiner queries only; byte-level capstone | structural; the byte-level capstone: hash and ML-KEM terms open | `Scheme3Bytes`, `Scheme3BytesGame` |
 | [ERC scanner and timing](#erc-scanner-and-timing) | The ERC scanner skips invalid offsets: false positives at most the model's, unlinkability equal, completeness `δ + pBad`; stage-oracle and cost-oracle games equal ANO-CCA of named embeddings | structural; completeness: `δ` and `pBad` open | `ScannerErc`, `ScannerTiming` |
 | [Active anonymity](#active-anonymity) | Hybrid ANO-CCA with a random-oracle combiner, bounded by named ML-KEM-1024 ANO-CCA/IND-CCA/unintended-key reductions, `keyCollisionProb`, `qDpre·γ`, `δ₂` and `(qPre+qPost)/2^256`; a generic form for a leg 2 with a table-form oracle; schemeId-3 instance; match-oracle (ANO-PCA) and scan-stage corollaries | ML-KEM terms open (random-oracle combiner) | `CCAHybridTableBound`, `CCAHybridMLKEM1024` |
@@ -249,6 +250,35 @@ corollaries are the closed ones.
 | `secp256k1_natCard_points` | The curve has exactly `n` points: EthLib's `card_point` (`G` has order `n`, there are at most `2p + 1` points, and `-7` is not a cube in `𝔽_p`, so there is no 2-torsion) |
 | `secp256k1_pointOrderDividesN` | Every point is annihilated by `n` |
 | `Erc8441Sec2Closed` | The capstone and its inhabitance witness with all three facts discharged |
+
+### The ERC's Lean package
+
+The ERC's package and this repository answer different questions, and neither replaces the other.
+
+| | The ERC's package | This repository |
+| --- | --- | --- |
+| Question | Which bytes does the Specification accept, derive and match? | What do announcements tell an adversary, and under which assumptions? |
+| Model | Functions on byte strings, with the hash functions and ML-KEM as parameters; no probability and no adversary | Games between a scheme and an adversary, with VCVio |
+| Security statements | None | Conditional, with the open terms in [Status](#status) |
+
+The assets of ERC-8441 hold a small Lean package without dependencies (`ERC8441`, required in
+`lean/lakefile.toml`). Its three agreement theorems assume facts about secp256k1. `ErcModelCurve`
+proves that the package's `add` and `mul` are Mathlib's `+` and `•`, and `ErcModelAgreement`
+restates the three theorems without the curve hypotheses. Both import only that package, EthLib and
+Mathlib.
+
+| Statement | Guarantee |
+| --- | --- |
+| `ErcModel.add_coords`, `ErcModel.mul_coords` | The package's point addition and scalar multiplication equal Mathlib's, for every scalar |
+| `ErcModel.decompress_compress` | The package's decoder accepts the encoding of every affine point |
+| `ErcModel.scan_sender`, `ErcModel.checkStealthAddress_sender`, `ErcModel.computeStealthKey_sender` | The scanner finds the sender's announcement, the check answers `true`, and the recipient gets a key |
+| `ErcModel.payment_roundtrip` | The three together, from the recipient's seed |
+| `ErcModel.payment_roundtrip_hypotheses_inhabited` | Its hypotheses are jointly satisfiable, at constant stand-ins for the hash functions and ML-KEM-1024 |
+
+**Limits.** The theorems assume, for the one payment, that the ciphertext has 1568 bytes (`hct`) and
+that decapsulation returns the encapsulated secret (`hdec`). They give no bound on the probability
+that `hdec` fails, and they are not security statements. No theorem relates `ERC8441` to the byte
+layer below.
 
 ### Byte layer and bridges
 

@@ -54,6 +54,8 @@ import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441VectorReplay
 import PqStealth.Erc8441.Erc8441WireVectors
+import PqStealth.Erc8441.ErcModelAgreement
+import PqStealth.Erc8441.ErcModelCurve
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.MLKEM1024ReferenceChecks

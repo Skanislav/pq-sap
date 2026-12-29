@@ -3,6 +3,7 @@ import PqStealth.Erc8441.CCAHybridMLKEM1024
 import PqStealth.Erc8441.Erc8441Concrete
 import PqStealth.Erc8441.Erc8441Sec2Closed
 import PqStealth.Erc8441.Erc8441WireVectors
+import PqStealth.Erc8441.ErcModelAgreement
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
@@ -1349,3 +1350,29 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited
+
+/-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`) -/
+
+/-- info: 'PqStealth.Erc8441.ErcModel.add_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.add_coords
+
+/-- info: 'PqStealth.Erc8441.ErcModel.mul_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.mul_coords
+
+/-- info: 'PqStealth.Erc8441.ErcModel.decompress_compress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.decompress_compress
+
+/-- info: 'PqStealth.Erc8441.ErcModel.scan_sender' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.scan_sender
+
+/-- info: 'PqStealth.Erc8441.ErcModel.checkStealthAddress_sender' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.checkStealthAddress_sender
+
+/-- info: 'PqStealth.Erc8441.ErcModel.computeStealthKey_sender' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.computeStealthKey_sender
+
+/-- info: 'PqStealth.Erc8441.ErcModel.payment_roundtrip' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.payment_roundtrip
+
+/-- info: 'PqStealth.Erc8441.ErcModel.payment_roundtrip_hypotheses_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.payment_roundtrip_hypotheses_inhabited
