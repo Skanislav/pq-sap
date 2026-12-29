@@ -20,6 +20,7 @@ pin, what PqStealth imports and what it does not.
 | EthLib module | Provides | Used in |
 | --- | --- | --- |
 | `EthLib.Cryptography.Proofs.Secp256k1.Order` | `Secp256k1.Fp.modulus_prime`, `Secp256k1.Fn.modulus_prime`, `Secp256k1.card_point` | `Erc8441/Secp256k1Sec2.lean` |
+| `EthLib.Cryptography.Proofs.Secp256k1.Order` | `Secp256k1.curve`, `Secp256k1.equation_iff`, `Secp256k1.nsmul_order`, `Secp256k1.Fn.modulus_prime` | `Erc8441/ErcModelCurve.lean` |
 | `EthLib.Cryptography.Hash.Sha256` | `Hash.sha256` | `Erc8441Concrete`, `OffsetDigest`, `Scheme3Bytes`, `Crypto/KAT` |
 | `EthLib.Cryptography.Proofs.Hash.Sha256` | `Hash.Sha256.hash_size` | `Erc8441Concrete.sha256_length` |
 
