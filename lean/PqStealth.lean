@@ -59,6 +59,7 @@ import PqStealth.Erc8441.ErcModelCurve
 import PqStealth.Erc8441.ErcModelEkCheck
 import PqStealth.Erc8441.ErcModelMetaAddress
 import PqStealth.Erc8441.ErcModelScan
+import PqStealth.Erc8441.ErcModelSender
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.MLKEM1024ReferenceChecks

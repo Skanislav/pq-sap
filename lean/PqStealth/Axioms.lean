@@ -7,6 +7,7 @@ import PqStealth.Erc8441.ErcModelAgreement
 import PqStealth.Erc8441.ErcModelEkCheck
 import PqStealth.Erc8441.ErcModelMetaAddress
 import PqStealth.Erc8441.ErcModelScan
+import PqStealth.Erc8441.ErcModelSender
 import PqStealth.Erc8441.HybridCombineInj
 import PqStealth.Erc8441.HybridCombineLink
 import PqStealth.Erc8441.OffsetDigest
@@ -1355,7 +1356,7 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.scanBytes_generateStealthAddress_hypotheses_inhabited
 
 /-! ## The Lean package in the assets of ERC-8441 (`ErcModelCurve`, `ErcModelAgreement`,
-`ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`) -/
+`ErcModelScan`, `ErcModelMetaAddress`, `ErcModelEkCheck`, `ErcModelSender`) -/
 
 /-- info: 'PqStealth.Erc8441.ErcModel.add_coords' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.add_coords
@@ -1413,3 +1414,12 @@ scanner, and the sender/scanner agreement. ML-KEM-1024 is the `KemOps` parameter
 
 /-- info: 'PqStealth.Erc8441.ErcModel.ek_check_of_decodeMetaAddress' depends on axioms: [propext, Classical.choice, Quot.sound] -/
 #guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.ek_check_of_decodeMetaAddress
+
+/-- info: 'PqStealth.Erc8441.ErcModel.sender_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.sender_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.generateStealthAddress_bytes' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.generateStealthAddress_bytes
+
+/-- info: 'PqStealth.Erc8441.ErcModel.sender_bytes_hypothesis_inhabited' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs (whitespace := lax) in #print axioms PqStealth.Erc8441.ErcModel.sender_bytes_hypothesis_inhabited
