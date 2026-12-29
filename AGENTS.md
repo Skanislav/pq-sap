@@ -34,6 +34,7 @@ scheme-2 code, docs or paths.
 | --- | --- |
 | `lean/PqStealth/` | Lean 4 / VCVio proofs. `lean/README.md` has the module map |
 | `lean/docs/` | Indexed proof explanations, active-security gaps, review handoff, and maintenance notes |
+| `lean/ffi/`, `rust/` | The byte layer as a C library, its Rust bindings and the differential tests. A test oracle only; `rust/README.md` has the commands |
 | `docs/` | Indexed design and research notes |
 | `CONTRIBUTING.md` | Contribution requirements |
 | `REFERENCES.md` | Papers and standards that the Lean sources and docs cite |
@@ -67,7 +68,8 @@ with "pqsync requires the devcontainer Lake cache configuration", export
 `lean/`; run `check_writing.py` and `check_fixture_sync.py` in the worktree.
 
 CI (`.github/workflows/lean.yml`) runs `lake build` and rejects any `sorry` or
-warning under `lean/PqStealth/`. A second job runs the reference vectors, the
+warning under `lean/PqStealth/`. A second job builds `libpqstealth_ffi.so` and
+runs the Rust tests under `rust/`. A third job runs the reference vectors, the
 fixture sync check and the spec page build.
 
 ## Repository-Specific Development Notes
